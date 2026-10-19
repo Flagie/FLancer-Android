@@ -432,138 +432,30 @@ namespace LibreLancer.World
         }
 
 
+        private static readonly Func<PhysicsObject?, bool> SelectableFilter = body =>
+            body?.Tag is GameObject go &&
+            go.Kind is not (GameObjectKind.Debris or GameObjectKind.DynamicAsteroid);
+
         public GameObject? GetSelection(ICamera camera, GameObject self, float x, float y, float vpWidth,
             float vpHeight)
         {
-
-            var cameraProjection = camera.Projection;
-            var cameraView = camera.View;
-
-            var vp = new Vector2(vpWidth, vpHeight);
-            var start = Vector3Ex.UnProject(new Vector3(x, y, 0f), cameraProjection, cameraView, vp);
-            var end = Vector3Ex.UnProject(new Vector3(x, y, 1f), cameraProjection, cameraView, vp);
-            var dir = (end - start).Normalized();
-
-            if (!SelectionCast(camera, start, dir, 50000, self, out var rb))
+            if (Physics == null)
             {
                 return null;
             }
 
-            return rb.Tag as GameObject;
-        }
+            var vp = new Vector2(vpWidth, vpHeight);
+            var start = Vector3Ex.UnProject(new Vector3(x, y, 0f), camera.Projection, camera.View, vp);
+            var end = Vector3Ex.UnProject(new Vector3(x, y, 1f), camera.Projection, camera.View, vp);
+            var dir = (end - start).Normalized();
 
-        // Select by bounding box, not by mesh
-        private bool SelectionCast(ICamera camera, Vector3 rayOrigin, Vector3 direction, float maxDist, GameObject self,
-            [MaybeNullWhen(false)] out PhysicsObject body)
-        {
-            float dist = float.MaxValue;
-            body = null;
-            var jitterDir = direction * maxDist;
-            var md2 = maxDist * maxDist;
-
-            foreach (var rb in Physics!.Objects)
+            if (!Physics.PointRaycast(self.PhysicsComponent?.Body, start, dir, 50000, false,
+                    out _, out var body, out _, SelectableFilter))
             {
-                if (rb.Tag == self)
-                {
-                    continue;
-                }
-
-                if (rb.Tag is GameObject go &&
-                    (go.Kind == GameObjectKind.Debris || go.Kind == GameObjectKind.DynamicAsteroid))
-                {
-                    continue;
-                }
-
-                if (Vector3.DistanceSquared(rb.Position, camera.Position) > md2)
-                {
-                    continue;
-                }
-
-                if (rb.Collider is SphereCollider sphereCollider)
-                {
-                    // Test spheres
-                    var ray = new Ray(rayOrigin, direction);
-                    var sphere = new BoundingSphere(rb.Position, sphereCollider.Radius);
-                    var res = ray.Intersects(sphere);
-
-                    if (res == null)
-                    {
-                        continue;
-                    }
-
-                    var p2 = rayOrigin + (direction * res.Value);
-
-                    if (res == 0.0)
-                    {
-                        p2 = rb.Position;
-                    }
-
-                    var nd = Vector3.DistanceSquared(p2, camera.Position);
-
-                    if (!(nd < dist))
-                    {
-                        continue;
-                    }
-
-                    dist = nd;
-                    body = rb;
-                }
-                else
-                {
-                    // var tag = rb.Tag as GameObject;
-                    var box = rb.GetBoundingBox();
-
-                    if (!rb.GetBoundingBox().RayIntersect(ref rayOrigin, ref jitterDir))
-                    {
-                        continue;
-                    }
-
-                    var nd = Vector3.DistanceSquared(rb.Position, camera.Position);
-
-                    if (!(nd < dist))
-                    {
-                        continue;
-                    }
-
-                    dist = nd;
-                    body = rb;
-                    /*if (tag == null || tag.CmpParts.Count == 0)
-                    {
-                        // Single part
-                        var nd = Vector3.DistanceSquared(rb.Position, camera.Position);
-                        if (nd < dist)
-                        {
-                            dist = nd;
-                            body = rb;
-                        }
-                    }
-                    else
-                    {
-                        // Test by cmp parts
-                        var sh = (CompoundSurShape)rb.Shape;
-                        for (int i = 0; i < sh.Shapes.Length; i++)
-                        {
-                            sh.Shapes[i].UpdateBoundingBox();
-                            var bb = sh.Shapes[i].BoundingBox;
-                            bb.Min += rb.Position;
-                            bb.Max += rb.Position;
-                            if (bb.RayIntersect(ref rayOrigin, ref jitterDir))
-                            {
-
-                                var nd = Vector3.DistanceSquared(rb.Position, camera.Position);
-                                if (nd < dist)
-                                {
-                                    dist = nd;
-                                    body = rb;
-                                }
-                                break;
-                            }
-                        }
-                    }*/
-                }
+                return null;
             }
 
-            return body != null;
+            return body?.Tag as GameObject;
         }
 
         public void Dispose()

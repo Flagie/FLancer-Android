@@ -117,6 +117,7 @@ World Time: {12:F2}
 
             ImGui.Checkbox("Draw autopilot avoidance", ref world.RenderAutopilotDebug);
             ImGui.Checkbox("Draw formation lines", ref world.RenderFormationDebug);
+            ImGui.Checkbox("Draw selection rects", ref showPickRects);
 
             bool hasDebug = world.Physics!.DebugRenderer != null;
             ImGui.Checkbox("Draw hitboxes", ref hasDebug);
