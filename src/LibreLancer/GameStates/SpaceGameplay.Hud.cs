@@ -244,10 +244,37 @@ partial class SpaceGameplay
         );
     }
 
+    private void DrawPickRects(DrawList2D drawList)
+    {
+        var hovered = GetReticleScreenSelection(Game.Mouse.X, Game.Mouse.Y);
+        foreach (var obj in world.Objects)
+        {
+            if (!IsSelectionCandidate(obj) || !TryGetPickRect(obj, out var rect))
+            {
+                continue;
+            }
+
+            var color = obj == hovered ? Color4.Yellow : Color4.Magenta;
+            var tl = new Vector2(rect.X, rect.Y);
+            var tr = new Vector2(rect.X + rect.Width, rect.Y);
+            var bl = new Vector2(rect.X, rect.Y + rect.Height);
+            var br = new Vector2(rect.X + rect.Width, rect.Y + rect.Height);
+            drawList.DrawLine(color, tl, tr, 1.5f);
+            drawList.DrawLine(color, tr, br, 1.5f);
+            drawList.DrawLine(color, br, bl, 1.5f);
+            drawList.DrawLine(color, bl, tl, 1.5f);
+        }
+    }
+
     private void IndicatorLayerOnRender(UiContext context, double delta, DrawList2D drawList,
         RectangleF clientRectangle)
     {
         DrawSteeringArrows(context, drawList);
+
+        if (showPickRects)
+        {
+            DrawPickRects(drawList);
+        }
 
         foreach (var obj in world.Objects)
         {

@@ -112,6 +112,12 @@ namespace LibreLancer
         public bool Dead = false;
         private bool isLeftDown = false;
         private double leftDownTimer = 0;
+        private const double MouseFlightActivationDelay = 0.155;
+        private const float ShipPickHalfSize = 12f;
+        private const float LootPickHalfSize = 10f;
+        private const float WaypointPickHalfSize = WaypointSelectionStartSize / 2f;
+        private const float SolarPickHalfSize = 24f;
+        private bool showPickRects = false;
         private bool mouseFlight = false;
 
         public SpaceGameplay(FreelancerGame g, CGameSession session) : base(g)
@@ -568,11 +574,7 @@ namespace LibreLancer
             void UpdateList()
             {
                 playerPos = game.player.Transform.Position;
-                Contacts = game.world.Objects.Where(x => x != game.player &&
-                                                         x.Kind is GameObjectKind.Ship or GameObjectKind.Solar
-                                                             or GameObjectKind.Waypoint or GameObjectKind.Loot &&
-                                                         !string.IsNullOrWhiteSpace(x.Name?.GetName(game.Game.GameData,
-                                                             Vector3.Zero)))
+                Contacts = game.world.Objects.Where(game.IsContact)
                     .Where(contactFilter)
                     .Select(GetContact)
                     .OrderBy(x => x.Distance).ToArray();
@@ -902,11 +904,6 @@ namespace LibreLancer
                 {
                     session.GameplayUpdate(this, FixedDelta);
 
-                    if (isLeftDown)
-                    {
-                        leftDownTimer -= FixedDelta;
-                    }
-
                     if (musicTriggered)
                     {
                         if (RtcMusicOneShot && !Game.Sound.MusicPlaying)
@@ -1212,17 +1209,10 @@ namespace LibreLancer
 
             if (!(Game.Debug.CaptureMouse) && !ui.MouseWanted(Game.Mouse.X, Game.Mouse.Y))
             {
-                var newSelection = GetMouseSelection();
-
-                if (newSelection != null)
-                {
-                    Selection.Selected = newSelection;
-                }
-
                 if (!isLeftDown)
                 {
                     isLeftDown = true;
-                    leftDownTimer = 0.25;
+                    leftDownTimer = MouseFlightActivationDelay;
                 }
             }
             else
@@ -1236,6 +1226,17 @@ namespace LibreLancer
         {
             if ((e.Buttons & MouseButtons.Left) > 0)
             {
+                if (isLeftDown && leftDownTimer >= 0 && !mouseFlight &&
+                    !Game.Debug.CaptureMouse && !ui.MouseWanted(Game.Mouse.X, Game.Mouse.Y))
+                {
+                    var newSelection = GetMouseSelection();
+
+                    if (newSelection != null)
+                    {
+                        Selection.Selected = newSelection;
+                    }
+                }
+
                 leftDownTimer = 0;
                 isLeftDown = false;
             }
@@ -1379,6 +1380,11 @@ namespace LibreLancer
             if (paused)
             {
                 return;
+            }
+
+            if (isLeftDown)
+            {
+                leftDownTimer -= delta;
             }
 
             Input.Update();
@@ -1696,35 +1702,62 @@ namespace LibreLancer
 
         private GameObject? GetMouseSelection()
         {
-            return GetWaypointScreenSelection(Game.Mouse.X, Game.Mouse.Y) ??
+            return GetReticleScreenSelection(Game.Mouse.X, Game.Mouse.Y) ??
                    world.GetSelection(activeCamera, player, Game.Mouse.X, Game.Mouse.Y, Game.Width, Game.Height);
         }
 
-        private GameObject? GetWaypointScreenSelection(float mouseX, float mouseY)
+        private bool IsContact(GameObject obj) =>
+            obj != player &&
+            obj.Kind is GameObjectKind.Ship or GameObjectKind.Solar or GameObjectKind.Waypoint
+                or GameObjectKind.Loot &&
+            !string.IsNullOrWhiteSpace(obj.Name?.GetName(Game.GameData, Vector3.Zero));
+
+        private bool IsSelectionCandidate(GameObject obj) =>
+            obj != player &&
+            (obj.Flags & GameObjectFlags.Hidden) == 0 &&
+            (obj.Kind == GameObjectKind.Waypoint || IsContact(obj));
+
+        private float PickHalfSize(GameObject obj) => obj.Kind switch
+        {
+            GameObjectKind.Ship => ShipPickHalfSize,
+            GameObjectKind.Loot => LootPickHalfSize,
+            GameObjectKind.Waypoint => WaypointPickHalfSize,
+            _ => SolarPickHalfSize
+        };
+
+        private bool TryGetPickRect(GameObject obj, out RectangleF rect)
+        {
+            var (pos, visible) = ScreenPosition(obj);
+            if (!visible)
+            {
+                rect = default;
+                return false;
+            }
+
+            var halfSize = PickHalfSize(obj) * ui.PointsToPixelsF(Vector2.One).X;
+            rect = new RectangleF(pos.X - halfSize, pos.Y - halfSize, halfSize * 2, halfSize * 2);
+            return true;
+        }
+
+        private GameObject? GetReticleScreenSelection(float mouseX, float mouseY)
         {
             GameObject? result = null;
             var bestDistance = float.MaxValue;
-            var playerPosition = player.Transform.Position;
+            var cameraPosition = activeCamera.Position;
             foreach (var obj in world.Objects)
             {
-                if (obj.Kind != GameObjectKind.Waypoint)
+                if (!IsSelectionCandidate(obj) ||
+                    !TryGetPickRect(obj, out var rect) ||
+                    !rect.Contains(mouseX, mouseY))
                 {
                     continue;
                 }
 
-                var (pos, visible) = ScreenPosition(obj);
-                if (!visible)
-                {
-                    continue;
-                }
-
-                var distance = Vector3.Distance(playerPosition, obj.Transform.Position);
-                var pickRadius = MathHelper.Clamp(distance / 220f, 18f, 90f);
-                var mouseDistance = Vector2.Distance(new Vector2(mouseX, mouseY), pos);
-                if (mouseDistance <= pickRadius && mouseDistance < bestDistance)
+                var distance = Vector3.DistanceSquared(cameraPosition, obj.Transform.Position);
+                if (distance < bestDistance)
                 {
                     result = obj;
-                    bestDistance = mouseDistance;
+                    bestDistance = distance;
                 }
             }
 
