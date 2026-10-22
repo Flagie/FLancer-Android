@@ -4,7 +4,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using LibreLancer;
 using LibreLancer.ImUI;
 using ImGuiNET;
@@ -12,7 +14,6 @@ using LancerEdit.ModelEditor;
 using LibreLancer.ContentEdit;
 using LibreLancer.Dialogs;
 using LibreLancer.Graphics;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace LancerEdit
 {
@@ -117,8 +118,8 @@ namespace LancerEdit
         }
 
         Vector4 editCol;
-        Vector3 editCol2;
-        private bool editGrad;
+        private EditorGradient editGrad = new();
+        private bool editUseGrad;
 
         void EditorTab()
         {
@@ -151,35 +152,87 @@ namespace LancerEdit
             config.Antialias = aaLevels[cMsaa];
             ImGui.Checkbox("View Buttons", ref config.ViewButtons);
             ImGui.Checkbox("Pause When Unfocused", ref config.PauseWhenUnfocused);
-            if (Controls.GradientButton("Viewport Background", config.Background, config.Background2,
-                    new Vector2(22 * ImGuiHelper.Scale), config.BackgroundGradient))
+            if (GradientButton("Viewport Background", config.Background, config.BackgroundGradient,
+                    new Vector2(22 * ImGuiHelper.Scale), config.UseBackgroundGradient))
             {
                 ImGui.OpenPopup("Viewport Background");
                 editCol = config.Background;
-                editCol2 = new Vector3(config.Background2.R, config.Background2.G, config.Background2.B);
-                editGrad = config.BackgroundGradient;
+                editGrad = config.BackgroundGradient.MakeCopy();
+                editUseGrad = config.UseBackgroundGradient;
             }
 
             ImGui.SameLine();
             ImGui.AlignTextToFramePadding();
             ImGui.Text("Viewport Background");
             bool wOpen = true;
-            if (ImGui.BeginPopupModal("Viewport Background", ref wOpen, ImGuiWindowFlags.AlwaysAutoResize))
+            ImGui.SetNextWindowSize(new Vector2(300 * ImGuiHelper.Scale), ImGuiCond.FirstUseEver);
+            if (ImGui.BeginPopupModal("Viewport Background", ref wOpen))
             {
-                ImGui.Checkbox("Gradient", ref editGrad);
-
-                ImGui.ColorPicker4(editGrad ? "Top###a" : "###a", ref editCol, ImGuiColorEditFlags.NoAlpha);
-                if (editGrad)
+                ImGui.Checkbox("Gradient", ref editUseGrad);
+                if (!editUseGrad)
                 {
-                    ImGui.SameLine();
-                    ImGui.ColorPicker3("Bottom###b", ref editCol2);
+                    ImGui.ColorPicker4(editUseGrad ? "Top###a" : "###a", ref editCol, ImGuiColorEditFlags.NoAlpha);
+                }
+                else
+                {
+                    int delIdx = -1;
+                    var prevSz = MathHelper.Clamp(ImGui.GetContentRegionAvail().X,
+                        10 * ImGuiHelper.Scale, 200 * ImGuiHelper.Scale);
+                    var pos = ImGui.GetCursorScreenPos();
+                    ImGui.Dummy(new Vector2(prevSz));
+                    var dlist = ImGui.GetWindowDrawList();
+                    DrawGradient(dlist, pos, pos + new Vector2(prevSz), editGrad);
+                    if (ImGui.BeginTable("colors", editGrad.Stops.Count > 1 ? 3 : 2,
+                            ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit |
+                            ImGuiTableFlags.NoPadOuterX))
+                    {
+                        ImGui.TableSetupColumn("Position", ImGuiTableColumnFlags.WidthStretch);
+                        ImGui.TableSetupColumn("Color", ImGuiTableColumnFlags.WidthStretch);
+                        if (editGrad.Stops.Count > 1)
+                            ImGui.TableSetupColumn("##", ImGuiTableColumnFlags.WidthFixed);
+                        for (int j = 0; j < editGrad.Stops.Count; j++)
+                        {
+                            ImGui.PushID(j);
+                            var idx = j; // capture variable
+                            ImGui.TableNextRow();
+                            var val = editGrad.Stops[idx].Color;
+                            ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, (VertexDiffuse)new Vector4(val.R, val.G, val.B, 1));
+                            ImGui.TableNextColumn();
+                            ImGui.SetNextItemWidth(-1);
+                            ImGui.InputFloat("##time", ref editGrad.Stops[j].Position);
+                            ImGui.TableNextColumn();
+                            ImGui.SetNextItemWidth(-1);
+                            ImGui.ColorEdit3("##input", ref Unsafe.As<Color3f, Vector3>(ref editGrad.Stops[j].Color));
+                            if (editGrad.Stops.Count > 1)
+                            {
+                                ImGui.TableNextColumn();
+                                if (ImGui.Button($"{Icons.TrashAlt}"))
+                                {
+                                    delIdx = idx;
+                                }
+                            }
+                            ImGui.PopID();
+                        }
+                        ImGui.TableHeadersRow();
+                        ImGui.EndTable();
+                    }
+                    if (delIdx != -1)
+                    {
+                        editGrad.Stops.RemoveAt(delIdx);
+                    }
+
+                    if (ImGui.Button("Add Stop"))
+                    {
+                        var newPos = editGrad.Stops.Count == 0 ? 0 : editGrad.Stops.Max(x => x.Position);
+                        editGrad.Stops.Add(new() { Position = newPos });
+                    }
                 }
 
                 if (ImGui.Button("OK"))
                 {
                     config.Background = new Color4(editCol.X, editCol.Y, editCol.Z, 1);
-                    config.Background2 = new Color4(editCol2.X, editCol2.Y, editCol2.Z, 1);
                     config.BackgroundGradient = editGrad;
+                    config.UseBackgroundGradient = editUseGrad;
                     ImGui.CloseCurrentPopup();
                 }
 
@@ -188,7 +241,8 @@ namespace LancerEdit
                 {
                     var def = Color4.CornflowerBlue * new Color4(0.3f, 0.3f, 0.3f, 1f);
                     editCol = def;
-                    editGrad = false;
+                    editGrad = new EditorGradient() { Stops = [default] };
+                    editUseGrad = false;
                 }
 
                 ImGui.SameLine();
@@ -221,7 +275,7 @@ namespace LancerEdit
                 {
                     var def = Color4.CornflowerBlue;
                     editCol = new Vector4(def.R, def.G, def.B, 1) * new Vector4(0.5f, 0.5f, 0.5f, 1);
-                    editGrad = false;
+                    editUseGrad = false;
                 }
 
                 ImGui.EndPopup();
@@ -264,6 +318,48 @@ namespace LancerEdit
 
             guiHelper.PauseWhenUnfocused = config.PauseWhenUnfocused;
         }
+
+        static void DrawGradient(ImDrawListPtr dlist, Vector2 min, Vector2 max, EditorGradient grad)
+        {
+            if (grad.Stops.Count == 0)
+                return;
+            var height = max.Y - min.Y;
+            dlist.AddRectFilled(min, max, (VertexDiffuse)(new Color4(grad.Stops[^1].Color, 1f)));
+            if (grad.Stops[0].Position > 0)
+            {
+                var h = min.Y + (grad.Stops[0].Position) * height;
+                dlist.AddRectFilled(min, new(max.X, h), (VertexDiffuse)(new Color4(grad.Stops[0].Color, 1f)));
+            }
+            for (int i = 0; i < grad.Stops.Count - 1; i++)
+            {
+                var sTop = grad.Stops[i];
+                var sBtm = grad.Stops[i + 1];
+                var y1 = min.Y + (height * sTop.Position);
+                var y2 = min.Y + (height * sBtm.Position);
+                ImGuiHelper.DrawVerticalGradient(
+                    dlist,
+                    new(min.X, y1),
+                    new(max.X, y2),
+                    (VertexDiffuse)(new Color4(sTop.Color, 1)),
+                    (VertexDiffuse)(new Color4(sBtm.Color, 1)),
+                    EasingTypes.Linear);
+            }
+        }
+
+        static bool GradientButton(string id, Color4 colA, EditorGradient grad, Vector2 size, bool useGradient)
+        {
+            if (!useGradient)
+                return ImGui.ColorButton(id, colA, ImGuiColorEditFlags.NoAlpha, size);
+            var retval = ImGui.InvisibleButton(id, size);
+            var min = ImGui.GetItemRectMin();
+            var max = ImGui.GetItemRectMax();
+            var dlist = ImGui.GetWindowDrawList();
+            DrawGradient(dlist, min, max, grad);
+            var b = ImGui.IsItemHovered() ? ImGui.GetColorU32(ImGuiCol.ButtonHovered) : ImGui.GetColorU32(ImGuiCol.Border);
+            dlist.AddRect(min, max, b);
+            return retval;
+        }
+
 
         void ImportExportTab()
         {

@@ -296,11 +296,9 @@ namespace LancerEdit.ModelEditor
 
         ICamera DrawGL(int renderWidth, int renderHeight, bool viewport, bool bkgG)
         {
-            if (_window.Config.BackgroundGradient && bkgG)
+            if (_window.Config.UseBackgroundGradient && bkgG)
             {
-                var dl = _window.RenderContext.Renderer2D.CreateDrawList();
-                dl.DrawVerticalGradient(new Rectangle(0,0,renderWidth,renderHeight), _window.Config.Background, _window.Config.Background2);
-                dl.Render();
+                _window.Config.BackgroundGradient.Render(rstate, new(0, 0, renderWidth, renderHeight));
             }
             rstate.DepthEnabled = true;
             rstate.Cull = true;

@@ -4,10 +4,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using LibreLancer;
+using LibreLancer.ContentEdit;
 using LibreLancer.Data;
 using LibreLancer.Data.Ini;
 using LibreLancer.Graphics;
@@ -44,10 +49,20 @@ namespace LancerEdit
         public bool PauseWhenUnfocused = true;
         [Entry("background_top")]
         public Color4 Background = Color4.CornflowerBlue * new Color4(0.3f, 0.3f, 0.3f, 1f);
-        [Entry("background_bottom")]
-        public Color4 Background2 = Color4.Black;
-        [Entry("background_gradient")]
-        public bool BackgroundGradient = false;
+        [Entry("use_background_gradient")]
+        public bool UseBackgroundGradient = false;
+
+        public EditorGradient BackgroundGradient = new() { Stops = [default] };
+
+        [EntryHandler("background_gradient", MinComponents = 1)]
+        void HandleBackgroundGradient(Entry e)
+        {
+            if (!EditorGradient.TryDeserialize(e[0].ToString(), out BackgroundGradient))
+            {
+                FLLog.Warning("Config", "Failed to parse background_gradient");
+            }
+        }
+
         [Entry("grid_color")]
         public Color4 GridColor = Color4.CornflowerBlue * new Color4(0.5f, 0.5f, 0.5f, 1f);
         [Entry("default_camera_mode")]
@@ -166,8 +181,8 @@ namespace LancerEdit
                 .Entry("view_buttons", ViewButtons)
                 .Entry("pause_when_unfocused", PauseWhenUnfocused)
                 .Entry("background_top", Background, true)
-                .Entry("background_bottom", Background2, true)
-                .Entry("background_gradient", BackgroundGradient)
+                .Entry("use_background_gradient", UseBackgroundGradient)
+                .Entry("background_gradient", BackgroundGradient.Serialize())
                 .Entry("grid_color", GridColor, true)
                 .Entry("default_camera_mode", DefaultCameraMode)
                 .Entry("default_sysedit_camera_mode", DefaultSysEditCameraMode)

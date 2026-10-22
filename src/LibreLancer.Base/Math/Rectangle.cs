@@ -62,6 +62,9 @@ public struct Rectangle
     public static bool operator ==(Rectangle a, Rectangle b) => a.X == b.X && a.Y == b.Y && a.Width == b.Width && a.Height == b.Height;
     public static bool operator !=(Rectangle a, Rectangle b) => a.X != b.X || a.Y != b.Y || a.Width != b.Width || a.Height != b.Height;
 
+    public static explicit operator RectangleF(Rectangle self) =>
+        new(self.X, self.Y, self.Width, self.Height);
+
     public override int GetHashCode()
     {
         unchecked

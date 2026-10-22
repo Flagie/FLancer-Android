@@ -484,17 +484,16 @@ public class DrawList2D
         pool.Return(ref tempBuffer);
     }
 
-
-    public void DrawVerticalGradient(Rectangle rect, Color4 top, Color4 bottom)
+    public void DrawVerticalGradient(RectangleF rect, Color4 top, Color4 bottom)
     {
         if (activeClip != null && !rect.Intersects(activeClip.Value)) return;
         Prepare(BlendMode.Normal, dot, 4);
         AllocateGeometry(4, 6);
         Quad();
-        var x = (float) rect.X;
-        var y = (float) rect.Y;
-        var w = (float) rect.Width;
-        var h = (float) rect.Height;
+        var x =  rect.X;
+        var y =  rect.Y;
+        var w =  rect.Width;
+        var h =  rect.Height;
         vertices[vertexCount++] = new Vertex2D(
             new Vector2(x,y),
             noTex,
@@ -517,9 +516,47 @@ public class DrawList2D
         );
     }
 
+
+    public void DrawVerticalGradient(Rectangle rect, Color4 top, Color4 bottom)
+    {
+       DrawVerticalGradient((RectangleF)rect, top, bottom);
+    }
+
     public void FillRectangle(Rectangle rect, Color4 color)
     {
         DrawQuad(dot, new Rectangle(), rect, color, BlendMode.Normal);
+    }
+
+    public void FillRectangle(RectangleF rect, Color4 color)
+    {
+        if (activeClip != null && !rect.Intersects(activeClip.Value)) return;
+        Prepare(BlendMode.Normal, dot, 4);
+        AllocateGeometry(4, 6);
+        Quad();
+        var x =  rect.X;
+        var y =  rect.Y;
+        var w =  rect.Width;
+        var h =  rect.Height;
+        vertices[vertexCount++] = new Vertex2D(
+            new Vector2(x,y),
+            noTex,
+            color
+        );
+        vertices[vertexCount++] = new Vertex2D(
+            new Vector2(x + w, y),
+            noTex,
+            color
+        );
+        vertices[vertexCount++] = new Vertex2D(
+            new Vector2(x, y + h),
+            noTex,
+            color
+        );
+        vertices[vertexCount++] = new Vertex2D(
+            new Vector2(x + w, y + h),
+            noTex,
+            color
+        );
     }
 
     public void DrawRotated(Texture2D tex, TexSource source, Rectangle dest, Vector2 origin, Color4 color, ushort mode, float angle, bool flip = false, QuadRotation orient = QuadRotation.None)

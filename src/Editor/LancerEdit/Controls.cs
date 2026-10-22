@@ -747,21 +747,6 @@ public static class Controls
     }
 
 
-    public static bool GradientButton(string id, Color4 colA, Color4 colB, Vector2 size, bool gradient)
-    {
-        if (!gradient)
-            return ImGui.ColorButton(id, colA, ImGuiColorEditFlags.NoAlpha, size);
-        var retval = ImGui.InvisibleButton(id, size);
-        var min = ImGui.GetItemRectMin();
-        var max = ImGui.GetItemRectMax();
-        var dlist = ImGui.GetWindowDrawList();
-        ImGuiHelper.DrawVerticalGradient(dlist, min, max, (VertexDiffuse)colA, (VertexDiffuse)colB, EasingTypes.Linear);
-        var b = ImGui.IsItemHovered() ? ImGui.GetColorU32(ImGuiCol.ButtonHovered) : ImGui.GetColorU32(ImGuiCol.Border);
-        dlist.AddRect(min, max, b);
-        return retval;
-    }
-
-
     public static bool InEditorTable;
     public static bool BeginEditorTable(string id)
     {

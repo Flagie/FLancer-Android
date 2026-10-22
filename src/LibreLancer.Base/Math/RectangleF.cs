@@ -37,6 +37,14 @@ public struct RectangleF
                 Y < (other.Y + other.Height));
     }
 
+    public bool Intersects(Rectangle other)
+    {
+        return (other.X < (X + Width) &&
+                X < (other.X + other.Width) &&
+                other.Y < (Y + Height) &&
+                Y < (other.Y + other.Height));
+    }
+
     public RectangleF Pad(float padX, float padY) =>
         new(X + padX, Y + padY, Width - padX - padX, Height - padY - padY);
 
