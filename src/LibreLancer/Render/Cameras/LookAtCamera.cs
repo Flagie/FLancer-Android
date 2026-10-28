@@ -48,5 +48,7 @@ namespace LibreLancer.Render.Cameras
         public bool FrustumCheck(BoundingSphere sphere) => frustum.Intersects(sphere);
 
         public bool FrustumCheck(BoundingBox box) => frustum.Intersects(box);
+
+        public bool FrustumCheck(BoundingBox box, in Matrix4x4 matrix) => frustum.IntersectsOBB(box, matrix);
     }
 }

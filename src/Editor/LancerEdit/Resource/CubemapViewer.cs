@@ -46,7 +46,7 @@ namespace LancerEdit
             material.Use(mw.RenderContext, new VertexPositionNormalTexture(), ref Lighting.Empty, 0);
             for (int i = 0; i < 6; i++)
             {
-                sphere.GetDrawParameters((CubeMapFace) i, out int start, out int count, out _);
+                sphere.GetDrawParameters((CubeMapFace) i, out int start, out int count, out _, out _);
                 sphere.VertexBuffer.Draw(PrimitiveTypes.TriangleList, 0, start, count);
             }
         }

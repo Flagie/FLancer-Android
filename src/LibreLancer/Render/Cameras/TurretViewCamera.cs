@@ -28,6 +28,8 @@ public class TurretViewCamera : ICamera
 
     public bool FrustumCheck(BoundingBox box) => frustum.Intersects(box);
 
+    public bool FrustumCheck(BoundingBox box, in Matrix4x4 matrix) => frustum.IntersectsOBB(box, matrix);
+
     private void UpdateVp()
     {
         viewprojection = View * Projection;

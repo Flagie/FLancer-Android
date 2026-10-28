@@ -118,6 +118,7 @@ namespace LibreLancer.Interface
             public bool FrustumCheck(BoundingSphere sphere) => true;
 
             public bool FrustumCheck(BoundingBox box) => true;
+            public bool FrustumCheck(BoundingBox box, in Matrix4x4 matrix) => true;
         }
 
         private static readonly Matrix4x4 TransformMale = new(

@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using LibreLancer.Data;
 using LibreLancer.Graphics;
+using LibreLancer.Graphics.Primitives;
 using LibreLancer.Utf.Vms;
 using LibreLancer.Render;
 using LibreLancer.Resources;
@@ -173,6 +174,32 @@ namespace LibreLancer.Utf.Mat
             CubeMapFace.NegativeY
         ];
 
+        RigidModelPart CreatePart(int i, QuadSphere sphere, uint crc)
+        {
+            sphere.GetDrawParameters(faces[i], out var start, out var count, out _, out var bbox);
+            var dc = new MeshDrawcall
+            {
+                MaterialCrc = crc,
+                BaseVertex = 0,
+                StartIndex = start,
+                PrimitiveCount = count
+            };
+            bbox.Min *= Radius;
+            bbox.Max *= Radius;
+            var vmesh = new VisualMesh();
+            vmesh.Radius = Radius;
+            vmesh.BoundingBox = bbox;
+            vmesh.Levels =
+            [
+                new MeshLevel([dc], new VMeshResource { VertexResource = new VertexResource(sphere.VertexBuffer) }, default)  { Scale = Radius, }
+            ];
+            return new RigidModelPart()
+            {
+                Hardpoints = [],
+                Mesh = vmesh
+            };
+        }
+
         public RigidModel CreateRigidModel(bool drawable, ResourceManager resources)
         {
             var model = new RigidModel() { Source = RigidModelSource.Sphere };
@@ -184,61 +211,47 @@ namespace LibreLancer.Utf.Mat
                 BoundingBox = BoundingBox.CreateFromSphere(new BoundingSphere(Vector3.Zero, Radius))
             };
 
+            var parts = new List<RigidModelPart>();
+
             if (drawable && SideMaterials.Length >= 6)
             {
                 var sphere = resources.GetQuadSphere(24);
 
                 for (int i = 0; i < 6; i++)
                 {
-                    Vector3 pos;
-                    sphere.GetDrawParameters(faces[i], out var start, out var count, out pos);
-                    var dc = new MeshDrawcall
-                    {
-                        MaterialCrc = CrcTool.FLModelCrc(SideMaterialNames[i]),
-                        BaseVertex = 0,
-                        StartIndex = start,
-                        PrimitiveCount = count
-                    };
-                    dcs.Add(dc);
+                    parts.Add(CreatePart(i, sphere, CrcTool.FLModelCrc(SideMaterialNames[i])));
                 }
-
                 if (SideMaterials.Length > 6)
                 {
                     var crc = CrcTool.FLModelCrc(SideMaterialNames[6]);
-
                     for (int i = 0; i < 6; i++)
                     {
-                        Vector3 pos;
-                        sphere.GetDrawParameters(faces[i], out var start, out var count, out pos);
-                        var dc = new MeshDrawcall
-                        {
-                            MaterialCrc = crc,
-                            BaseVertex = 0,
-                            StartIndex = start,
-                            PrimitiveCount = count
-                        };
-                        dcs.Add(dc);
+                        parts.Add(CreatePart(i, sphere, crc));
                     }
                 }
-
-                vmesh.Levels =
-                [
-                    new MeshLevel(dcs.ToArray(),
-                        new VMeshResource { VertexResource = new VertexResource(sphere.VertexBuffer) }, default)
-                    {
-                        Scale = Radius,
-                    }
-                ];
             }
 
-            var part = new RigidModelPart
+            if (parts.Count > 0)
             {
-                Hardpoints = [],
-                Mesh = vmesh
-            };
+                var p = parts[0];
+                p.Children = new();
+                for(int i = 1; i < parts.Count; i++)
+                    p.Children.Add(parts[i]);
+                model.Root = p;
+                model.AllParts = parts.ToArray();
+            }
+            else
+            {
+                var part = new RigidModelPart
+                {
+                    Hardpoints = [],
+                    Mesh = vmesh
+                };
 
-            model.Root = part;
-            model.AllParts = [part];
+                model.Root = part;
+                model.AllParts = [part];
+            }
+
             return model;
         }
 

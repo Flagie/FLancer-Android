@@ -123,34 +123,6 @@ public struct BoundingSphere : IEquatable<BoundingSphere>
         result = Contains(box);
     }
 
-    public ContainmentType Contains(BoundingFrustum frustum)
-    {
-        //check if all corner is in sphere
-        bool inside = true;
-        Span<Vector3> corners = stackalloc Vector3[BoundingFrustum.CornerCount];
-        frustum.GetCorners(corners);
-        foreach (Vector3 corner in corners)
-        {
-            if (Contains(corner) == ContainmentType.Disjoint)
-            {
-                inside = false;
-                break;
-            }
-        }
-        if (inside)
-            return ContainmentType.Contains;
-
-        //check if the distance from sphere center to frustrum face < radius
-        double dmin = 0;
-        //TODO : calcul dmin
-
-        if (dmin <= Radius * Radius)
-            return ContainmentType.Intersects;
-
-        //else disjoint
-        return ContainmentType.Disjoint;
-    }
-
     public ContainmentType Contains(BoundingSphere sphere)
     {
         float val = Vector3.Distance(sphere.Center, Center);
@@ -315,32 +287,14 @@ public struct BoundingSphere : IEquatable<BoundingSphere>
 
     public PlaneIntersectionType Intersects(Plane plane)
     {
-        var result = default(PlaneIntersectionType);
-        // TODO: we might want to inline this for performance reasons
-        Intersects(ref plane, out result);
-        return result;
-    }
-
-    public void Intersects(ref Plane plane, out PlaneIntersectionType result)
-    {
         var distance = Vector3.Dot(plane.Normal, Center);
         distance += plane.D;
         if (distance > Radius)
-            result = PlaneIntersectionType.Front;
+            return PlaneIntersectionType.Front;
         else if (distance < -Radius)
-            result = PlaneIntersectionType.Back;
+            return PlaneIntersectionType.Back;
         else
-            result = PlaneIntersectionType.Intersecting;
-    }
-
-    public Nullable<float> Intersects(Ray ray)
-    {
-        return ray.Intersects(this);
-    }
-
-    public void Intersects(ref Ray ray, out Nullable<float> result)
-    {
-        result = Intersects(ray);
+            return PlaneIntersectionType.Intersecting;
     }
 
     public static bool operator == (BoundingSphere a, BoundingSphere b)

@@ -406,6 +406,7 @@ namespace LibreLancer
         public AnmFile? Animation;
         public RigidModelPart Root = null!;
         public RigidModelPart[] AllParts = null!;
+        private float? cachedRadius = null;
 
         // Sur models use hash value of 0 instead of "Root" hash for 3db files
         // Sphere models don't carry a VMeshWire
@@ -417,6 +418,7 @@ namespace LibreLancer
         public void UpdateTransform()
         {
             Root.UpdateTransform(Transform3D.Identity);
+            CalculateRadius();
         }
 
         public void Update(double globalTime)
@@ -437,13 +439,12 @@ namespace LibreLancer
             return new BoundingBox(min, max);
         }
 
-        public float GetRadius()
+        void CalculateRadius()
         {
+            if (AllParts.Length == 0)
+                cachedRadius = 0;
             if (AllParts.Length == 1)
-            {
-                return Root.GetRadius();
-            }
-
+                cachedRadius = Root.GetRadius();
             var f = float.MinValue;
 
             foreach (var p in AllParts)
@@ -458,7 +459,14 @@ namespace LibreLancer
                 f = Math.Max(f, d + r);
             }
 
-            return f;
+            cachedRadius = f;
+        }
+
+        public float GetRadius()
+        {
+            if (cachedRadius == null)
+                CalculateRadius();
+            return cachedRadius!.Value;
         }
 
         public void DrawImmediate(RenderContext renderContext, ResourceManager res, Matrix4x4 world, ref Lighting lights,

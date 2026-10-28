@@ -55,6 +55,12 @@ namespace LibreLancer.Render.Cameras
             return _frustum.Intersects(box);
         }
 
+        public bool FrustumCheck(BoundingBox box, in Matrix4x4 matrix)
+        {
+            if(_vpdirty) UpdateVp();
+            return _frustum.IntersectsOBB(box, matrix);
+        }
+
         private void UpdateVp()
 		{
 			viewprojection = View * Projection;

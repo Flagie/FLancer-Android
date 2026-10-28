@@ -15,4 +15,5 @@ public interface ICamera
 
     bool FrustumCheck(BoundingSphere sphere);
     bool FrustumCheck(BoundingBox box);
+    bool FrustumCheck(BoundingBox box, in Matrix4x4 matrix);
 }

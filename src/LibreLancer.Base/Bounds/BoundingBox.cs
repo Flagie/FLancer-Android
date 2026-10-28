@@ -31,6 +31,7 @@ SOFTWARE.
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.Intrinsics;
 
 namespace LibreLancer;
 
@@ -87,46 +88,6 @@ public struct BoundingBox : IEquatable<BoundingBox>
     public void Contains(ref BoundingBox box, out ContainmentType result)
     {
         result = Contains(box);
-    }
-
-    public ContainmentType Contains(BoundingFrustum frustum)
-    {
-        //TODO: bad done here need a fix.
-        //Because question is not frustum contain box but reverse and this is not the same
-        int i;
-        ContainmentType contained;
-        Span<Vector3> corners = stackalloc Vector3[BoundingFrustum.CornerCount];
-        frustum.GetCorners(corners);
-
-        // First we check if frustum is in box
-        for (i = 0; i < corners.Length; i++)
-        {
-            Contains(ref corners[i], out contained);
-            if (contained == ContainmentType.Disjoint)
-                break;
-        }
-
-        if (i == corners.Length) // This means we checked all the corners and they were all contain or instersect
-            return ContainmentType.Contains;
-
-        if (i != 0)             // if i is not equal to zero, we can fastpath and say that this box intersects
-            return ContainmentType.Intersects;
-
-
-        // If we get here, it means the first (and only) point we checked was actually contained in the frustum.
-        // So we assume that all other points will also be contained. If one of the points is disjoint, we can
-        // exit immediately saying that the result is Intersects
-        i++;
-        for (; i < corners.Length; i++)
-        {
-            Contains(ref corners[i], out contained);
-            if (contained != ContainmentType.Contains)
-                return ContainmentType.Intersects;
-
-        }
-
-        // If we get here, then we know all the points were actually contained, therefore result is Contains
-        return ContainmentType.Contains;
     }
 
     public ContainmentType Contains(BoundingSphere sphere)
@@ -424,11 +385,6 @@ public struct BoundingBox : IEquatable<BoundingBox>
         return;
     }
 
-    public bool Intersects(BoundingFrustum frustum)
-    {
-        return frustum.Intersects(this);
-    }
-
     public bool Intersects(BoundingSphere sphere)
     {
         if (sphere.Center.X - Min.X > sphere.Radius
@@ -460,84 +416,6 @@ public struct BoundingBox : IEquatable<BoundingBox>
             return true;
 
         return false;
-    }
-
-    public void Intersects(ref BoundingSphere sphere, out bool result)
-    {
-        result = Intersects(sphere);
-    }
-
-    public PlaneIntersectionType Intersects(Plane plane)
-    {
-        Intersects(ref plane, out var result);
-        return result;
-    }
-
-    public void Intersects(ref Plane plane, out PlaneIntersectionType result)
-    {
-        // See http://zach.in.tu-clausthal.de/teaching/cg_literatur/lighthouse3d_view_frustum_culling/index.html
-
-        Vector3 positiveVertex;
-        Vector3 negativeVertex;
-
-        if (plane.Normal.X >= 0)
-        {
-            positiveVertex.X = Max.X;
-            negativeVertex.X = Min.X;
-        }
-        else
-        {
-            positiveVertex.X = Min.X;
-            negativeVertex.X = Max.X;
-        }
-
-        if (plane.Normal.Y >= 0)
-        {
-            positiveVertex.Y = Max.Y;
-            negativeVertex.Y = Min.Y;
-        }
-        else
-        {
-            positiveVertex.Y = Min.Y;
-            negativeVertex.Y = Max.Y;
-        }
-
-        if (plane.Normal.Z >= 0)
-        {
-            positiveVertex.Z = Max.Z;
-            negativeVertex.Z = Min.Z;
-        }
-        else
-        {
-            positiveVertex.Z = Min.Z;
-            negativeVertex.Z = Max.Z;
-        }
-
-        var distance = Vector3.Dot(plane.Normal, negativeVertex) + plane.D;
-        if (distance > 0)
-        {
-            result = PlaneIntersectionType.Front;
-            return;
-        }
-
-        distance = Vector3.Dot(plane.Normal, positiveVertex) + plane.D;
-        if (distance < 0)
-        {
-            result = PlaneIntersectionType.Back;
-            return;
-        }
-
-        result = PlaneIntersectionType.Intersecting;
-    }
-
-    public float? Intersects(Ray ray)
-    {
-        return ray.Intersects(this);
-    }
-
-    public void Intersects(ref Ray ray, out float? result)
-    {
-        result = Intersects(ray);
     }
 
     public static bool operator ==(BoundingBox a, BoundingBox b) => a.Equals(b);

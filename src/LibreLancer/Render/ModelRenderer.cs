@@ -116,6 +116,12 @@ namespace LibreLancer.Render
                 return true; // not visible
             }
 
+            var mdlCenter = Vector3.Transform(Vector3.Zero, World);
+            var mdlSphere = new BoundingSphere(mdlCenter, Model.GetRadius());
+            if (!camera.FrustumCheck(mdlSphere))
+            {
+                return true; // not visible
+            }
             foreach (var part in Model.AllParts)
             {
                 if (!part.Active)
@@ -192,6 +198,13 @@ namespace LibreLancer.Render
             {
                 visibleParts = new BitArray128();
 
+                var mdlCenter = Vector3.Transform(Vector3.Zero, World);
+                var mdlSphere = new BoundingSphere(mdlCenter, Model.GetRadius());
+                if (!camera.FrustumCheck(mdlSphere))
+                {
+                    return false;
+                }
+
                 for (var i = 0; i < Model.AllParts.Length; i++)
                 {
                     var part = Model.AllParts[i];
@@ -201,14 +214,13 @@ namespace LibreLancer.Render
                         continue;
                     }
 
-                    var center = Vector3.Transform(part.Mesh.Center, part.LocalTransform.Matrix() * _worldSph);
+                    var mat = part.LocalTransform.Matrix() * _worldSph;
+                    var center = Vector3.Transform(part.Mesh.Center, mat);
                     var lvl = GetLevel(part, center, camera.Position);
 
                     if (lvl != -1)
                     {
-                        var bsphere = new BoundingSphere(center, part.Mesh.Radius);
-
-                        if (camera.FrustumCheck(bsphere))
+                        if (camera.FrustumCheck(part.Mesh.BoundingBox, mat))
                         {
                             visible = true;
                             visibleParts[i] = true;

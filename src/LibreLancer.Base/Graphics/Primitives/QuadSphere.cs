@@ -16,6 +16,7 @@ public class QuadSphere
     private int primitiveCountSide;
 
     private Dictionary<CubeMapFace, int> offsets = new Dictionary<CubeMapFace, int>();
+    private Dictionary<CubeMapFace, BoundingBox> faceBounds = new Dictionary<CubeMapFace, BoundingBox>();
 
     public IVertexType VertexType => VertexBuffer.VertexType;
     public VertexBuffer VertexBuffer { get; }
@@ -90,6 +91,7 @@ public class QuadSphere
             );
             vertices[i].Normal = vertices[i].Position;
         }
+        ComputeBoundingBoxes(planeVerts);
 
         //Upload
         VertexBuffer = new VertexBuffer(context, typeof(VertexPositionNormalTexture), vertices.Length);
@@ -97,6 +99,35 @@ public class QuadSphere
         elementBuffer = new ElementBuffer(context, indices.Length);
         elementBuffer.SetData(indices);
         VertexBuffer.SetElementBuffer(elementBuffer);
+    }
+
+    private void ComputeBoundingBoxes(int planeVerts)
+    {
+        CubeMapFace[] faces = new CubeMapFace[]
+        {
+            CubeMapFace.PositiveY,
+            CubeMapFace.NegativeY,
+            CubeMapFace.NegativeZ,
+            CubeMapFace.PositiveZ,
+            CubeMapFace.NegativeX,
+            CubeMapFace.PositiveX
+        };
+
+        for (int f = 0; f < faces.Length; f++)
+        {
+            int startVertex = f * planeVerts;
+            Vector3 min = vertices[startVertex].Position;
+            Vector3 max = min;
+
+            for (int i = 1; i < planeVerts; i++)
+            {
+                Vector3 p = vertices[startVertex + i].Position;
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+            }
+
+            faceBounds.Add(faces[f], new BoundingBox(min, max));
+        }
     }
 
     private void TopBottom(int Y, int slices, VertexPositionNormalTexture[] vertices, int vertexCount)
@@ -216,10 +247,17 @@ public class QuadSphere
         { CubeMapFace.PositiveY, new Vector3(0, 1, 0) },
         { CubeMapFace.PositiveZ, new Vector3(0, 0, 1) }
     };
-    public void GetDrawParameters(CubeMapFace face, out int start, out int count, out Vector3 pos)
+
+    public void GetDrawParameters(
+        CubeMapFace face,
+        out int start,
+        out int count,
+        out Vector3 pos,
+        out BoundingBox bbox)
     {
         start = offsets[face];
         count = primitiveCountSide;
         pos = facePositions[face];
+        bbox = faceBounds[face];
     }
 }
