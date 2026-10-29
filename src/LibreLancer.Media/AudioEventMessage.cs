@@ -30,6 +30,7 @@ internal struct AudioEventMessage
 {
     public AudioEvent Type;
     public SoundInstance Instance;
+    public SoundData.SoundDataRef? DataRef;
     public Stream Stream;
     public Vector3 Data;
     public Vector3 Data2;
