@@ -187,7 +187,8 @@ namespace LibreLancer.Utf.Mat
             bbox.Min *= Radius;
             bbox.Max *= Radius;
             var vmesh = new VisualMesh();
-            vmesh.Radius = Radius;
+            vmesh.Center = (bbox.Min + bbox.Max) * 0.5f;
+            vmesh.Radius = Vector3.Distance(vmesh.Center, bbox.Max);
             vmesh.BoundingBox = bbox;
             vmesh.Levels =
             [

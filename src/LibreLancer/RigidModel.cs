@@ -144,12 +144,8 @@ namespace LibreLancer
                     }
                 }
 
-                float z = 0;
+                float z = RenderHelpers.GetZ(world, buffer.Camera!.Position, Center);
 
-                if (mat.Render.IsTransparent)
-                {
-                    z = RenderHelpers.GetZ(world, buffer.Camera!.Position, Center);
-                }
 
                 buffer.AddCommand(mat.Render,
                     ma,

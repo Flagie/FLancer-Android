@@ -16,9 +16,8 @@ namespace LibreLancer.Render
         private const int MAX_COMMANDS = 16384;
         private const int MAX_TRANSPARENT_COMMANDS = 16384;
 
-		// public List<RenderCommand> Commands = new List<RenderCommand>();
-		// RenderCommand[] Commands = new RenderCommand[MAX_COMMANDS];
         private RenderCommand[] Transparents = new RenderCommand[MAX_TRANSPARENT_COMMANDS];
+        private OpaqueCommand[] Opaques = new OpaqueCommand[MAX_COMMANDS];
         private int currentCommand = 0;
         private int transparentCommand = 0;
         private RenderContext rstate;
@@ -84,30 +83,23 @@ namespace LibreLancer.Render
                 };
 			}
 			else
-			{
-                if (skinning != null)
+            {
+                Opaques[currentCommand++] = new()
                 {
-                    material.Bones = BonesBuffer;
-                    material.BufferOffset = skinning.BufferOffset;
-                }
-                else
-                {
-                    material.Bones = null;
-                }
-                material.MaterialAnim = anim;
-                material.World = world;
-                material.Use(rstate, buffer.VertexType, ref lights, userData);
-                material.EnvMap = envMap;
-                if (material.DoubleSided) {
-                    rstate.Cull = false;
-                }
-                if(baseVertex == -1)
-                    buffer.Draw(primitive, start, count);
-                else
-                    buffer.Draw(primitive, baseVertex, start, count);
-                if (material.DoubleSided) {
-                    rstate.Cull = true;
-                }
+                    ZValue = z,
+                    Material = material,
+                    MaterialAnim = anim,
+                    Lights = lights,
+                    Buffer = buffer,
+                    BaseVertex = baseVertex,
+                    Start = start,
+                    Count = count,
+                    Primitive = primitive,
+                    Skinning = skinning,
+                    World = world,
+                    UserData = userData,
+                    Envmap = envMap,
+                };
             }
 		}
 		// TODO: Implement MaterialAnim for asteroids
@@ -157,55 +149,70 @@ namespace LibreLancer.Render
 		}
 
 		public void DrawOpaque(RenderContext context)
-		{
+        {
+            SortOpaque();
             SortTransparent();
             FillBillboards();
+            for (var i = 0; i < currentCommand; i++)
+            {
+                Opaques[opaqueCmdPtr[i]].Execute(context, BonesBuffer);
+            }
 		}
 
         private void FillBillboards()
 		{
 			for (var i = transparentCommand - 1; i >= 0; i--)
 			{
-				if (Transparents[cmdptr[i]].CmdType == RenderCmdType.Billboard)
+				if (Transparents[trCmdPtr[i]].CmdType == RenderCmdType.Billboard)
 				{
-					var bb = (Billboards)Transparents[cmdptr[i]].Source;
+					var bb = (Billboards)Transparents[trCmdPtr[i]].Source;
 					bb.FillIbo();
 					break;
 				}
 			}
 		}
 
+        private void SortOpaque()
+        {
+            for (var i = 0; i < currentCommand; i++)
+            {
+                opaqueCmdPtr[i] = i;
+            }
+            Array.Sort<int>(opaqueCmdPtr, 0, currentCommand, new ZComparer(Opaques));
+        }
+
         private void SortTransparent()
 		{
 			for (var i = 0; i < transparentCommand; i++)
 			{
-				cmdptr[i] = i;
+				trCmdPtr[i] = i;
 			}
-			Array.Sort<int>(cmdptr, 0, transparentCommand, new KeyComparer(Transparents));
+			Array.Sort<int>(trCmdPtr, 0, transparentCommand, new KeyComparer(Transparents));
 			for (var i = transparentCommand - 1; i >= 0; i--)
 			{
-				if (Transparents[cmdptr[i]].CmdType == RenderCmdType.Billboard)
+				if (Transparents[trCmdPtr[i]].CmdType == RenderCmdType.Billboard)
 				{
-					var bb = (Billboards)Transparents[cmdptr[i]].Source;
-					bb.AddIndices(Transparents[cmdptr[i]].Index);
+					var bb = (Billboards)Transparents[trCmdPtr[i]].Source;
+					bb.AddIndices(Transparents[trCmdPtr[i]].Index);
 				}
 			}
 		}
 
-        private int[] cmdptr = new int[MAX_COMMANDS];
+        private int[] trCmdPtr = new int[MAX_COMMANDS];
+        private int[] opaqueCmdPtr = new int[MAX_COMMANDS];
         private int transparentCount = 0;
 		public void DrawTransparent(RenderContext context)
 		{
 		  	Billboards? lastbb = null;
 			for (var i = transparentCommand - 1; i >= 0; i--)
 			{
-				if (lastbb != null && Transparents[cmdptr[i]].CmdType != RenderCmdType.Billboard)
+				if (lastbb != null && Transparents[trCmdPtr[i]].CmdType != RenderCmdType.Billboard)
 				{
 					lastbb.FlushCommands(context);
 					lastbb = null;
 				}
-				lastbb = (Transparents[cmdptr[i]].Source as Billboards);
-				Transparents[cmdptr[i]].Run(context);
+				lastbb = (Transparents[trCmdPtr[i]].Source as Billboards);
+				Transparents[trCmdPtr[i]].Run(context);
 			}
 			if (lastbb != null)
 				lastbb.FlushCommands(context);
@@ -231,6 +238,64 @@ namespace LibreLancer.Render
             return cmds[x].Key.CompareTo(cmds[y].Key);
 		}
 	}
+
+    internal class ZComparer : IComparer<int>
+    {
+        private OpaqueCommand[] cmds;
+        public ZComparer(OpaqueCommand[] commands)
+        {
+            cmds = commands;
+        }
+        public int Compare(int x, int y)
+        {
+            // Sort front to back
+            return cmds[x].ZValue.CompareTo(cmds[y].ZValue);
+        }
+    }
+
+    struct OpaqueCommand
+    {
+        public float ZValue;
+        public DfmSkinning? Skinning;
+        public WorldMatrixHandle World;
+        public VertexBuffer Buffer;
+        public PrimitiveTypes Primitive;
+        public int BaseVertex;
+        public int Start;
+        public int Count;
+        public Lighting Lights;
+        public RenderMaterial Material;
+        public MaterialAnim? MaterialAnim;
+        public string? Envmap;
+        public int UserData;
+
+        public void Execute(RenderContext context, StorageBuffer bonesBuffer)
+        {
+            if (Skinning != null)
+            {
+                Material.Bones = bonesBuffer;
+                Material.BufferOffset = Skinning.BufferOffset;
+            }
+            else
+            {
+                Material.Bones = null;
+            }
+            Material.MaterialAnim = MaterialAnim;
+            Material.World = World;
+            Material.Use(context, Buffer.VertexType, ref Lights, UserData);
+            Material.EnvMap = Envmap;
+            if (Material.DoubleSided) {
+                context.Cull = false;
+            }
+            if(BaseVertex == -1)
+                Buffer.Draw(Primitive, Start, Count);
+            else
+                Buffer.Draw(Primitive, BaseVertex, Start, Count);
+            if (Material.DoubleSided) {
+                context.Cull = true;
+            }
+        }
+    }
 	public enum RenderCmdType : byte
 	{
 		Material,
