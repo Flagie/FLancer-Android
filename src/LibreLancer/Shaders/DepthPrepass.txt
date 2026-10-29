@@ -1,0 +1,2 @@
+vertex DepthPrepass.vert.hlsl
+fragment DepthPrepass.frag.hlsl

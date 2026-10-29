@@ -153,7 +153,29 @@ namespace LibreLancer.Render
 
         public override void DepthPrepass(ICamera camera, RenderContext rstate)
         {
+            if (Model != null && OpacityMultiplier == 1)
+            {
+                Model.Update(sysr!.Game.TotalTime);
 
+                for (var i = 0; i < Model.AllParts.Length; i++)
+                {
+                    if (!visibleParts[i])
+                    {
+                        continue;
+                    }
+
+                    var part = Model.AllParts[i];
+                    var w = part.LocalTransform.Matrix() * _worldSph;
+                    var center = Vector3.Transform(part.Mesh!.Center, w);
+                    var lvl = GetLevel(part, center, camera.Position);
+
+                    if (lvl == -1)
+                    {
+                        continue;
+                    }
+                    part.Mesh.DepthPrepass(lvl, sysr.ResourceManager, rstate, w);
+                }
+            }
         }
 
         private Matrix4x4 _worldSph;

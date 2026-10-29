@@ -174,10 +174,53 @@ namespace LibreLancer
             public Matrix4x4 Normal;
         }
 
+        public unsafe void DepthPrepass(int level, ResourceManager res, RenderContext renderContext,
+            Matrix4x4 world)
+        {
+            if (Levels == null || Levels.Length <= level)
+            {
+                return;
+            }
+
+            var l = Levels[level];
+
+            if (l == null)
+            {
+                return;
+            }
+
+            if (l.Resource.IsDisposed)
+            {
+                return;
+            }
+
+            if (l.Scale != null)
+            {
+                world = Matrix4x4.CreateScale(l.Scale.Value) * world;
+            }
+
+            l.Resource.OptimizeIfNeeded(l.Optimize, res);
+            foreach (var dc in l.Drawcalls)
+            {
+                var mat = dc.GetMaterial(res);
+                if (mat == null || mat.Render.IsTransparent)
+                    continue;
+                WorldMatrixHandle handle;
+                var sh  = Shaders.AllShaders.DepthPrepass.Get(0);
+                sh.SetUniformBlock(0, ref world);
+                renderContext.Shader = sh;
+                l.Resource.VertexResource!.VertexBuffer.Draw(
+                    PrimitiveTypes.TriangleList,
+                    dc.BaseVertex + l.Resource.VertexResource.BaseVertex,
+                    dc.StartIndex + l.Resource.VertexResource.StartIndex,
+                    dc.PrimitiveCount);
+            }
+        }
+
         public unsafe void DrawImmediate(int level, ResourceManager res, RenderContext renderContext, Matrix4x4 world,
             ref Lighting lights, MaterialAnimCollection? mc, int userData = 0, Material? overrideMat = null, float opacity = 1.0f)
         {
-            if (Levels == null || Levels.Length < level)
+            if (Levels == null || Levels.Length <= level)
             {
                 return;
             }

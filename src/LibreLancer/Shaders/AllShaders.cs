@@ -31,6 +31,7 @@ public static class AllShaders
     public static ShaderBundle SunRadial = null!;
     public static ShaderBundle SunSpine = null!;
     public static ShaderBundle ZoneVolume = null!;
+    public static ShaderBundle DepthPrepass = null!;
 
     // ReSharper disable NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
 
@@ -77,6 +78,7 @@ public static class AllShaders
         SunRadial ??= Compile(context, "SunRadial");
         SunSpine ??= Compile(context, "SunSpine");
         ZoneVolume ??= Compile(context, "ZoneVolume");
+        DepthPrepass ??= Compile(context, "DepthPrepass");
         // ReSharper restore NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
 
         var compileCount = Shader.TotalShaders - before;
