@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using ImGuiNET;
+using LancerEdit.GameContent.MissionEditor;
 using LibreLancer.ImUI;
 using LibreLancer.ImUI.NodeEditor;
 
@@ -38,7 +39,16 @@ public struct NodePopups
     private StringComboData[] strCombos;
     private int strComboIndex;
     record struct StringComboData(bool Open, Action<string> Set, string Id, IEnumerable<string> Values, bool AllowEmpty);
+    private MissionStringComboData[] missionStrCombos;
+    private int missionStrComboIndex;
 
+    record struct MissionStringComboData(
+        bool Open,
+        Action<string> Set,
+        string Id,
+        MissionTriggerLookup[] Values,
+        bool AllowEmpty
+    );
     public NodeId CurrentId;
 
     public static NodePopups Begin(NodeId id, NodeSuspendState suspend) => new()
@@ -46,6 +56,7 @@ public struct NodePopups
         CurrentId = id,
         combos = ArrayPool<ComboData>.Shared.Rent(16),
         strCombos = ArrayPool<StringComboData>.Shared.Rent(16),
+        missionStrCombos = ArrayPool<MissionStringComboData>.Shared.Rent(16),
         suspend = suspend
     };
 
@@ -99,6 +110,65 @@ public struct NodePopups
             values,
             allowEmpty
         );
+    }
+    public void StringCombo(string title, EditorUndoBuffer undoBuffer, FieldAccessor<string> accessor, MissionTriggerLookup[] values, bool allowEmpty = false)
+    {
+        ImGui.AlignTextToFramePadding();
+        ImGui.Text(title);
+        ImGui.SameLine();
+
+        var selectedValue = accessor();
+
+        var match = values.FirstOrDefault(x =>
+            string.Equals(
+                x.Nickname,
+                selectedValue,
+                StringComparison.OrdinalIgnoreCase));
+
+        var display = selectedValue;
+
+        if (match.Nickname != null)
+        {
+            display = $"{GetMissionTriggerIcon(match.Kind)} {match.Nickname}";
+        }
+
+        if (allowEmpty && string.IsNullOrEmpty(selectedValue))
+        {
+            display = "(none)";
+        }
+
+        ImGuiExt.ComboButton($"##{title}", display);
+
+        var id = ImGui.GetItemID();
+        bool activated = ImGui.IsItemActivated();
+
+        // Queue for deferred rendering in End()
+        if (missionStrComboIndex >= missionStrCombos.Length)
+        {
+            var oldArray = missionStrCombos;
+
+            missionStrCombos =
+                ArrayPool<MissionStringComboData>.Shared.Rent(
+                    oldArray.Length * 2);
+
+            Array.Copy(
+                oldArray,
+                missionStrCombos,
+                missionStrComboIndex);
+
+            ArrayPool<MissionStringComboData>.Shared.Return(
+                oldArray,
+                clearArray: true);
+        }
+
+        missionStrCombos[missionStrComboIndex++] =
+            new MissionStringComboData(
+                activated,
+                updated => undoBuffer.Set(title, accessor, updated),
+                $"{title}##{id}",
+                values,
+                allowEmpty
+            );
     }
 
     private static readonly Dictionary<Type, string[]> _nullables = new();
@@ -233,9 +303,35 @@ public struct NodePopups
             ImGui.EndPopup();
         }
 
+        for (int i = 0; i < missionStrComboIndex; i++)
+        {
+            if (missionStrCombos[i].Open)
+            {
+                suspend.FlagSuspend();
+                return;
+            }
+        }
         ImGui.PopID();
         ArrayPool<ComboData>.Shared.Return(combos);
         ArrayPool<StringComboData>.Shared.Return(strCombos);
         NodeEditor.Resume();
     }
+
+
+    private static string GetMissionTriggerIcon(MissionTriggerKind kind)
+    {
+        return kind switch
+        {
+            MissionTriggerKind.Ship      => Icons.Ship.ToString(),
+            MissionTriggerKind.Solar     => Icons.Solar.ToString(),
+            MissionTriggerKind.Label     => Icons.Label.ToString(),
+            MissionTriggerKind.Objective => Icons.Objective.ToString(),
+            MissionTriggerKind.Formation => Icons.Formation.ToString(),
+            MissionTriggerKind.Loot      => Icons.Gift.ToString(),
+            MissionTriggerKind.ObjList   => Icons.ObjectiveList.ToString(),
+            MissionTriggerKind.Dialog    => Icons.Dialog.ToString(),
+            _ => ""
+        };
+    }
+
 }
