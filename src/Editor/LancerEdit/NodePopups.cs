@@ -237,6 +237,15 @@ public struct NodePopups
                 return;
             }
         }
+
+        for (int i = 0; i < missionStrComboIndex; i++)
+        {
+            if (missionStrCombos[i].Open)
+            {
+                suspend.FlagSuspend();
+                return;
+            }
+        }
     }
 
     public void End()
@@ -303,17 +312,51 @@ public struct NodePopups
             ImGui.EndPopup();
         }
 
-        for (int i = 0; i < missionStrComboIndex; i++)
+
+        for (var i = 0; i < missionStrComboIndex; i++)
         {
-            if (missionStrCombos[i].Open)
+            var c = missionStrCombos[i];
+            missionStrCombos[i] = default;
+
+            if (c.Open)
+                ImGui.OpenPopup(c.Id);
+
+            if (!ImGui.BeginPopup(c.Id, ImGuiWindowFlags.Popup))
+                continue;
+
+            suspend.FlagSuspend();
+
+            if (c.AllowEmpty && ImGui.MenuItem("(none)##Empty"))
             {
-                suspend.FlagSuspend();
-                return;
+                c.Set("");
+                ImGui.CloseCurrentPopup();
             }
+
+            for (int j = 0; j < c.Values.Length; j++)
+            {
+                var v = c.Values[j];
+
+                ImGui.PushID(j);
+
+                var display =
+                    $"{GetMissionTriggerIcon(v.Kind)} {v.Nickname}";
+
+                if (ImGui.MenuItem(display))
+                {
+                    // Save the actual nickname, not the icon + nickname
+                    c.Set(v.Nickname);
+                    ImGui.CloseCurrentPopup();
+                }
+
+                ImGui.PopID();
+            }
+
+            ImGui.EndPopup();
         }
         ImGui.PopID();
         ArrayPool<ComboData>.Shared.Return(combos);
         ArrayPool<StringComboData>.Shared.Return(strCombos);
+        ArrayPool<MissionStringComboData>.Shared.Return(missionStrCombos);
         NodeEditor.Resume();
     }
 
