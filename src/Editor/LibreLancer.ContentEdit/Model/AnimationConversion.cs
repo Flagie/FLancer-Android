@@ -14,12 +14,12 @@ static class AnimationConversion
     {
         var anm = new SM.Animation();
         anm.Name = "<Default>";
-        var translations = new List<SM.TranslationChannel>();
+        var translations = new List<SM.VectorChannel>();
         var rotations = new List<SM.RotationChannel>();
         foreach (var p in cmp.Parts.Where(x => x.Construct != null))
         {
             var con = p.Construct!.Clone();
-            var tr = new SM.TranslationChannel();
+            var tr = new SM.VectorChannel();
             tr.Target = p.ObjectName;
             tr.Keyframes = [
                 new (0, con.Origin)
@@ -41,7 +41,7 @@ static class AnimationConversion
     {
         var anm = new SM.Animation();
         anm.Name = script.Name;
-        var translations = new List<SM.TranslationChannel>();
+        var translations = new List<SM.VectorChannel>();
         var rotations = new List<SM.RotationChannel>();
         foreach (var map in script.JointMaps)
         {
@@ -77,10 +77,10 @@ static class AnimationConversion
             {
                 if (!map.Channel.HasAngle)
                     continue;
-                var tr = new SM.TranslationChannel();
+                var tr = new SM.VectorChannel();
                 var cloned = pris.Clone();
                 tr.Target = tgt;
-                tr.Keyframes = new SM.TranslationKeyframe[map.Channel.FrameCount];
+                tr.Keyframes = new SM.VectorKeyframe[map.Channel.FrameCount];
                 for (int i = 0; i < tr.Keyframes.Length; i++)
                 {
                     if (map.Channel.Interval < 0)
@@ -88,7 +88,7 @@ static class AnimationConversion
                     else
                         tr.Keyframes[i].Time = map.Channel.Interval * i;
                     cloned.Update(map.Channel.GetAngle(i), Quaternion.Identity);
-                    tr.Keyframes[i].Translation = cloned.LocalTransform.Position;
+                    tr.Keyframes[i].Vector = cloned.LocalTransform.Position;
                 }
                 translations.Add(tr);
             }
@@ -98,7 +98,7 @@ static class AnimationConversion
         return anm;
     }
 
-    static float CalculateInterval(SM.TranslationChannel trs)
+    static float CalculateInterval(SM.VectorChannel trs)
     {
         if (trs.Keyframes.Length < 2)
             return -1;
@@ -130,12 +130,12 @@ static class AnimationConversion
 
     record struct PrisRevProps(Vector3 axis, float min, float max);
 
-    static (Channel? ch, PrisRevProps) VectorsToAngleChannel(SM.TranslationChannel trs, Matrix4x4 target)
+    static (Channel? ch, PrisRevProps) VectorsToAngleChannel(SM.VectorChannel trs, Matrix4x4 target)
     {
         Matrix4x4.Invert(target, out var invMat);
         Vector3[] transformed = new Vector3[trs.Keyframes.Length];
         for (int i = 0; i < trs.Keyframes.Length; i++)
-            transformed[i] = Vector3.Transform(trs.Keyframes[i].Translation, invMat);
+            transformed[i] = Vector3.Transform(trs.Keyframes[i].Vector, invMat);
         var axis = Vector3.Normalize(transformed[^1] - transformed[0]);
         float[] angles = new float[trs.Keyframes.Length];
         float min = float.MaxValue;
@@ -300,14 +300,14 @@ static class AnimationConversion
         return newChannel;
     }
 
-    public static SM.TranslationChannel Resample(SM.TranslationChannel input)
+    public static SM.VectorChannel Resample(SM.VectorChannel input)
     {
         if (input.Keyframes.Length < 3)
             return input;
-        var newChannel = new SM.TranslationChannel();
+        var newChannel = new SM.VectorChannel();
         newChannel.Target = input.Target;
         var lastIndex = input.Keyframes.Length - 1;
-        List<SM.TranslationKeyframe> keyframes = new List<SM.TranslationKeyframe>();
+        List<SM.VectorKeyframe> keyframes = new List<SM.VectorKeyframe>();
         keyframes.Add(input.Keyframes[0]);
         for (int i = 1; i < lastIndex; i++)
         {
@@ -316,8 +316,8 @@ static class AnimationConversion
             var timeNext = input.Keyframes[i + 1].Time;
             var t = (time - timePrev) / (timeNext - timePrev);
 
-            var sample = Vector3.Lerp(input.Keyframes[i - 1].Translation, input.Keyframes[i + 1].Translation, t);
-            if(!ApproxEqual(sample, input.Keyframes[i].Translation))
+            var sample = Vector3.Lerp(input.Keyframes[i - 1].Vector, input.Keyframes[i + 1].Vector, t);
+            if(!ApproxEqual(sample, input.Keyframes[i].Vector))
                 keyframes.Add(input.Keyframes[i]);
         }
         keyframes.Add(input.Keyframes[^1]);

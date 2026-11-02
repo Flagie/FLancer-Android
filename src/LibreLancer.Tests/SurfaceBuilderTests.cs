@@ -8,6 +8,7 @@ using LibreLancer.ContentEdit.Model;
 using LibreLancer.Data;
 using LibreLancer.Sur;
 using SimpleMesh;
+using SimpleMesh.Convex;
 using Xunit;
 
 namespace LibreLancer.Tests;
@@ -163,5 +164,52 @@ public class SurfaceBuilderTests
 
         Assert.Contains(partRoot.GetHulls(false), x => x.HullId == hp01);
         Assert.Contains(partA.GetHulls(false), x => x.HullId == hp01);
+    }
+
+
+    [Fact]
+    public void QuickhullTestReportedBroken()
+    {
+        Vector3[] vertices =
+        [
+            new(-3.31057f, -14.8083992f, 6.75f),
+            new(-3.31057f, -14.8083992f, 2.75f),
+            new(-3.31057f, 14.8084011f, 2.75f),
+            new(-2.34092999f, 15.5107012f, 6.75f),
+            new(0f, 15.8016014f, 2.75000072f),
+            new(0f, 15.8016005f, 6.75000048f),
+            new(-2.34092999f, 15.5107012f, 2.75f),
+            new(-3.31057f, 14.8084011f, 6.75f),
+            new(-2.34092999f, -15.5106993f, 2.75f),
+            new(0f, -15.8016005f, 6.74999952f),
+            new(0f, -15.8015995f, 2.74999928f),
+            new(-2.34092999f, -15.5106993f, 6.75f),
+            new(2.34092999f, -15.5106993f, 2.74999857f),
+            new(3.31057f, -14.8084002f, 6.74999857f),
+            new(2.34092999f, -15.5107002f, 6.74999857f),
+            new(3.31057f, 14.8084011f, 2.75000119f),
+            new(2.34092999f, 15.5107012f, 2.75000143f),
+            new(2.34092999f, 15.5107002f, 6.75000143f),
+            new(3.31057f, 14.8084002f, 6.75000143f),
+            new(3.31057f, -14.8083992f, 2.74999881f),
+        ];
+
+        int[] indices =
+        [
+            0, 1, 2, 3, 4, 5, 3, 6, 4, 7, 6, 3,
+            0, 2, 7, 8, 9, 10, 11, 1, 8, 8, 11,
+            9, 7, 2, 6, 12, 13, 14, 15, 16, 17, 11,
+            18, 17, 0, 11, 17, 11, 0, 1, 12, 19, 13,
+            10, 14, 9, 12, 4, 16, 2, 12, 1, 0, 17,
+            7, 2, 6, 12, 9, 14, 18, 14, 13, 18, 5, 16,
+            4, 15, 18, 13, 16, 19, 12, 11, 9, 18, 6, 4,
+            12, 15, 13, 19, 5, 17, 16, 10, 8, 12, 8, 1,
+            12, 16, 15, 19, 5, 3, 17, 3, 7, 17, 10, 12, 14,
+            15, 17, 18
+        ];
+
+        var hull = new HullData(Hull.FromTriangles(vertices, indices, false), "test");
+        Assert.True(hull.Hull.MakeConvex(true));
+        Assert.NotEqual(HullKind.NonWatertight, hull.Hull.Kind);
     }
 }

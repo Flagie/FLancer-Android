@@ -129,7 +129,7 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
         if (tr != null || rot != null)
         {
             var con = node.Construct!.Clone();
-            var p = tr != null ? tr.Keyframes[0].Translation : con.Origin;
+            var p = tr != null ? tr.Keyframes[0].Vector : con.Origin;
             var r = rot != null
                 ? rot.Keyframes[0].Rotation
                 : con.Rotation;

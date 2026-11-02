@@ -57,7 +57,7 @@ public static class DfmExporter
     {
         var skinning = new DfmSkinning(dfm);
 
-        var translations = new List<TranslationChannel>();
+        var translations = new List<VectorChannel>();
         var rotations = new List<RotationChannel>();
 
         for (int idx = 0; idx < script.JointMaps.Count; idx++)
@@ -68,7 +68,7 @@ public static class DfmExporter
             ref var ch = ref joint.Channel;
             if (ch.HasPosition)
             {
-                var tr = new TranslationChannel() { Target = b.Name, Keyframes = new TranslationKeyframe[ch.FrameCount] };
+                var tr = new VectorChannel() { Target = b.Name, Keyframes = new VectorKeyframe[ch.FrameCount] };
                 for (int i = 0; i < ch.FrameCount; i++)
                 {
                     tr.Keyframes[i] = new(ch.GetTime(i), ch.GetPosition(i) + b.Origin);
@@ -93,7 +93,7 @@ public static class DfmExporter
             ref var ch = ref script.ObjectMaps[0].Channel;
             if (ch.HasPosition)
             {
-                var tr = new TranslationChannel() { Target = "Armature", Keyframes = new TranslationKeyframe[ch.FrameCount] };
+                var tr = new VectorChannel() { Target = "Armature", Keyframes = new VectorKeyframe[ch.FrameCount] };
                 for (int i = 0; i < ch.FrameCount; i++)
                 {
                     tr.Keyframes[i] = new(ch.GetTime(i), ch.GetPosition(i));
