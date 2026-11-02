@@ -33,7 +33,7 @@ using LibreLancer.World.Components;
 
 namespace LibreLancer
 {
-    public class RoomGameplay : GameState
+    public class RoomGameplay : GameState, IGameplayEventHandler
     {
         private static readonly string[] TOP_IDS =
         [ // IDS that goes up the top?
@@ -70,6 +70,7 @@ namespace LibreLancer
         private StoryCutsceneIni? currentCutscene;
         private ScriptState currentState = ScriptState.None;
         private Infocard roomInfocard;
+        private BaseUiApi uiApi;
         private bool paused = false;
         private int nextObjectiveUpdate = 0;
 
@@ -167,7 +168,7 @@ namespace LibreLancer
             ui = Game.Ui;
             nextObjectiveUpdate = session.CurrentObjective.Ids;
             session.ObjectiveUpdated = () => nextObjectiveUpdate = session.CurrentObjective.Ids;
-            ui.GameApi = new BaseUiApi(this);
+            ui.GameApi = uiApi = new BaseUiApi(this);
             ui.OpenScene("baseside");
 
             baseNpcDialogHandler = dialog => ui.Event("BaseNpcDialog", dialog);
@@ -1009,7 +1010,6 @@ namespace LibreLancer
                 playerShip = new GameObject(); // Empty
             }
 
-            session.OnUpdatePlayerShip = CreatePlayerEquipment;
 
             var ctx = ThnRoomHandler.CreateContext(currentBase, currentRoom);
             ctx.PlayerShip = playerShip;
@@ -1578,6 +1578,16 @@ namespace LibreLancer
         public override void Exiting()
         {
             session.OnExit();
+        }
+
+        public void OnUpdateInventory()
+        {
+            uiApi.Trader.UpdateInventory();
+        }
+
+        public void OnUpdatePlayerShip()
+        {
+            CreatePlayerEquipment();
         }
     }
 }

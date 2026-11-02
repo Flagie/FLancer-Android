@@ -41,6 +41,8 @@ namespace LibreLancer
         public InputMap InputMap = null!;
         private GameState? currentState;
 
+        public GameState? CurrentState => currentState;
+
 		public GameConfig Config => _cfg;
 
         private GameConfig _cfg;

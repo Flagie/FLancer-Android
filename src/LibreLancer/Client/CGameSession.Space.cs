@@ -669,9 +669,9 @@ public partial class CGameSession
             if (obj.DisableCmpPart(part, spaceGameplay.world, Game.ResourceManager, out _))
             {
                 spaceGameplay.world.SpawnTempFx(separationEffect, effectPosition);
-                if (isPlayer && OnUpdateInventory != null)
+                if (isPlayer)
                 {
-                    uiActions.Enqueue(OnUpdateInventory);
+                    uiActions.Enqueue(CallUpdateInventory);
                 }
             }
         });

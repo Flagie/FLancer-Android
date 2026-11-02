@@ -243,7 +243,8 @@ namespace LibreLancer.Client
                 });
         }
 
-        private void UpdateAction()
+        [WattleScriptHidden]
+        public void UpdateInventory()
         {
             handler?.Call();
         }
@@ -251,7 +252,6 @@ namespace LibreLancer.Client
         public void OnUpdateInventory(Closure handler)
         {
             this.handler = handler;
-            session.OnUpdateInventory = UpdateAction;
         }
 
         public static Func<Equipment, bool> GetFilter(string name)

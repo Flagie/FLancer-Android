@@ -31,7 +31,7 @@ using WattleScript.Interpreter;
 
 namespace LibreLancer
 {
-    public partial class SpaceGameplay : GameState
+    public partial class SpaceGameplay : GameState, IGameplayEventHandler
     {
         private StarSystem sys;
         public GameWorld world = null!;
@@ -136,7 +136,6 @@ namespace LibreLancer
                 objectiveObjectsDirty = true;
                 UpdateObjectiveRoute();
             };
-            session.OnUpdateInventory = session.OnUpdatePlayerShip = null; // we should clear these handlers better
             loader = new LoadingScreen(g, g.GameData.LoadSystemResources(sys)!);
             loader.Init();
         }

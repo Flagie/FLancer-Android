@@ -72,8 +72,6 @@ public partial class CGameSession : IClientPlayer
     public Action<NetBaseNpcDialog>? OnBaseNpcDialog;
     public NetBaseNpcDialog? BaseNpcDialog;
 
-    public Action? OnUpdateInventory;
-    public Action? OnUpdatePlayerShip;
     private bool paused;
     public string? PlayerBase;
     private bool systemEntryAnnouncementPending;
@@ -287,11 +285,8 @@ public partial class CGameSession : IClientPlayer
         NetWorth = (long)lastInventory.NetWorth;
         SetSelfLoadout(lastInventory.Loadout);
 
-        if (OnUpdateInventory != null)
-            uiActions.Enqueue(OnUpdateInventory);
-
-        if (spaceGameplay == null && OnUpdatePlayerShip != null)
-            uiActions.Enqueue(OnUpdatePlayerShip);
+        uiActions.Enqueue(CallUpdateInventory);
+        uiActions.Enqueue(CallUpdatePlayerShip);
     }
 
     void IClientPlayer.UpdateCharacterProgress(int rank, long nextNetWorth)
@@ -305,8 +300,7 @@ public partial class CGameSession : IClientPlayer
         var cargo = Items.FirstOrDefault(x => x.ID == slot);
         cargo?.Count = count;
 
-        if (OnUpdateInventory != null)
-            uiActions.Enqueue(OnUpdateInventory);
+        uiActions.Enqueue(CallUpdateInventory);
     }
 
     public void DeleteSlot(int slot)
@@ -316,8 +310,7 @@ public partial class CGameSession : IClientPlayer
         if (cargo != null)
             Items.Remove(cargo);
 
-        if (OnUpdateInventory != null)
-            uiActions.Enqueue(OnUpdateInventory);
+        uiActions.Enqueue(CallUpdateInventory);
     }
 
     public void UpdateWeaponGroups(NetWeaponGroup[] wg)
@@ -509,6 +502,18 @@ public partial class CGameSession : IClientPlayer
     {
         while (audioActions.TryDequeue(out var act))
             act();
+    }
+
+    void CallUpdateInventory()
+    {
+        if(Game.CurrentState is IGameplayEventHandler eh)
+            eh.OnUpdateInventory();
+    }
+
+    void CallUpdatePlayerShip()
+    {
+        if(Game.CurrentState is IGameplayEventHandler eh)
+            eh.OnUpdatePlayerShip();
     }
 
     private void UIUpdate()

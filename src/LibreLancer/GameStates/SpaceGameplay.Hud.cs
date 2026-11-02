@@ -23,6 +23,15 @@ partial class SpaceGameplay
     private LuaAPI uiApi;
     private UiRenderable? steerArrow;
 
+    public void OnUpdateInventory()
+    {
+        uiApi.UpdatePlayerInventory();
+    }
+
+    public void OnUpdatePlayerShip()
+    {
+        // no-op
+    }
 
     private void CreateHud()
     {
@@ -429,8 +438,17 @@ partial class SpaceGameplay
             ScanHandler = handler;
         }
 
+        [WattleScriptHidden]
+        public void UpdatePlayerInventory()
+        {
+            playerInventoryHandler?.Call();
+        }
+
+
+        private Closure? playerInventoryHandler;
+
         public void OnUpdatePlayerInventory(Closure handler) =>
-            g.session.OnUpdateInventory += () => handler.Call();
+            playerInventoryHandler = handler;
 
         public void JettisonInventoryItem(UIInventoryItem item, int count)
         {
