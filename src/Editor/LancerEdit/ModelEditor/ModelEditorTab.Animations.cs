@@ -320,9 +320,11 @@ partial class ModelEditorTab
 
     void WriteAnimations()
     {
+        if (drawable is not CmpFile cmp)
+            return;
         var destNode = hprefs.RootNode.Children.FirstOrDefault(x =>
             x.Name.Equals("animation", StringComparison.OrdinalIgnoreCase));
-        var anm = ((CmpFile)drawable).Animation;
+        var anm = cmp.Animation;
         if (anm == null || anm.Scripts.Count == 0)
         {
             if (destNode != null)
