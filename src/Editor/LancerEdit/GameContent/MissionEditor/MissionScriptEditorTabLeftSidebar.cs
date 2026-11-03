@@ -43,12 +43,14 @@ public sealed partial class MissionScriptEditorTab
             renderHistory = !renderHistory;
         }
 
-        ImGui.AlignTextToFramePadding();
-        ImGui.Text("Navigate To: ");
-        ImGui.SameLine();
-        SearchDropdown<NodeMissionTrigger>.Draw("JumpTo",
-            ref jumpToNode, jumpOptions, t => t?.InternalId ?? "");
-        Controls.InputTextIdUndo("Node Filter", undoBuffer, () => ref NodeFilter);
+        if (Controls.BeginEditorTable("NavigationActions"))
+        {
+            Controls.EditControlSetup("Navigate To", 0);
+            SearchDropdown<NodeMissionTrigger>.DrawUndo("JumpTo", undoBuffer, () => ref jumpToNode, jumpOptions, t => t?.InternalId ?? "");
+            Controls.InputTextIdUndo("Node Filter", undoBuffer, () => ref NodeFilter);
+            Controls.EndEditorTable();
+        }
+
 
         if (SidebarHeader("Mission Information"))
         {
