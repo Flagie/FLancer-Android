@@ -52,7 +52,7 @@ public sealed partial class MissionScriptEditorTab
         }
 
 
-        if (SidebarHeader("Mission Information"))
+        if (SidebarHeader($"{Icons.Info} Mission Information"))
         {
             ImGui.PushID(1);
             RenderMissionInformation();
@@ -60,7 +60,7 @@ public sealed partial class MissionScriptEditorTab
         }
         ImGui.NewLine();
 
-        if (SidebarHeader("NPC Arch Management"))
+        if (SidebarHeader($"{Icons.NPC} NPC Arch Management"))
         {
             ImGui.PushID(2);
             RenderNpcArchManager();
@@ -68,7 +68,7 @@ public sealed partial class MissionScriptEditorTab
         }
         ImGui.NewLine();
 
-        if (SidebarHeader("NPC Management"))
+        if (SidebarHeader($"{Icons.NPC} NPC Management"))
         {
             ImGui.PushID(3);
             RenderNpcManagement();
@@ -76,7 +76,7 @@ public sealed partial class MissionScriptEditorTab
         }
         ImGui.NewLine();
 
-        if (SidebarHeader("Formation Management"))
+        if (SidebarHeader($"{Icons.Formation}Formation Management"))
         {
             ImGui.PushID(4);
             RenderFormationManagement();
@@ -84,7 +84,7 @@ public sealed partial class MissionScriptEditorTab
         }
         ImGui.NewLine();
 
-        if (SidebarHeader("Objective Management"))
+        if (SidebarHeader($"{Icons.Objective} Objective Management"))
         {
             ImGui.PushID(5);
             RenderObjectiveManagement();
