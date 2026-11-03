@@ -21,6 +21,7 @@ public class NodeMissionTrigger : Node
     private NodeSuspendState suspend = new();
     private MissionScriptEditorTab tab;
     public bool IsCollapsed = false;
+    private bool isEditingName = false;
 
     public NodeMissionTrigger(MissionTrigger data, MissionScriptEditorTab tab) : base(NodeColours.Trigger)
     {
@@ -358,7 +359,49 @@ public class NodeMissionTrigger : Node
 
         ImGui.PopStyleColor(2);
         ImGui.SameLine();
-        ImGui.Text(Name);
+        if (!isEditingName)
+        {
+            ImGui.Text(Name);
+
+            if (ImGui.IsItemHovered() &&
+                ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
+            {
+                isEditingName = true;
+            }
+        }
+        else
+        {
+            var width = MathF.Max(
+                120f,
+                ImGui.CalcTextSize(Data.Nickname).X + 24f);
+
+            ImGui.SetNextItemWidth(width);
+
+            ImGuiExt.InputTextLogged(
+                "##trigger-name",
+                ref Data.Nickname,
+                250,
+                (oldName, newName) =>
+                {
+                    var duplicate = tab.GetTrigger(newName);
+
+                    if (string.IsNullOrWhiteSpace(newName) ||
+                        (duplicate != null && duplicate != this))
+                    {
+                        Data.Nickname = oldName;
+                        return;
+                    }
+
+                    undoBuffer.Commit(
+                        tab.OnRenameTrigger(this, oldName, newName));
+                },
+                inputId: true);
+
+            if (ImGui.IsItemDeactivated())
+            {
+                isEditingName = false;
+            }
+        }
         nb.EndHeader();
 
         NodeEditor.BeginPin(Inputs[0].Id, PinKind.Input);
@@ -396,14 +439,8 @@ public class NodeMissionTrigger : Node
         else
         {
             ImGui.PushItemWidth(180);
-            ImGui.AlignTextToFramePadding();
-            ImGui.Text("ID");
-            ImGui.SameLine();
-            Controls.InputItemNickname("##id", undoBuffer, Data,
-                (n, _) => {
-                    var node = tab.GetTrigger(n);
-                    return node != null && node != this; },
-                (_, o, u) => tab.OnRenameTrigger(this, o, u));
+            
+
             nb.Popups.StringCombo("System", undoBuffer, () => ref Data.System, gameData.SystemsByName, true);
             Controls.CheckboxUndo("Repeatable", undoBuffer, () => ref Data.Repeatable);
             nb.Popups.Combo("Initial State", undoBuffer, () => ref Data.InitState);
