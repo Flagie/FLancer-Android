@@ -408,8 +408,15 @@ public class NodeMissionTrigger : Node
         NodeEditor.PinPivotAlignment(new Vector2(0f, 0.5f));
         NodeEditor.PinPivotSize(new Vector2(0, 0));
         VectorIcons.Icon(iconSize, VectorIcon.Flow, false, Color4.Green);
+        var inputPinMin = ImGui.GetItemRectMin();
         ImGui.SameLine();
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() +
+            (iconSize.Y - ImGui.GetTextLineHeight()) * 0.5f);
         ImGui.Text(Inputs[0].LinkType.ToString());
+        var inputPinMax = ImGui.GetItemRectMax();
+        NodeEditor.PinRect(
+            inputPinMin - new Vector2(pad, 2),
+            inputPinMax + new Vector2(pad, 2));
         NodeEditor.EndPin();
 
         var szTriggerPin = 75;
@@ -422,8 +429,15 @@ public class NodeMissionTrigger : Node
         NodeEditor.PinPivotAlignment(new Vector2(1f, 0.5f));
         NodeEditor.PinPivotSize(new Vector2(0, 0));
         ImGui.Text(Outputs[0].LinkType.ToString());
+        var outputPinMin = ImGui.GetItemRectMin();
         ImGui.SameLine();
+        ImGui.SetCursorPosY(ImGui.GetCursorPosY() -
+            (iconSize.Y - ImGui.GetTextLineHeight()) * 0.5f);
         VectorIcons.Icon(iconSize, VectorIcon.Flow, false, Color4.Green);
+        var outputPinMax = ImGui.GetItemRectMax();
+        NodeEditor.PinRect(
+            outputPinMin - new Vector2(pad, 2),
+            outputPinMax + new Vector2(pad, 2));
         NodeEditor.EndPin();
 
         if (IsCollapsed)
@@ -432,19 +446,67 @@ public class NodeMissionTrigger : Node
             return;
         }
 
+        Controls.Separator(tWidth);
+
         if (nb.Clipped)
         {
-            ImGui.Dummy(new(180, ImGui.GetFrameHeightWithSpacing() * 3 + ImGui.GetFrameHeight()));
+            ImGui.Dummy(new(
+                180,
+                ImGui.GetFrameHeightWithSpacing() * 3 +
+                ImGui.GetFrameHeight() * 1.5f));
         }
         else
         {
-            ImGui.PushItemWidth(180);
-            
+            var repeatableWidth =
+                ImGui.CalcTextSize("Repeatable").X +
+                ImGui.GetFrameHeightWithSpacing() +
+                2 * ImGui.GetStyle().CellPadding.X;
 
-            nb.Popups.StringCombo("System", undoBuffer, () => ref Data.System, gameData.SystemsByName, true);
-            Controls.CheckboxUndo("Repeatable", undoBuffer, () => ref Data.Repeatable);
-            nb.Popups.Combo("Initial State", undoBuffer, () => ref Data.InitState);
-            ImGui.PopItemWidth();
+            if (ImGui.BeginTable(
+                    "##triggerDataLayout",
+                    3,
+                    ImGuiTableFlags.PreciseWidths,
+                    new Vector2(tWidth, 0)))
+            {
+                ImGui.TableSetupColumn(
+                    "##triggerDataLeft",
+                    ImGuiTableColumnFlags.WidthFixed,
+                    szLeft + 2 * pad);
+                ImGui.TableSetupColumn(
+                    "##triggerDataCenter",
+                    ImGuiTableColumnFlags.WidthStretch);
+                ImGui.TableSetupColumn(
+                    "##triggerDataRight",
+                    ImGuiTableColumnFlags.WidthFixed,
+                    repeatableWidth);
+
+
+                ImGui.TableNextRow();
+
+                ImGui.TableNextColumn();
+                if (Controls.BeginEditorTable(
+                        "MissionTriggerData",
+                        ImGui.GetContentRegionAvail().X))
+                {
+                    Controls.StringCombo("System", undoBuffer, () => ref Data.System, gameData.SystemsByName, true);
+                    Controls.Combo("Initial State", undoBuffer, () => ref Data.InitState);
+                    Controls.EndEditorTable();
+                }
+
+                ImGui.TableNextColumn();
+                ImGui.TableNextColumn();
+                if (Controls.BeginEditorTable(
+                        "MissionTriggerRepeatable",
+                        ImGui.GetContentRegionAvail().X))
+                {
+                    Controls.CheckboxUndo("Repeatable", undoBuffer, () => ref Data.Repeatable);
+                    Controls.EndEditorTable();
+                }
+
+                ImGui.EndTable();
+            }
+
+            ImGui.Dummy(new Vector2(0, ImGui.GetFrameHeight() * 0.5f));
         }
 
         // Draw conditions/actions
