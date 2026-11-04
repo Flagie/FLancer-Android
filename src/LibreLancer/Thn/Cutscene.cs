@@ -413,6 +413,16 @@ public class Cutscene : IDisposable
         {
             World.Update(delta);
         }
+
+        running = false;
+        for (int i = 0; i < instances.Count; i++)
+        {
+            if (instances[i].Running)
+            {
+                running = true;
+                break;
+            }
+        }
     }
 
     public void Draw(double delta, int renderWidth, int renderHeight, ICamera? overrideCam = null)
