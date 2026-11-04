@@ -346,6 +346,7 @@ public class NodeMissionTrigger : Node
 
 
         var iconSize  = new Vector2(24);
+        var pinPadding = new Vector2(pad * 1.5f, 3);
         var nb = NodeBuilder.Begin(Id, suspend);
 
         nb.Header(Color);
@@ -407,16 +408,19 @@ public class NodeMissionTrigger : Node
         NodeEditor.BeginPin(Inputs[0].Id, PinKind.Input);
         NodeEditor.PinPivotAlignment(new Vector2(0f, 0.5f));
         NodeEditor.PinPivotSize(new Vector2(0, 0));
+        var inputPinY = ImGui.GetCursorPosY();
         VectorIcons.Icon(iconSize, VectorIcon.Flow, false, Color4.Green);
         var inputPinMin = ImGui.GetItemRectMin();
         ImGui.SameLine();
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() +
+        ImGui.SetCursorPosY(inputPinY +
             (iconSize.Y - ImGui.GetTextLineHeight()) * 0.5f);
         ImGui.Text(Inputs[0].LinkType.ToString());
         var inputPinMax = ImGui.GetItemRectMax();
+        var pinRectMinY = inputPinMin.Y - pinPadding.Y - 10f;
+        var pinRectMaxY = inputPinMax.Y + pinPadding.Y;
         NodeEditor.PinRect(
-            inputPinMin - new Vector2(pad, 2),
-            inputPinMax + new Vector2(pad, 2));
+            inputPinMin - pinPadding,
+            inputPinMax + pinPadding);
         NodeEditor.EndPin();
 
         var szTriggerPin = 75;
@@ -424,20 +428,23 @@ public class NodeMissionTrigger : Node
         ImGui.SameLine();
         ImGui.Dummy(new Vector2(tWidth - 2 * szTriggerPin, 1));
         ImGui.SameLine();
+        ImGui.SetCursorPosY(inputPinY);
 
         NodeEditor.BeginPin(Outputs[0].Id, PinKind.Output);
         NodeEditor.PinPivotAlignment(new Vector2(1f, 0.5f));
         NodeEditor.PinPivotSize(new Vector2(0, 0));
+        var outputPinY = ImGui.GetCursorPosY();
+        ImGui.SetCursorPosY(outputPinY +
+            (iconSize.Y - ImGui.GetTextLineHeight()) * 0.5f);
         ImGui.Text(Outputs[0].LinkType.ToString());
         var outputPinMin = ImGui.GetItemRectMin();
         ImGui.SameLine();
-        ImGui.SetCursorPosY(ImGui.GetCursorPosY() -
-            (iconSize.Y - ImGui.GetTextLineHeight()) * 0.5f);
+        ImGui.SetCursorPosY(outputPinY);
         VectorIcons.Icon(iconSize, VectorIcon.Flow, false, Color4.Green);
         var outputPinMax = ImGui.GetItemRectMax();
         NodeEditor.PinRect(
-            outputPinMin - new Vector2(pad, 2),
-            outputPinMax + new Vector2(pad, 2));
+            new Vector2(outputPinMin.X - pinPadding.X, pinRectMinY),
+            new Vector2(outputPinMax.X + pinPadding.X, pinRectMaxY));
         NodeEditor.EndPin();
 
         if (IsCollapsed)
