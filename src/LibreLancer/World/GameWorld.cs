@@ -11,6 +11,7 @@ using System.Numerics;
 using LibreLancer.Data.GameData;
 using LibreLancer.Data.GameData.Archetypes;
 using LibreLancer.Data.GameData.World;
+using LibreLancer.Data.Schema.Solar;
 using LibreLancer.Net;
 using LibreLancer.Net.Protocol;
 using LibreLancer.Physics;
@@ -431,10 +432,7 @@ namespace LibreLancer.World
                 obj.RenderUpdate(t);
         }
 
-
-        private static readonly Func<PhysicsObject?, bool> SelectableFilter = body =>
-            body?.Tag is GameObject go &&
-            go.Kind is not (GameObjectKind.Debris or GameObjectKind.DynamicAsteroid);
+        const float SelectionDistance = 20000;
 
         public GameObject? GetSelection(ICamera camera, GameObject self, float x, float y, float vpWidth,
             float vpHeight)
@@ -450,12 +448,33 @@ namespace LibreLancer.World
             var dir = (end - start).Normalized();
 
             if (!Physics.PointRaycast(self.PhysicsComponent?.Body, start, dir, 50000, false,
-                    out _, out var body, out _, SelectableFilter))
+                    out var point, out var body, out _))
             {
                 return null;
             }
-
-            return body?.Tag as GameObject;
+            // Filter out invalid objects
+            if (body?.Tag is not GameObject go)
+                return null;
+            if (go.Kind is (GameObjectKind.Debris or GameObjectKind.DynamicAsteroid))
+                return null;
+            var at = go.SystemObject?.Archetype?.Type ?? ArchetypeType.NONE;
+            if (at == ArchetypeType.non_targetable)
+                return null;
+            // Only planets and suns can be selected beyond a certain distance
+            var dist = Vector3.Distance(start, point);
+            if (dist > SelectionDistance &&
+                at is not (ArchetypeType.planet or ArchetypeType.sun))
+            {
+                return null;
+            }
+            // Select parent
+            if (go.SystemObject != null &&
+                go.SystemObject.Parent != null)
+            {
+                return GetObject(go.SystemObject.Parent);
+            }
+            // Normal selection :o
+            return go;
         }
 
         public void Dispose()

@@ -1225,7 +1225,7 @@ namespace LibreLancer
         {
             if ((e.Buttons & MouseButtons.Left) > 0)
             {
-                if (isLeftDown && leftDownTimer >= 0 && !mouseFlight &&
+                if (isLeftDown && leftDownTimer >= 0 &&
                     !Game.Debug.CaptureMouse && !ui.MouseWanted(Game.Mouse.X, Game.Mouse.Y))
                 {
                     var newSelection = GetMouseSelection();
@@ -1738,12 +1738,15 @@ namespace LibreLancer
             return true;
         }
 
+        private const float MaxScreenPickDistance = 8000;
+
         private GameObject? GetReticleScreenSelection(float mouseX, float mouseY)
         {
             GameObject? result = null;
             var bestDistance = float.MaxValue;
             var cameraPosition = activeCamera.Position;
-            foreach (var obj in world.Objects)
+            foreach (var obj in world.SpatialLookup.GetNearbyObjects(player,
+                     cameraPosition, MaxScreenPickDistance))
             {
                 if (!IsSelectionCandidate(obj) ||
                     !TryGetPickRect(obj, out var rect) ||
