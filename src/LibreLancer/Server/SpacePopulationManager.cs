@@ -22,7 +22,6 @@ public partial class SpacePopulationManager
     private const float ZoneSpawnEdgeDistance = 2000f;
     private const float RandomMissionNoSpawnRadius = 10000f;
     private const double BattleCooldownSeconds = 10.0;
-    public bool GlobalRandomPopEnabled = true;
 
     private readonly ServerWorld world;
     private readonly Random random = new();
