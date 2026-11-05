@@ -188,7 +188,7 @@ public class Act_RandomPop : ScriptedAction
 
     public override void Invoke(MissionRuntime runtime, MissionScript script)
     {
-        Player.GlobalNpcSpawningEnabled = On;
+        Player.GlobalNpcPopulationSpawnEnabled = On;
         FLLog.Info("Act_RandomPop", $"Population spawning state set to {On}");
     }
 }

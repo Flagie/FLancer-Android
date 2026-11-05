@@ -73,7 +73,7 @@ namespace LibreLancer.Server
         public Quaternion Orientation;
         public NetObjective Objective;
         public Vector3? ActiveRandomMissionPosition;
-        public static bool GlobalNpcSpawningEnabled = true;
+        public static bool GlobalNpcPopulationSpawnEnabled = true;
 
         public StoryProgress Story = null!;
 

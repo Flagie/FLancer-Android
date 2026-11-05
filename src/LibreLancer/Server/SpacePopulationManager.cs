@@ -155,7 +155,7 @@ public partial class SpacePopulationManager
 
     private bool AllowsPopulationSpawn(Zone zone, Vector3 position)
     {
-        if (IsInsideRandomMissionNoSpawnZone(position) || !Player.GlobalNpcSpawningEnabled)
+        if (IsInsideRandomMissionNoSpawnZone(position) || !Player.GlobalNpcPopulationSpawnEnabled)
             return false;
 
         if (zone.PopulationAdditive != false)
