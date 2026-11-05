@@ -120,7 +120,7 @@ public partial class SpacePopulationManager
 
     private static bool IsFreetimePlayer(GameObject obj) =>
         obj.TryGetComponent<SPlayerComponent>(out var player) &&
-        player.Player.AllowFreetimePopulation;
+        player.Player.AllowRandomPop;
 
     private PopulationContext GetPopulationContext(ZoneState state, GameObject[] players)
     {
