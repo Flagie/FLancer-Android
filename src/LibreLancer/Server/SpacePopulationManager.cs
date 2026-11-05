@@ -120,7 +120,7 @@ public partial class SpacePopulationManager
 
     private static bool IsFreetimePlayer(GameObject obj) =>
         obj.TryGetComponent<SPlayerComponent>(out var player) &&
-        player.Player.AllowFreetimePopulation;
+        player.Player.AllowRandomPop;
 
     private PopulationContext GetPopulationContext(ZoneState state, GameObject[] players)
     {
@@ -155,7 +155,7 @@ public partial class SpacePopulationManager
 
     private bool AllowsPopulationSpawn(Zone zone, Vector3 position)
     {
-        if (IsInsideRandomMissionNoSpawnZone(position) || !Player.GlobalNpcPopulationSpawnEnabled)
+        if (IsInsideRandomMissionNoSpawnZone(position))
             return false;
 
         if (zone.PopulationAdditive != false)
