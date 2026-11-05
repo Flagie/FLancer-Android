@@ -22,6 +22,7 @@ public partial class SpacePopulationManager
     private const float ZoneSpawnEdgeDistance = 2000f;
     private const float RandomMissionNoSpawnRadius = 10000f;
     private const double BattleCooldownSeconds = 10.0;
+    public bool GlobalRandomPopEnabled = true;
 
     private readonly ServerWorld world;
     private readonly Random random = new();
@@ -155,7 +156,7 @@ public partial class SpacePopulationManager
 
     private bool AllowsPopulationSpawn(Zone zone, Vector3 position)
     {
-        if (IsInsideRandomMissionNoSpawnZone(position))
+        if (IsInsideRandomMissionNoSpawnZone(position) || !Player.GlobalNpcSpawningEnabled)
             return false;
 
         if (zone.PopulationAdditive != false)
