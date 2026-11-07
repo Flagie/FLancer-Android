@@ -11,7 +11,7 @@ namespace LancerEdit.GameContent.MissionEditor.NodeTypes.Actions;
 public sealed class ActActivateNodeTrigger : NodeTriggerEntry
 {
     public override string Name => string.IsNullOrWhiteSpace(Data.Trigger) ? "Activate Trigger" : $"Activate {Data.Trigger}";
-
+    public override bool HasContent => true;
     public readonly Act_ActTrig Data;
     public ActActivateNodeTrigger(MissionAction action): base( NodeColours.Action)
     {
@@ -27,9 +27,10 @@ public sealed class ActActivateNodeTrigger : NodeTriggerEntry
     {
         if (Controls.BeginEditorTable("OnInSpaceFields", ImGui.GetContentRegionAvail().X))
         {
+            /*
             var text = string.IsNullOrWhiteSpace(Data.Trigger) ? "No Trigger" : Data.Trigger;
             Controls.DisabledInputTextId("Trigger", text);
-
+            */
             Controls.EndEditorTable();
         }
     }

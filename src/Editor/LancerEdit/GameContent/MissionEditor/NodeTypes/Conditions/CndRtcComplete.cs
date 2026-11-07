@@ -24,7 +24,7 @@ public class CndRtcComplete : NodeTriggerEntry
     {
         if (Controls.BeginEditorTable("OnRTCCompleteFields", ImGui.GetContentRegionAvail().X))
         {
-            Controls.InputTextIdUndo("Rtc INI File", undoBuffer, () => ref Data.IniFile);
+            nodePopups.StringCombo("Rtc INI File", undoBuffer, () => ref Data.IniFile, gameData.Rtcs.Scripts);
             Controls.EndEditorTable();
         }
     }

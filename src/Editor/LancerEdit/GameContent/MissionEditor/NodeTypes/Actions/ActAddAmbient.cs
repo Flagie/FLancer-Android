@@ -28,7 +28,7 @@ public sealed class ActAddAmbient : NodeTriggerEntry
         ref NodePopups nodePopups,
         ref NodeLookups lookups)
     {
-        if (Controls.BeginEditorTable("OnInSpaceFields", ImGui.GetContentRegionAvail().X))
+        if (Controls.BeginEditorTable("OnActAddAbianceFields", ImGui.GetContentRegionAvail().X))
         {
             var selectedSystem = gameData.GameData.Items.Systems.Get(lookupSystem);
 
