@@ -36,6 +36,9 @@ public struct NodePopups
     private ComboData[] combos;
     private NodeSuspendState suspend;
     record struct ComboData(bool Open, Action<int> Set, string Id, string[] Values, Vector2 Position);
+    private IntComboData[] intCombos;
+    private int intComboIndex;
+    record struct IntComboData(bool Open, Action<int> Set, string Id, int[] Values, string[] Display, Vector2 Position);
 
     private StringComboData[] strCombos;
     private int strComboIndex;
@@ -57,6 +60,7 @@ public struct NodePopups
     {
         CurrentId = id,
         combos = ArrayPool<ComboData>.Shared.Rent(16),
+        intCombos = ArrayPool<IntComboData>.Shared.Rent(16),
         strCombos = ArrayPool<StringComboData>.Shared.Rent(16),
         missionStrCombos = ArrayPool<MissionStringComboData>.Shared.Rent(16),
         suspend = suspend
@@ -67,12 +71,22 @@ public struct NodePopups
         setTooltip = tooltip;
     }
 
+    public void HelpMarker(string helpText, bool sameLine = false)
+    {
+        if (sameLine)
+            ImGui.SameLine();
+
+        ImGui.TextDisabled("(?)");
+        if (ImGui.IsItemHovered())
+            Tooltip(helpText);
+    }
+
     private void Combo(string title, int selectedValue, Action<int> set, string[] values)
     {
         Controls.EditControlSetup(title, 0);
         ImGui.SetNextItemWidth(-float.Epsilon);
 
-        // Hidden ID
+
         bool activated = ImGuiExt.ComboButton($"##{title}", values[selectedValue]);
         var id = ImGui.GetItemID();
 
@@ -86,76 +100,155 @@ public struct NodePopups
         );
     }
 
+    public void Combo(string title, EditorUndoBuffer buffer, FieldAccessor<int> accessor,
+        int[] values, string[] display)
+    {
+        Controls.EditControlSetup(title, 0);
+        ImGui.SetNextItemWidth(-float.Epsilon);
+
+        var selected = accessor();
+        var selectedIndex = Array.IndexOf(values, selected);
+        var preview = selectedIndex >= 0 ? display[selectedIndex] : selected.ToString();
+        var activated = ImGuiExt.ComboButton($"##{title}", preview);
+        var id = ImGui.GetItemID();
+
+        EnsureCapacity(ref intCombos, intComboIndex);
+        intCombos[intComboIndex++] = new IntComboData(
+            activated,
+            updated => buffer.Set(title, accessor, updated),
+            $"{title}##{id}",
+            values,
+            display,
+            PopupPosition());
+    }
+
     public void StringCombo(string title, EditorUndoBuffer undoBuffer, FieldAccessor<string> accessor, string[] values, bool allowEmpty = false)
     {
         Controls.EditControlSetup(title, 0);
         ImGui.SetNextItemWidth(-float.Epsilon);
-
-        var selectedValue = accessor();
-
-        var display = values.FirstOrDefault(x => x.Equals(selectedValue, StringComparison.OrdinalIgnoreCase)) ?? selectedValue;
-        if (allowEmpty && string.IsNullOrEmpty(display))
-        {
-            display = "(none)";
-        }
-
-        bool activated = ImGuiExt.ComboButton($"##{title}", display);
-        var id = ImGui.GetItemID();
-
-
-        EnsureCapacity(ref strCombos, strComboIndex);
-        strCombos[strComboIndex++] = new StringComboData(
-            activated,
-            updated => undoBuffer.Set(title, accessor, updated),
-            $"{title}##{id}",
-            values,
-            allowEmpty,
-            PopupPosition()
-        );
+        StringComboButton(title, accessor(), updated => undoBuffer.Set(title, accessor, updated), values, allowEmpty);
     }
-    public void StringCombo(string title, EditorUndoBuffer undoBuffer, FieldAccessor<string> accessor, MissionTriggerLookup[] values, bool allowEmpty = false)
+
+    public void StringCombo(string title, EditorUndoBuffer undoBuffer, FieldAccessor<string> accessor,
+        string[] values, Action<string> changed, bool allowEmpty = false)
+    {
+        Controls.EditControlSetup(title, 0);
+        ImGui.SetNextItemWidth(-1);
+        StringComboButton(title, accessor(), changed, values, allowEmpty);
+    }
+
+    public void StringCombo(string title, EditorUndoBuffer undoBuffer, FieldAccessor<string> accessor,
+        MissionTriggerLookup[] values, bool allowEmpty = false)
     {
         Controls.EditControlSetup(title, 0);
         ImGui.SetNextItemWidth(-float.Epsilon);
-
-        var selectedValue = accessor();
-
-        var match = values.FirstOrDefault(x =>
-            string.Equals(
-                x.Nickname,
-                selectedValue,
-                StringComparison.OrdinalIgnoreCase));
-
-        var display = selectedValue;
-
-        if (match.Nickname != null)
-        {
-            display = $"{GetMissionTriggerIcon(match.Kind)} {match.Nickname}";
-        }
-
-        if (allowEmpty && string.IsNullOrEmpty(selectedValue))
-        {
-            display = "(none)";
-        }
-
-        bool activated = ImGuiExt.ComboButton($"##{title}", display);
-
-        var id = ImGui.GetItemID();
-
-        // Queue for deferred rendering in End()
-        EnsureCapacity(ref missionStrCombos, missionStrComboIndex);
-
-        missionStrCombos[missionStrComboIndex++] =
-            new MissionStringComboData(
-                activated,
-                updated => undoBuffer.Set(title, accessor, updated),
-                $"{title}##{id}",
-                values,
-                allowEmpty,
-                PopupPosition()
-            );
+        StringComboButton(title, accessor(), updated => undoBuffer.Set(title, accessor, updated), values, allowEmpty);
     }
 
+    public void StringComboList(string title, EditorUndoBuffer undoBuffer, List<string> list,
+        string[] values, bool rmButtonOnEveryElement = true)
+    {
+        StringComboList(title, undoBuffer, list, values, false, rmButtonOnEveryElement);
+    }
+
+    public void StringComboList(string title, EditorUndoBuffer undoBuffer, List<string> list,
+        MissionTriggerLookup[] values, bool rmButtonOnEveryElement = true)
+    {
+        StringComboList(title, undoBuffer, list, values, true, rmButtonOnEveryElement);
+    }
+
+    private void StringComboList(string title, EditorUndoBuffer undoBuffer, List<string> list,
+        object values, bool missionValues, bool rmButtonOnEveryElement)
+    {
+        ImGui.PushID(title);
+        Controls.EditControlSetup(title, 0);
+        if (list.Count == 0)
+        {
+            AddListControls();
+            ImGui.PopID();
+            return;
+        }
+
+        for (var index = 0; index < list.Count; index++)
+        {
+            ImGui.PushID(index);
+            var currentIndex = index;
+            var oldValue = list[currentIndex];
+            ImGui.SetNextItemWidth(150f);
+            if (missionValues)
+            {
+                StringComboButton("###", oldValue, updated =>
+                    undoBuffer.Commit(new ListSet<string>(title, list, currentIndex, oldValue, updated)),
+                    (MissionTriggerLookup[])values);
+            }
+            else
+            {
+                StringComboButton("###", oldValue, updated =>
+                    undoBuffer.Commit(new ListSet<string>(title, list, currentIndex, oldValue, updated)),
+                    (string[])values);
+            }
+
+            if (index + 1 != list.Count && rmButtonOnEveryElement)
+            {
+                ImGui.SameLine();
+                if (ImGui.Button(Icons.X))
+                    undoBuffer.Commit(new ListRemove<string>(title, list, index, list[index]));
+            }
+
+            ImGui.PopID();
+        }
+
+        AddListControls();
+        ImGui.PopID();
+
+        void AddListControls()
+        {
+            ImGui.SameLine();
+            if (ImGui.Button(Icons.PlusCircle))
+            {
+                undoBuffer.Commit(new ListAdd<string>(title, list, ""));
+                return;
+            }
+
+            ImGui.SameLine();
+            ImGui.BeginDisabled(list.Count == 0);
+            if (ImGui.Button(Icons.X))
+                undoBuffer.Commit(new ListRemove<string>(title, list, list.Count - 1, list[^1]));
+            ImGui.EndDisabled();
+        }
+    }
+
+    private void StringComboButton(string id, string selectedValue, Action<string> set,
+        string[] values, bool allowEmpty = false)
+    {
+        var display = values.FirstOrDefault(x => x.Equals(selectedValue, StringComparison.OrdinalIgnoreCase)) ?? selectedValue;
+        if (allowEmpty && string.IsNullOrEmpty(display))
+            display = "(none)";
+
+        var activated = ImGuiExt.ComboButton($"##{id}", display);
+        var itemId = ImGui.GetItemID();
+        EnsureCapacity(ref strCombos, strComboIndex);
+        strCombos[strComboIndex++] = new StringComboData(
+            activated, set, $"{id}##{itemId}", values, allowEmpty, PopupPosition());
+    }
+
+    private void StringComboButton(string id, string selectedValue, Action<string> set,
+        MissionTriggerLookup[] values, bool allowEmpty = false)
+    {
+        var match = values.FirstOrDefault(x =>
+            string.Equals(x.Nickname, selectedValue, StringComparison.OrdinalIgnoreCase));
+        var display = match.Nickname is null
+            ? selectedValue
+            : $"{GetMissionTriggerIcon(match.Kind)} {match.Nickname}";
+        if (allowEmpty && string.IsNullOrEmpty(display))
+            display = "(none)";
+
+        var activated = ImGuiExt.ComboButton($"##{id}", display);
+        var itemId = ImGui.GetItemID();
+        EnsureCapacity(ref missionStrCombos, missionStrComboIndex);
+        missionStrCombos[missionStrComboIndex++] = new MissionStringComboData(
+            activated, set, $"{id}##{itemId}", values, allowEmpty, PopupPosition());
+    }
     private static Vector2 PopupPosition()
     {
         var min = ImGui.GetItemRectMin();
@@ -177,6 +270,7 @@ public struct NodePopups
     private void ReturnBuffers()
     {
         ArrayPool<ComboData>.Shared.Return(combos, clearArray: true);
+        ArrayPool<IntComboData>.Shared.Return(intCombos, clearArray: true);
         ArrayPool<StringComboData>.Shared.Return(strCombos, clearArray: true);
         ArrayPool<MissionStringComboData>.Shared.Return(missionStrCombos, clearArray: true);
     }
@@ -222,6 +316,18 @@ public struct NodePopups
             x => buffer.Set(title, accessor, Unsafe.As<int, T>(ref x)), values);
     }
 
+    public void Combo<T>(string title, EditorUndoBuffer buffer, FieldAccessor<T> accessor,
+        Action<T> changed) where T : struct, Enum
+    {
+        if (!_enums.TryGetValue(typeof(T), out var values)) {
+            values = Enum.GetNames<T>();
+            _enums[typeof(T)] = values;
+        }
+        Combo(title,
+            Unsafe.As<T, int>(ref accessor()),
+            x => changed(Unsafe.As<int, T>(ref x)), values);
+    }
+
     void UpdateSuspendState()
     {
         if (!string.IsNullOrWhiteSpace(setTooltip))
@@ -233,6 +339,15 @@ public struct NodePopups
         for (int i = 0; i < comboIndex; i++)
         {
             if (combos[i].Open)
+            {
+                suspend.FlagSuspend();
+                return;
+            }
+        }
+
+        for (int i = 0; i < intComboIndex; i++)
+        {
+            if (intCombos[i].Open)
             {
                 suspend.FlagSuspend();
                 return;
@@ -256,6 +371,7 @@ public struct NodePopups
                 return;
             }
         }
+
     }
 
     public void End()
@@ -270,8 +386,14 @@ public struct NodePopups
         }
         NodeEditor.Suspend();
 
-        if(!string.IsNullOrWhiteSpace(setTooltip))
-            ImGui.SetTooltip(setTooltip);
+        if (!string.IsNullOrWhiteSpace(setTooltip))
+        {
+            ImGui.BeginTooltip();
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35.0f);
+            ImGui.Text(setTooltip);
+            ImGui.PopTextWrapPos();
+            ImGui.EndTooltip();
+        }
 
         ImGui.PushID((int)CurrentId);
 
@@ -282,6 +404,7 @@ public struct NodePopups
             if(c.Open)
                 ImGui.OpenPopup(c.Id);
             ImGui.SetNextWindowPos(c.Position);
+            SetPopupConstraints(c.Position);
             if (!ImGui.BeginPopup(c.Id, ImGuiWindowFlags.Popup))
                 continue;
             suspend.FlagSuspend();
@@ -295,6 +418,29 @@ public struct NodePopups
             ImGui.EndPopup();
         }
 
+        for (var i = 0; i < intComboIndex; i++)
+        {
+            var c = intCombos[i];
+            intCombos[i] = default;
+            if (c.Open)
+                ImGui.OpenPopup(c.Id);
+            ImGui.SetNextWindowPos(c.Position);
+            SetPopupConstraints(c.Position);
+            if (!ImGui.BeginPopup(c.Id, ImGuiWindowFlags.Popup))
+                continue;
+
+            suspend.FlagSuspend();
+            for (var j = 0; j < c.Values.Length; j++)
+            {
+                if (ImGui.MenuItem(c.Display[j]))
+                {
+                    c.Set(c.Values[j]);
+                    ImGui.CloseCurrentPopup();
+                }
+            }
+            ImGui.EndPopup();
+        }
+
         for (var i = 0; i < strComboIndex; i++)
         {
             var c = strCombos[i];
@@ -302,6 +448,7 @@ public struct NodePopups
             if (c.Open)
                 ImGui.OpenPopup(c.Id);
             ImGui.SetNextWindowPos(c.Position);
+            SetPopupConstraints(c.Position);
             if (!ImGui.BeginPopup(c.Id, ImGuiWindowFlags.Popup))
                 continue;
             suspend.FlagSuspend();
@@ -325,68 +472,71 @@ public struct NodePopups
             ImGui.EndPopup();
         }
 
-
         for (var i = 0; i < missionStrComboIndex; i++)
         {
             var c = missionStrCombos[i];
             missionStrCombos[i] = default;
-
             if (c.Open)
                 ImGui.OpenPopup(c.Id);
-
             ImGui.SetNextWindowPos(c.Position);
+            SetPopupConstraints(c.Position);
             if (!ImGui.BeginPopup(c.Id, ImGuiWindowFlags.Popup))
                 continue;
 
             suspend.FlagSuspend();
-
             if (c.AllowEmpty && ImGui.MenuItem("(none)##Empty"))
             {
                 c.Set("");
                 ImGui.CloseCurrentPopup();
             }
 
-            for (int j = 0; j < c.Values.Length; j++)
+            for (var j = 0; j < c.Values.Length; j++)
             {
-                var v = c.Values[j];
-
+                var value = c.Values[j];
                 ImGui.PushID(j);
-
-                var display =
-                    $"{GetMissionTriggerIcon(v.Kind)} {v.Nickname}";
-
-                if (ImGui.MenuItem(display))
+                if (ImGui.MenuItem($"{GetMissionTriggerIcon(value.Kind)} {value.Nickname}"))
                 {
-                    // Save the actual nickname, not the icon + nickname
-                    c.Set(v.Nickname);
+                    c.Set(value.Nickname);
                     ImGui.CloseCurrentPopup();
                 }
-
                 ImGui.PopID();
             }
 
             ImGui.EndPopup();
         }
+
+
         ImGui.PopID();
         ReturnBuffers();
         NodeEditor.Resume();
     }
 
-
-    private static string GetMissionTriggerIcon(MissionTriggerKind kind)
+    private static string GetMissionTriggerIcon(MissionTriggerKind kind) => kind switch
     {
-        return kind switch
-        {
-            MissionTriggerKind.Ship      => Icons.Ship.ToString(),
-            MissionTriggerKind.Solar     => Icons.Solar.ToString(),
-            MissionTriggerKind.Label     => Icons.Label.ToString(),
-            MissionTriggerKind.Objective => Icons.Objective.ToString(),
-            MissionTriggerKind.Formation => Icons.Formation.ToString(),
-            MissionTriggerKind.Loot      => Icons.Gift.ToString(),
-            MissionTriggerKind.ObjList   => Icons.ObjectiveList.ToString(),
-            MissionTriggerKind.Dialog    => Icons.Dialog.ToString(),
-            _ => ""
-        };
-    }
+        MissionTriggerKind.Ship => Icons.Ship.ToString(),
+        MissionTriggerKind.Solar => Icons.Solar.ToString(),
+        MissionTriggerKind.Label => Icons.Label.ToString(),
+        MissionTriggerKind.Objective => Icons.Objective.ToString(),
+        MissionTriggerKind.Formation => Icons.Formation.ToString(),
+        MissionTriggerKind.Loot => Icons.Gift.ToString(),
+        MissionTriggerKind.ObjList => Icons.ObjectiveList.ToString(),
+        MissionTriggerKind.Dialog => Icons.Dialog.ToString(),
+        _ => string.Empty
+    };
+    private static void SetPopupConstraints(Vector2 position)
+    {
+        const float margin = 8f;
+        const float preferredMaxHeight = 400f;
 
+        var viewport = ImGui.GetMainViewport();
+        var spaceBelow =
+            viewport.WorkPos.Y + viewport.WorkSize.Y - position.Y - margin;
+        var maxHeight = MathF.Max(
+            ImGui.GetFrameHeight(),
+            MathF.Min(preferredMaxHeight, spaceBelow));
+
+        ImGui.SetNextWindowSizeConstraints(
+            Vector2.Zero,
+            new Vector2(float.MaxValue, maxHeight));
+    }
 }

@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using ImGuiNET;
+using LancerEdit.GameContent.MissionEditor;
 using LancerEdit.GameContent.Popups;
 using LibreLancer;
 using LibreLancer.Data;
@@ -91,6 +92,21 @@ public static class Controls
         }
     }
 
+    public static void Text(string text)
+    {
+        if (InEditorTable)
+        {
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            igTableFullRowBegin();
+            ImGui.TextWrapped(text);
+            igTableFullRowEnd();
+            return;
+        }
+
+        ImGui.TextWrapped(text);
+    }
+
     public static void StringCombo(string label, EditorUndoBuffer buffer,
         FieldAccessor<string> value, string[] values, bool allowEmpty = false)
     {
@@ -122,6 +138,52 @@ public static class Controls
         ImGui.PopID();
     }
 
+    public static void StringCombo(string label, EditorUndoBuffer buffer,
+        FieldAccessor<string> value, MissionTriggerLookup[] values, bool allowEmpty = false)
+    {
+        ImGui.PushID(label);
+        EditControlSetup(label, 0);
+
+        var selected = value() ?? string.Empty;
+        var match = values.FirstOrDefault(x =>
+            string.Equals(x.Nickname, selected, StringComparison.OrdinalIgnoreCase));
+        var display = match.Nickname is null
+            ? selected
+            : $"{MissionTriggerIcon(match.Kind)} {match.Nickname}";
+        if (allowEmpty && string.IsNullOrEmpty(display))
+            display = "(none)";
+
+        if (ImGui.BeginCombo("##value", display))
+        {
+            if (allowEmpty && ImGui.Selectable("(none)", string.IsNullOrEmpty(selected)))
+                buffer.Set(label, value, string.Empty);
+
+            foreach (var option in values)
+            {
+                var isSelected = string.Equals(option.Nickname, selected, StringComparison.OrdinalIgnoreCase);
+                if (ImGui.Selectable($"{MissionTriggerIcon(option.Kind)} {option.Nickname}", isSelected))
+                    buffer.Set(label, value, option.Nickname);
+                if (isSelected)
+                    ImGui.SetItemDefaultFocus();
+            }
+            ImGui.EndCombo();
+        }
+
+        ImGui.PopID();
+    }
+
+    private static string MissionTriggerIcon(MissionTriggerKind kind) => kind switch
+    {
+        MissionTriggerKind.Ship => Icons.Ship.ToString(),
+        MissionTriggerKind.Solar => Icons.Solar.ToString(),
+        MissionTriggerKind.Label => Icons.Label.ToString(),
+        MissionTriggerKind.Objective => Icons.Objective.ToString(),
+        MissionTriggerKind.Formation => Icons.Formation.ToString(),
+        MissionTriggerKind.Loot => Icons.Gift.ToString(),
+        MissionTriggerKind.ObjList => Icons.ObjectiveList.ToString(),
+        MissionTriggerKind.Dialog => Icons.Dialog.ToString(),
+        _ => string.Empty
+    };
     public static void Combo<T>(string label, EditorUndoBuffer buffer,
         FieldAccessor<T> value) where T : struct, Enum
     {

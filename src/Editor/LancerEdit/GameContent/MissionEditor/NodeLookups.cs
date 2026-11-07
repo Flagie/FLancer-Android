@@ -33,7 +33,7 @@ public record struct MissionTriggerLookup
 public ref struct NodeLookups
 {
     public MissionScriptDocument MissionIni;
-    private MissionTriggerLookup[] _ships;
+
 
     public MissionTriggerLookup[] Ships
     {
@@ -47,7 +47,7 @@ public ref struct NodeLookups
             return _ships;
         }
     }
-    private MissionTriggerLookup[] _solars;
+    private MissionTriggerLookup[] _ships;
 
     public MissionTriggerLookup[] Solars
     {
@@ -61,7 +61,7 @@ public ref struct NodeLookups
             return _solars;
         }
     }
-    private MissionTriggerLookup[] _shipsAndSolars;
+    private MissionTriggerLookup[] _solars;
 
     public MissionTriggerLookup[] ShipsAndSolars
     {
@@ -79,7 +79,7 @@ public ref struct NodeLookups
             return _shipsAndSolars;
         }
     }
-    private MissionTriggerLookup[] _labels;
+    private MissionTriggerLookup[] _shipsAndSolars;
 
     public MissionTriggerLookup[] Labels
     {
@@ -99,7 +99,7 @@ public ref struct NodeLookups
             return _labels;
         }
     }
-    private MissionTriggerLookup[] _shipsAndLabels;
+    private MissionTriggerLookup[] _labels;
 
     public MissionTriggerLookup[] ShipsAndLabels
     {
@@ -112,16 +112,8 @@ public ref struct NodeLookups
             return _shipsAndLabels;
         }
     }
+    private MissionTriggerLookup[] _shipsAndLabels;
 
-    public MissionTriggerLookup[] ShipsSolarsAndLabels
-    {
-        get
-        {
-            return ShipsAndLabels.Concat(ShipsAndSolars).Distinct().ToArray();
-        }
-    }
-
-    private MissionTriggerLookup[] _objectives;
     public MissionTriggerLookup[] Objectives
     {
         get
@@ -134,8 +126,8 @@ public ref struct NodeLookups
             return _objectives;
         }
     }
+    private MissionTriggerLookup[] _objectives;
 
-    private MissionTriggerLookup[] _formations;
     public MissionTriggerLookup[] Formations
     {
         get
@@ -148,8 +140,8 @@ public ref struct NodeLookups
             return _formations;
         }
     }
+    private MissionTriggerLookup[] _formations;
 
-    private MissionTriggerLookup[] _loots;
     public MissionTriggerLookup[] Loots
     {
         get
@@ -163,8 +155,8 @@ public ref struct NodeLookups
             return _loots;
         }
     }
+    private MissionTriggerLookup[] _loots;
 
-    private MissionTriggerLookup[] _objLists;
     public MissionTriggerLookup[] ObjLists
     {
         get
@@ -177,8 +169,8 @@ public ref struct NodeLookups
             return _objLists;
         }
     }
+    private MissionTriggerLookup[] _objLists;
 
-    private MissionTriggerLookup[] _dialogs;
     public MissionTriggerLookup[] Dialogs
     {
         get
@@ -191,4 +183,32 @@ public ref struct NodeLookups
             return _dialogs;
         }
     }
+    private MissionTriggerLookup[] _dialogs;
+
+    public MissionTriggerLookup[] ShipsSolarsAndLabels
+    {
+        get
+        {
+            return ShipsAndLabels.Concat(ShipsAndSolars).Distinct().ToArray();
+        }
+    }
+    public MissionTriggerLookup[] ShipsSolarsWithPlayer
+    {
+        get
+        {
+            if (_shipsSolarsWithPlayer == null)
+            {
+                _shipsSolarsWithPlayer = ShipsAndSolars
+                    .Append(new MissionTriggerLookup(
+                        MissionTriggerKind.Ship, "Player"))
+                    .Distinct()
+                    .ToArray();
+            }
+
+            return _shipsSolarsWithPlayer;
+        }
+    }
+    private MissionTriggerLookup[] _shipsSolarsWithPlayer;
+
+
 }

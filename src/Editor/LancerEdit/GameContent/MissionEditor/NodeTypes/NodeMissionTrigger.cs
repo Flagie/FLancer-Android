@@ -84,7 +84,16 @@ public class NodeMissionTrigger : Node
         remove = ImGui.Button(ImGuiExt.IDWithExtra($"{Icons.TrashAlt}", node.Id));
 
         ImGui.SameLine();
-        var render = ImGui.CollapsingHeader($"{node.Name}##{node.Id}");
+        var label = $"{node.Name}##{node.Id}";
+
+        var render = node.HasContent ? ImGui.CollapsingHeader(label) : false;
+
+        if (!node.HasContent)
+        {
+            ImGui.CollapsingHeader(
+                label,
+                ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.NoTreePushOnOpen);
+        }
 
         ImGui.PopStyleVar(2);
         ImGui.PopStyleColor(2);
