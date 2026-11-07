@@ -22,7 +22,11 @@ public class CndRtcComplete : NodeTriggerEntry
         ref NodePopups nodePopups,
         ref NodeLookups lookups)
     {
-        Controls.InputTextIdUndo("Rtc INI File", undoBuffer, () => ref Data.IniFile);
+        if (Controls.BeginEditorTable("OnRTCCompleteFields", ImGui.GetContentRegionAvail().X))
+        {
+            Controls.InputTextIdUndo("Rtc INI File", undoBuffer, () => ref Data.IniFile);
+            Controls.EndEditorTable();
+        }
     }
 
     public override void WriteEntry(IniBuilder.IniSectionBuilder sectionBuilder)

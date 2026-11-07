@@ -192,6 +192,7 @@ public ref struct NodeLookups
             return ShipsAndLabels.Concat(ShipsAndSolars).Distinct().ToArray();
         }
     }
+
     public MissionTriggerLookup[] ShipsSolarsWithPlayer
     {
         get

@@ -25,9 +25,13 @@ public sealed class ActActivateNodeTrigger : NodeTriggerEntry
         ref NodePopups nodePopups,
         ref NodeLookups lookups)
     {
-        var text = string.IsNullOrWhiteSpace(Data.Trigger) ? "No Trigger" : Data.Trigger;
+        if (Controls.BeginEditorTable("OnInSpaceFields", ImGui.GetContentRegionAvail().X))
+        {
+            var text = string.IsNullOrWhiteSpace(Data.Trigger) ? "No Trigger" : Data.Trigger;
+            Controls.DisabledInputTextId("Trigger", text);
 
-        Controls.DisabledInputTextId("Trigger", text);
+            Controls.EndEditorTable();
+        }
     }
 
     public override MissionCondition CloneCondition() => null;
