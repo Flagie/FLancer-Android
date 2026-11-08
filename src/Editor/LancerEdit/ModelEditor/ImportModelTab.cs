@@ -63,6 +63,7 @@ public class ImportModelTab : EditorTab
     private bool importTextures = true;
     private bool placeholderTextures = true;
     private bool advancedMaterials = false;
+    private bool importCameras = false;
 
     private VerticalTabLayout layout;
 
@@ -149,7 +150,8 @@ public class ImportModelTab : EditorTab
                 ImportTextures = importTextures,
                 GeneratePlaceholderTextures = placeholderTextures,
                 ForceCompound = forceCompound,
-                AdvancedMaterials = advancedMaterials
+                AdvancedMaterials = advancedMaterials,
+                ImportCameras = importCameras
             })
             .Then(x =>
             {
@@ -252,35 +254,43 @@ public class ImportModelTab : EditorTab
                 ImGui.Text("Copyright: ");
                 ImGui.SameLine();
                 ImGui.InputText("##copyright", ref output.Copyright, 1000);
-                ImGui.Checkbox("Generate Materials", ref generateMaterials);
-                ImGui.SameLine();
-                ImGui.Checkbox("Starsphere Mode", ref forceCompound);
-                if (generateMaterials)
+                if (ImGui.BeginTable("options", 2, ImGuiTableFlags.SizingFixedFit))
                 {
-                    ImGuiExt.Checkbox(
-                        "Import Textures",
-                        ref importTextures,
-                        model.Images != null && model.Images.Count > 0,
-                        "Model contains no textures to import");
-                    ImGui.Checkbox("Placeholder Textures", ref placeholderTextures);
-                    ImGui.SetItemTooltip(
-                        "Includes the default texture when a material's texture is not found or specified");
-                    ImGui.Checkbox("Advanced Materials", ref advancedMaterials);
-                    ImGui.SetItemTooltip("Import normal maps and PBR maps");
+                    ImGui.TableNextRow();
+                    ImGui.TableNextColumn();
+                    ImGui.Checkbox("Generate Materials", ref generateMaterials);
+                    if (generateMaterials)
+                    {
+                        ImGuiExt.Checkbox(
+                            "Import Textures",
+                            ref importTextures,
+                            model.Images != null && model.Images.Count > 0,
+                            "Model contains no textures to import");
+                        ImGui.Checkbox("Placeholder Textures", ref placeholderTextures);
+                        ImGui.SetItemTooltip(
+                            "Includes the default texture when a material's texture is not found or specified");
+                        ImGui.Checkbox("Advanced Materials", ref advancedMaterials);
+                        ImGui.SetItemTooltip("Import normal maps and PBR maps");
+                    }
+                    else
+                    {
+                        bool falseVal = false;
+                        ImGui.BeginDisabled(true);
+                        ImGui.Checkbox("Import Textures", ref falseVal);
+                        ImGui.Checkbox("Placeholder Textures", ref falseVal);
+                        ImGui.Checkbox("Advanced Materials", ref falseVal);
+                        ImGui.EndDisabled();
+                    }
+                    ImGuiExt.Checkbox("Generate Sur",
+                        ref generateSur,
+                        canGenerateSur,
+                        "Model has no collision hulls");
+                    ImGui.TableNextColumn();
+                    ImGui.Checkbox("Starsphere Mode", ref forceCompound);
+                    ImGuiExt.Checkbox("Import Cameras", ref importCameras,
+                        output.HasCameras, "Model has no cameras");
+                    ImGui.EndTable();
                 }
-                else
-                {
-                    bool falseVal = false;
-                    ImGui.BeginDisabled(true);
-                    ImGui.Checkbox("Import Textures", ref falseVal);
-                    ImGui.Checkbox("Placeholder Textures", ref falseVal);
-                    ImGui.Checkbox("Advanced Materials", ref falseVal);
-                    ImGui.EndDisabled();
-                }
-                ImGuiExt.Checkbox("Generate Sur",
-                    ref generateSur,
-                    canGenerateSur,
-                    "Model has no collision hulls");
                 ImGui.AlignTextToFramePadding();
                 ImGui.Text("Output Path:");
                 ImGui.SameLine();

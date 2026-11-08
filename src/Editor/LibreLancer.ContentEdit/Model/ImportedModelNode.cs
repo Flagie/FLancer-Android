@@ -11,6 +11,7 @@ public class ImportedModelNode(string name)
     public List<ModelNode> LODs = new List<ModelNode>();
     public List<ModelNode> Hulls = new List<ModelNode>();
     public ModelNode? Wire;
+    public CameraProjection? Camera;
     public List<ImportedHardpoint> Hardpoints = new List<ImportedHardpoint>();
     public List<ImportedModelNode> Children = new List<ImportedModelNode>();
 

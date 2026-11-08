@@ -216,11 +216,14 @@ public static class ModelExporter
 
         if (node.Camera != null)
         {
-            sm.Properties["camera"] = true;
-            sm.Properties["fovx"] = node.Camera.Fovx;
-            sm.Properties["fovy"] = node.Camera.Fovy;
-            sm.Properties["znear"] = node.Camera.Znear;
-            sm.Properties["zfar"] = node.Camera.Zfar;
+            sm.Camera = new()
+            {
+                Kind = ProjectionKind.Perspective,
+                Y = node.Camera.Fovx,
+                AspectRatio = 1.33f,
+                ZFar = node.Camera.Zfar,
+                ZNear = node.Camera.Znear
+            };
         }
         else if (node.Model != null)
         {

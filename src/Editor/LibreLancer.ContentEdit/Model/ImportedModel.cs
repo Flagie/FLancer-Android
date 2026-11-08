@@ -22,6 +22,7 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
     public ImportedModelNode Root = root;
     public Dictionary<string, ImageData> Images = new();
     public Animation[] ImportAnimations = [];
+    public bool HasCameras = false;
 
     public static EditResult<ImportedModel> FromSimpleMesh(string name, SimpleMesh.Model input)
     {
@@ -74,7 +75,33 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
                 ApplyDefaultPose(defAnim, child);
         }
 
+        m.CheckForCameras();
+
         return new EditResult<ImportedModel>(m, warnings);
+    }
+
+    /// <summary>
+    /// Sets HasCameras to true/false depending on if the node tree has any camera information
+    /// </summary>
+    public void CheckForCameras()
+    {
+        HasCameras = false;
+        CheckForCameras(Root);
+    }
+
+    void CheckForCameras(ImportedModelNode n)
+    {
+        if (n.Camera != null)
+        {
+            HasCameras = true;
+        }
+        else
+        {
+            foreach (var c in n.Children)
+            {
+                CheckForCameras(c);
+            }
+        }
     }
 
     static void CheckDuplicateNaming(ImportedModelNode n, HashSet<string> usedNames, List<EditMessage> warnings)
@@ -344,6 +371,7 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
         if (IsHull(obj)) return true.AsResult();
         //Build tree
         var mdl = new ImportedModelNode(obj.Name);
+        mdl.Camera = obj.Camera;
         if (obj.Name.EndsWith("$lod0", StringComparison.InvariantCultureIgnoreCase))
             mdl.Name = obj.Name.Remove(obj.Name.Length - 5, 5);
         if (parentName != null)
@@ -476,15 +504,16 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
         if (!VerifyMaterials(Root))
             return EditResult<EditableUtf>.Error("Material name cannot be empty");
         if (Root.Children.Count == 0 && !settings.ForceCompound)
-            Export3DB(Name, utf.Root, Root, settings);
+            Create3db(Name, utf.Root, Root, settings);
         else
         {
+
             var suffix = $".{IdSalt.New()}.3db";
             var vmslib = new LUtfNode() {Name = "VMeshLibrary", Parent = utf.Root, Children = new List<LUtfNode>()};
             utf.Root.Children.Add(vmslib);
             var cmpnd = new LUtfNode() {Name = "Cmpnd", Parent = utf.Root, Children = new List<LUtfNode>()};
             utf.Root.Children.Add(cmpnd);
-            ExportModels(Name, utf.Root, suffix, vmslib, Root, settings);
+            CreateModels(Name, utf.Root, suffix, vmslib, Root, settings);
             //Animations
             if (ImportAnimations != null && ImportAnimations.Length > 0)
             {
@@ -620,14 +649,14 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
         return node;
     }
 
-    void ExportModels(string mdlName, LUtfNode root, string suffix, LUtfNode vms, ImportedModelNode model, ModelImporterSettings settings)
+    void CreateModels(string mdlName, LUtfNode root, string suffix, LUtfNode vms, ImportedModelNode model, ModelImporterSettings settings)
     {
         var modelNode = new LUtfNode() {Parent = root, Name = model.Name + suffix};
         modelNode.Children = new List<LUtfNode>();
         root.Children!.Add(modelNode);
-        Export3DB(mdlName, modelNode, model, settings, vms);
+        Create3db(mdlName, modelNode, model, settings, vms);
         foreach (var child in model.Children)
-            ExportModels(mdlName, root, suffix, vms, child, settings);
+            CreateModels(mdlName, root, suffix, vms, child, settings);
     }
 
     static ushort[]? GetIndicesForWire(Geometry lod, Geometry vmeshwire)
@@ -668,10 +697,25 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
         return wireNode;
     }
 
-    static void Export3DB(string mdlName, LUtfNode node3db, ImportedModelNode mdl, ModelImporterSettings settings, LUtfNode? vmeshlibrary = null)
+    static void Create3db(string mdlName, LUtfNode node3db, ImportedModelNode mdl, ModelImporterSettings settings, LUtfNode? vmeshlibrary = null)
     {
         var vms = vmeshlibrary ?? new LUtfNode()
             { Name = "VMeshLibrary", Parent = node3db, Children = new List<LUtfNode>() };
+        if (mdl.Camera != null &&
+            settings.ImportCameras)
+        {
+            var near = Math.Max(mdl.Camera.ZNear, 0.00001f);
+            var far = float.IsPositiveInfinity(mdl.Camera.ZFar)
+                ? 100f
+                : mdl.Camera.ZFar;
+            var cam = new LUtfNode() { Name = "Camera", Parent = node3db, Children = [] };
+            cam.Children.Add(LUtfNode.FloatNode(cam, "fovx", 0.6451778f));
+            cam.Children.Add(LUtfNode.FloatNode(cam, "fovy", 0.514412f));
+            cam.Children.Add(LUtfNode.FloatNode(cam, "znear", near));
+            cam.Children.Add(LUtfNode.FloatNode(cam, "zfar", far));
+            node3db.Children!.Add(cam);
+            return;
+        }
         for (int i = 0; i < mdl.LODs.Count; i++)
         {
             if (settings.AdvancedMaterials)
