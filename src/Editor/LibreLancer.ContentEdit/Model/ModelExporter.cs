@@ -219,8 +219,8 @@ public static class ModelExporter
             sm.Camera = new()
             {
                 Kind = ProjectionKind.Perspective,
-                Y = node.Camera.Fovx,
-                AspectRatio = 1.33f,
+                Y = 2 * node.Camera.Fovy,
+                AspectRatio = node.Camera.Fovx / node.Camera.Fovy,
                 ZFar = node.Camera.Zfar,
                 ZNear = node.Camera.Znear
             };

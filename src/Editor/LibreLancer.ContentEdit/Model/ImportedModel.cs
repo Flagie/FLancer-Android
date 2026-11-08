@@ -708,9 +708,12 @@ public class ImportedModel(string name, string copyright, ImportedModelNode root
             var far = float.IsPositiveInfinity(mdl.Camera.ZFar)
                 ? 100f
                 : mdl.Camera.ZFar;
+            var fovy = mdl.Camera.Y / 2.0f;
+            var fovx = fovy * mdl.Camera.AspectRatio;
             var cam = new LUtfNode() { Name = "Camera", Parent = node3db, Children = [] };
-            cam.Children.Add(LUtfNode.FloatNode(cam, "fovx", 0.6451778f));
-            cam.Children.Add(LUtfNode.FloatNode(cam, "fovy", 0.514412f));
+
+            cam.Children.Add(LUtfNode.FloatNode(cam, "fovx", fovx));
+            cam.Children.Add(LUtfNode.FloatNode(cam, "fovy", fovy));
             cam.Children.Add(LUtfNode.FloatNode(cam, "znear", near));
             cam.Children.Add(LUtfNode.FloatNode(cam, "zfar", far));
             node3db.Children!.Add(cam);
