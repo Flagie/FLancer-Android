@@ -1,3 +1,4 @@
+using System.Linq;
 using LibreLancer.Data.GameData.Items;
 using LibreLancer.World.Components;
 
@@ -8,12 +9,17 @@ public class PowerCore(GameObject parent, Hardpoint? attachment, PowerEquipment 
 {
     public float CurrentThrustCapacity = equipment.Def.ThrustCapacity;
     public float CurrentEnergy = equipment.Def.Capacity;
+    private Shield[] shields = [];
+
+    public override void ResolveReferences()
+    {
+        shields = Parent.EquipmentOfType<Shield>().ToArray();
+    }
 
     public override void OnUpdate(double delta, GameWorld world)
     {
         float runningChargeTotal = Equipment.Def.ChargeRate;
 
-        var shields = parent.EquipmentOfType<Shield>();
         foreach (var shield in shields)
         {
             runningChargeTotal -= shield.Equipment.Def.ConstantPowerDraw;
