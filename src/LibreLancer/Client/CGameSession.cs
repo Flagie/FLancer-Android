@@ -688,40 +688,52 @@ public partial class CGameSession : IClientPlayer
 
     public void OnChat(ChatCategory category, string str)
     {
-        if (str.TrimEnd() == "/ping")
+        var cmd = str.TrimEnd();
+        switch (cmd)
         {
-            if (connection is GameNetClient nc)
+            case "/ping":
             {
-                var stats = $"Ping: {nc.Ping}, Loss {nc.LossPercent}%";
-                AppendBlue(stats);
-                AppendBlue(
-                    $"Sent: {DebugDrawing.SizeSuffix(nc.BytesSent)}, Received: {DebugDrawing.SizeSuffix(nc.BytesReceived)}");
+                if (connection is GameNetClient nc)
+                {
+                    var stats = $"Ping: {nc.Ping}, Loss {nc.LossPercent}%";
+                    AppendBlue(stats);
+                    AppendBlue(
+                        $"Sent: {DebugDrawing.SizeSuffix(nc.BytesSent)}, Received: {DebugDrawing.SizeSuffix(nc.BytesReceived)}");
+                }
+                else
+                {
+                    AppendBlue("Offline");
+                }
+                break;
             }
-            else
+            case "/debug":
             {
-                AppendBlue("Offline");
+                Game.Debug.Enabled = !Game.Debug.Enabled;
+                break;
             }
-        }
-        else if (str.TrimEnd() == "/debug")
-        {
-            Game.Debug.Enabled = !Game.Debug.Enabled;
-        }
-        else if (str.TrimEnd() == "/pos")
-        {
-            ((IClientPlayer)this).OnConsoleMessage(spaceGameplay != null
-                ? spaceGameplay.player.Transform.Position.ToString()
-                : "null");
-        }
-        else
-        {
-            BinaryChatMessage msg;
+            case "/pos":
+            {
+                AppendBlue(spaceGameplay != null
+                    ? spaceGameplay.player.Transform.Position.ToString()
+                    : "null");
+                break;
+            }
+            case "/version":
+            {
+                AppendBlue($"Client Version: {Platform.GetInformationalVersion<CGameSession>()}");
+                break;
+            }
+            default:
+            {
+                BinaryChatMessage msg;
+                if (str[0] == '/' || !Admin)
+                    msg = BinaryChatMessage.PlainText(str);
+                else
+                    msg = BinaryChatMessage.ParseBbCode(str);
 
-            if (str[0] == '/' || !Admin)
-                msg = BinaryChatMessage.PlainText(str);
-            else
-                msg = BinaryChatMessage.ParseBbCode(str);
-
-            RpcServer.ChatMessage(category, msg);
+                RpcServer.ChatMessage(category, msg);
+                break;
+            }
         }
     }
 
