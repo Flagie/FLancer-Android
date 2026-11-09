@@ -8,7 +8,7 @@ namespace LibreLancer.Data.Schema.Effects;
 public partial class Explosion
 {
     [Entry("nickname", Required = true)] public string Nickname = null!;
-    [Entry("lifetime")] public Vector2 Lifetime;
+    public Vector2 Lifetime;
     [Entry("process")] public string? Process;
     [Entry("radius")] public float Radius;
     [Entry("hull_damage")] public float HullDamage;
@@ -37,5 +37,14 @@ public partial class Explosion
     private void HandleDebrisType(Entry e)
     {
         DebrisTypes.Add((e[0].ToString(), e[1].ToSingle()));
+    }
+
+    [EntryHandler("lifetime", MinComponents = 1)]
+    private void HandleLifetime(Entry e)
+    {
+        if (e.Count > 1)
+            Lifetime = new(e[0].ToSingle(), e[1].ToSingle());
+        else
+            Lifetime = new(e[0].ToSingle());
     }
 }
