@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using LancerEdit;
+using LibreLancer.Data.Ini;
 using LibreLancer.Data.IO;
 using LibreLancer.Data.Schema.Missions;
 
@@ -27,7 +28,8 @@ public class RtcLookup : ObjectLookup<string>
     {
         try
         {
-            return new StoryCutsceneIni(path, vfs).Encounters.Count > 0;
+            var sections = IniFile.ParseFile(path, vfs);
+            return sections.Any(x => x.Name.Equals("StoryEncounter", StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception)
         {
