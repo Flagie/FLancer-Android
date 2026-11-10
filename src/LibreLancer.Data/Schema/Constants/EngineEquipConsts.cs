@@ -28,7 +28,7 @@ public partial class EngineEquipConsts
     [Entry("CRUISE_DRAG")]
     public float CruiseDrag = 1; // -128 to 128 (?)
     [Entry("CRUISE_ACCEL_TIME")]
-    public float CruiseAccelTime = 0;      // TODO: Default Not Known
+    public float CruiseAccelTime = 5;      // Needs confirmation: Should be 5
     [Entry("CRUISING_SPEED")]
     public float CruisingSpeed = 300;
 }

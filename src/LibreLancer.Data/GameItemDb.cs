@@ -1271,10 +1271,10 @@ public class GameItemDb
                     FlameEffect = Effects.Get(deng.FlameEffect)
                 };
 
-                if (deng.CruiseSpeed > 0)
-                {
-                    engequip.CruiseSpeed = deng.CruiseSpeed;
-                }
+                engequip.CruiseSpeed = deng.CruiseSpeed > 0
+                    ? deng.CruiseSpeed
+                    : flData.Constants.EngineEquipConsts.CruisingSpeed;
+                engequip.CruiseAccelTime = flData.Constants.EngineEquipConsts.CruiseAccelTime;
 
                 equip = engequip;
             }
