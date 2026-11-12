@@ -1768,6 +1768,7 @@ public class GameItemDb
                 return null;
             }
             c = new ShipCockpit(file, mdl);
+            c.TurretCamera = ini.TurretCamera;
             cockpits[file] = c;
             return c;
         }
