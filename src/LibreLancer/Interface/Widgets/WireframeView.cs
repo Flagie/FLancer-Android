@@ -77,17 +77,9 @@ namespace LibreLancer.Interface
                 }
 
                 var partMatrix = part.LocalTransform.Matrix() * currentTarget.Matrix;
-                if (!Matrix4x4.Invert(partMatrix, out var inverse))
-                {
-                    continue;
-                }
 
-                var localStart = Vector3.Transform(start, inverse);
-                var localDirection = Vector3.TransformNormal(direction, inverse).Normalized();
-                var distance = new Ray(localStart, localDirection).Intersects(part.Mesh.BoundingBox);
-                if (distance is >= 0 && distance < closest)
+                if (part.Mesh.BoundingBox.RayIntersect(start, direction, partMatrix, ref closest))
                 {
-                    closest = distance.Value;
                     selected = selectable.CRC;
                 }
             }

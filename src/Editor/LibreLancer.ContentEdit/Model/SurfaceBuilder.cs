@@ -524,7 +524,7 @@ public static class SurfaceBuilder
         for (int i = 0; i < hullData.FaceCount; i++)
         {
             var normal = hullData.Hull.FaceNormal(i);
-            var hit = hullData.Raycast(new Ray(hullData.Hull.FaceCenter(i) - normal * RayEpsilon, -normal));
+            var hit = hullData.Raycast(hullData.Hull.FaceCenter(i) - normal * RayEpsilon, -normal);
             Debug.Assert(hit != i);
             var face = new SurfaceFace();
             face.Index = surf.Faces.Count;

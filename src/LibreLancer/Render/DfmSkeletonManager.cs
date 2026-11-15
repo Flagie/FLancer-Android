@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using LibreLancer;
 using LibreLancer.Graphics;
+using LibreLancer.Physics;
 using LibreLancer.Utf.Anm;
 using LibreLancer.Utf.Cmp;
 using LibreLancer.Utf.Dfm;
@@ -469,6 +470,35 @@ namespace LibreLancer.Render
         }
 
         public BoundingBox Bounds;
+
+        public bool Raycast(ref float maxT, Vector3 origin, Vector3 direction, Transform3D transform)
+        {
+            float check = maxT;
+            if (!Bounds.RayIntersect(origin, direction, transform, ref check))
+                return false;
+            if (BodySkinning.BoundingBox.RayIntersect(origin, direction, transform, ref maxT))
+                return true;
+            GetTransforms(transform.Matrix(),
+                out var headTr,
+                out var lhTr,
+                out var rhTr);
+            if (HeadSkinning != null &&
+                HeadSkinning.BoundingBox.RayIntersect(origin, direction, headTr, ref maxT))
+            {
+                return true;
+            }
+            if (LeftHandSkinning != null &&
+                LeftHandSkinning.BoundingBox.RayIntersect(origin, direction, lhTr, ref maxT))
+            {
+                return true;
+            }
+            if (RightHandSkinning != null &&
+                RightHandSkinning.BoundingBox.RayIntersect(origin, direction, rhTr, ref maxT))
+            {
+                return true;
+            }
+            return false;
+        }
 
         private void UpdateBounds()
         {

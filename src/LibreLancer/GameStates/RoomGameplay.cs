@@ -1071,45 +1071,57 @@ namespace LibreLancer
             }
         }
 
+        private bool GetRay(int mX, int mY, out Vector3 origin, out Vector3 direction)
+        {
+            var cam = scene?.CameraHandle;
+            if (cam == null)
+            {
+                direction = origin = Vector3.Zero;
+                return false;
+            }
+            var cameraProjection = cam.Projection;
+            var cameraView = cam.View;
+            var end = Vector3Ex.UnProject(new Vector3(mX, mY, 1f), cameraProjection, cameraView,
+                new Vector2(Game.Width, Game.Height));
+            origin = Vector3Ex.UnProject(new Vector3(mX, mY, 0), cameraProjection, cameraView,
+                new Vector2(Game.Width, Game.Height));
+            direction = (end - origin).Normalized();
+            return true;
+        }
+
         private RTCHotspot? GetHotspot(int mX, int mY)
         {
+            if (!GetRay(mX, mY, out var origin, out var direction))
+                return null;
+            RTCHotspot? result = null;
+            float maxT = float.MaxValue;
             foreach (var hp in hotspots)
             {
-                var sp = ScreenPosition(hp.obj.Translate);
-                var rect = new RectangleF(
-                    sp.X - 50, sp.Y - 50, 100, 100);
-
-                if (rect.Contains(mX, mY))
+                if (hp.obj.Raycast(ref maxT, origin, direction))
                 {
-                    return hp;
+                    result = hp;
                 }
             }
-
-            return null;
+            return result;
         }
 
         private BaseNpc? GetBaseNpcHotspot(int mX, int mY)
         {
-            BaseNpc? closest = null;
-            var closestDistance = float.PositiveInfinity;
+            if (!GetRay(mX, mY, out var origin, out var direction))
+                return null;
+            BaseNpc? result = null;
+            float maxT = float.MaxValue;
 
             foreach (var entry in baseNpcObjects)
             {
                 var screen = ScreenPosition(entry.Value.GetTransform().Position);
                 if (!baseNpcData.TryGetValue(entry.Key, out var npc))
                     continue;
-
-                var dx = mX - screen.X;
-                var dy = mY - screen.Y;
-                var distance = (dx * dx) + (dy * dy);
-                if (distance < closestDistance)
-                {
-                    closestDistance = distance;
-                    closest = npc;
-                }
+                if (entry.Value.Raycast(ref maxT, origin, direction))
+                    result = npc;
             }
 
-            return closestDistance <= 300 * 300 ? closest : null;
+            return result;
         }
 
         private Cursor GetBaseNpcCursor(BaseNpc npc)
@@ -1559,7 +1571,11 @@ namespace LibreLancer
             if (ui.Visible || ui.HasModal || Game.Debug.Enabled)
             {
                 var dlist = Game.RenderContext.Renderer2D.CreateDrawList();
-                if (GetHotspot(Game.Mouse.X, Game.Mouse.Y) is not null)
+                if (ui.MouseWanted(Game.Mouse.X, Game.Mouse.Y))
+                {
+                    cursor.Draw(dlist, Game.Mouse, Game.TotalTime);
+                }
+                else if (GetHotspot(Game.Mouse.X, Game.Mouse.Y) is not null)
                 {
                     talk_story.Draw(dlist, Game.Mouse, Game.TotalTime);
                 }

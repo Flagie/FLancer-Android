@@ -303,7 +303,7 @@ public class SystemEditorTab : GameContentTab
             var vp = new Vector2(viewport.ControlWidth, viewport.ControlHeight);
             var start = Vector3Ex.UnProject(new Vector3(pos.X, pos.Y, 0f), cameraProjection, cameraView, vp);
             var end = Vector3Ex.UnProject(new Vector3(pos.X, pos.Y, 1f), cameraProjection, cameraView, vp);
-            var dir = (end - start).Normalized() * 50000;
+            var dir = (end - start).Normalized();
             var dist = float.MaxValue;
             LightSource r = null;
             foreach (var lt in LightsList.Sources.Values)
@@ -311,11 +311,9 @@ public class SystemEditorTab : GameContentTab
                 var bb = DisplayMesh.Lightbulb.Bounds;
                 bb.Min += lt.Light.Position;
                 bb.Max += lt.Light.Position;
-                var d = Vector3.DistanceSquared(lt.Light.Position, camera.Position);
-                if (d < dist && bb.RayIntersect(ref start, ref dir))
+                if (DisplayMesh.Lightbulb.Bounds.RayIntersect(start, dir, new Transform3D(lt.Light.Position, Quaternion.Identity), ref dist))
                 {
                     r = lt;
-                    dist = d;
                 }
             }
 

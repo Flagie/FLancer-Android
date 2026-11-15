@@ -36,6 +36,13 @@ public class ThnSceneObject
         return result;
     }
 
+    public bool Raycast(ref float maxT, Vector3 origin, Vector3 direction)
+    {
+        if(Object?.RenderComponent is not CharacterRenderer ch)
+            return false;
+        return ch.Skeleton.Raycast(ref maxT, origin, direction, GetTransform());
+    }
+
 
     Transform3D GetTransformInternal()
     {

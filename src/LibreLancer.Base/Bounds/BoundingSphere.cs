@@ -333,16 +333,6 @@ public struct BoundingSphere : IEquatable<BoundingSphere>
             result = PlaneIntersectionType.Intersecting;
     }
 
-    public Nullable<float> Intersects(Ray ray)
-    {
-        return ray.Intersects(this);
-    }
-
-    public void Intersects(ref Ray ray, out Nullable<float> result)
-    {
-        result = Intersects(ray);
-    }
-
     public static bool operator == (BoundingSphere a, BoundingSphere b)
     {
         return a.Equals(b);

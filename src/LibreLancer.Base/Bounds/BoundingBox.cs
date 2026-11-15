@@ -530,15 +530,101 @@ public struct BoundingBox : IEquatable<BoundingBox>
         result = PlaneIntersectionType.Intersecting;
     }
 
-    public float? Intersects(Ray ray)
-    {
-        return ray.Intersects(this);
-    }
+        private const float _epsilon = 1.192092896e-012f;
 
-    public void Intersects(ref Ray ray, out float? result)
-    {
-        result = Intersects(ray);
-    }
+        private static bool Intersect1D(float start, float dir, float min, float max,
+           ref float enter, ref float exit)
+        {
+            if (dir * dir < _epsilon * _epsilon)
+            {
+                return (start >= min && start <= max);
+            }
+
+            var t0 = (min - start) / dir;
+            var t1 = (max - start) / dir;
+
+            if (t0 > t1) { (t0, t1) = (t1, t0);
+            }
+
+            if (t0 > exit || t1 < enter)
+            {
+                return false;
+            }
+
+            if (t0 > enter)
+            {
+                enter = t0;
+            }
+
+            if (t1 < exit)
+            {
+                exit = t1;
+            }
+
+            return true;
+        }
+
+        public bool RayIntersect(Vector3 origin, Vector3 direction,
+            Matrix4x4 transform, ref float maxDistance)
+        {
+            float enter = 0.0f, exit = float.MaxValue;
+
+            var b = TransformAABB(this, transform);
+
+            if (!Intersect1D(origin.X, direction.X, b.Min.X, b.Max.X, ref enter, ref exit))
+            {
+                return false;
+            }
+
+            if (!Intersect1D(origin.Y, direction.Y, b.Min.Y, b.Max.Y, ref enter, ref exit))
+            {
+                return false;
+            }
+
+            if (!Intersect1D(origin.Z, direction.Z, b.Min.Z, b.Max.Z, ref enter, ref exit))
+            {
+                return false;
+            }
+
+
+            // Only accept hits closer than the current closest hit.
+            if (enter >= maxDistance)
+                return false;
+
+            maxDistance = enter;
+            return true;
+        }
+
+        public bool RayIntersect(Vector3 origin, Vector3 direction,
+            Transform3D transform, ref float maxDistance)
+        {
+            float enter = 0.0f, exit = float.MaxValue;
+
+            var b = TransformAABB(this, transform);
+
+            if (!Intersect1D(origin.X, direction.X, b.Min.X, b.Max.X, ref enter, ref exit))
+            {
+                return false;
+            }
+
+            if (!Intersect1D(origin.Y, direction.Y, b.Min.Y, b.Max.Y, ref enter, ref exit))
+            {
+                return false;
+            }
+
+            if (!Intersect1D(origin.Z, direction.Z, b.Min.Z, b.Max.Z, ref enter, ref exit))
+            {
+                return false;
+            }
+
+
+            // Only accept hits closer than the current closest hit.
+            if (enter >= maxDistance)
+                return false;
+
+            maxDistance = enter;
+            return true;
+        }
 
     public static bool operator ==(BoundingBox a, BoundingBox b) => a.Equals(b);
     public static bool operator !=(BoundingBox a, BoundingBox b) => !a.Equals(b);

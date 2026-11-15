@@ -13,11 +13,11 @@ public class HullData(Hull hull, string source)
 
     public int FaceCount => Hull.Indices.Length / 3;
 
-    public int Raycast(Ray ray)
+    public int Raycast(Vector3 origin, Vector3 direction)
     {
         for (int i = 0; i < Hull.Indices.Length; i += 3)
         {
-            if (RayTriangleIntersection(ref ray,
+            if (RayTriangleIntersection(origin, direction,
                     Hull.Vertices[Hull.Indices[i]],
                     Hull.Vertices[Hull.Indices[i + 1]],
                     Hull.Vertices[Hull.Indices[i + 2]]
@@ -28,20 +28,20 @@ public class HullData(Hull hull, string source)
         return -1;
     }
 
-    static bool RayTriangleIntersection(ref Ray ray, Vector3 a, Vector3 b, Vector3 c)
+    static bool RayTriangleIntersection(Vector3 origin, Vector3 direction, Vector3 a, Vector3 b, Vector3 c)
     {
         var ab = b - a;
         var ac = c - a;
         var normal = Vector3.Cross(ac, ab);
-        var dn = -Vector3.Dot(ray.Direction, normal);
-        var ao = ray.Position - a;
+        var dn = -Vector3.Dot(direction, normal);
+        var ao = origin - a;
         var t = Vector3.Dot(ao, normal);
         if (t < 0)
         {
             //Impact occurred before the start of the ray.
             return false;
         }
-        var aoxd = Vector3.Cross(ao, ray.Direction);
+        var aoxd = Vector3.Cross(ao, direction);
         var v = -Vector3.Dot(ac, aoxd);
         if (v < 0 || v > dn)
         {
