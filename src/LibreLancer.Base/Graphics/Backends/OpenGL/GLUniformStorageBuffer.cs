@@ -36,7 +36,14 @@ internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
     {
         var id = GL.GenBuffer();
         GLBind.UniformBuffer(id);
-        GL.BufferData(GL.GL_UNIFORM_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
+        if (ctx.UseBufferStorage)
+        {
+            GL.BufferStorage(GL.GL_UNIFORM_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_MAP_WRITE_BIT | GL.GL_DYNAMIC_STORAGE_BIT);
+        }
+        else
+        {
+            GL.BufferData(GL.GL_UNIFORM_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
+        }
         return id;
     }
 

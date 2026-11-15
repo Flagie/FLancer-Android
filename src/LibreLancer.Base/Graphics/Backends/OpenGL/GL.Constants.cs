@@ -177,6 +177,7 @@ internal static partial class GL
     public const int GL_MAP_WRITE_BIT = 0x0002;
     public const int GL_MAP_INVALIDATE_BUFFER_BIT = 0x0008;
     public const int GL_MAP_UNSYNCHRONIZED_BIT = 0x0020;
+    public const int GL_DYNAMIC_STORAGE_BIT = 0x100;
 
     public const int GL_SYNC_GPU_COMMANDS_COMPLETE = 0x9117;
     public const int GL_ALREADY_SIGNALED = 0x911A;

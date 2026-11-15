@@ -37,6 +37,7 @@ internal class GLRenderContext : IRenderContext
 
     public bool FencedUBO;
     public bool SSBO;
+    public bool UseBufferStorage;
 
     Queue<SyncPoint> frameSyncs = new();
     SyncPoint currentFrame = new();
@@ -76,7 +77,7 @@ internal class GLRenderContext : IRenderContext
         glRenderer = GL.GetString(GL.GL_RENDERER);
         renderName = $"OpenGL Renderer - {glVersion} ({glRenderer})";
 
-        FencedUBO = GLExtensions.Sync;
+        FencedUBO = GL.Extensions.Sync;
         if (!Platform.GetHintBoolean("librelancer_fencedubo", true))
         {
             FencedUBO = false;
@@ -92,6 +93,16 @@ internal class GLRenderContext : IRenderContext
         if (Platform.GetHintBoolean("librelancer_nossbo", false))
         {
             SSBO = false;
+        }
+
+        // We gate GL_ARB_buffer_storage to mesa drivers only as we are using it to work around
+        // issues when running on intel+mesa for Haswell. This specific extension has also caused
+        // issues for other applications on non-mesa drivers, so no point risking it.
+        UseBufferStorage = glVersion.Contains("mesa", StringComparison.OrdinalIgnoreCase) &&
+                           GL.Extensions.BufferStorage;
+        if (UseBufferStorage)
+        {
+            FLLog.Info("GL", "Using GL_ARB_buffer_storage");
         }
 
         string storageTarget = SSBO ? "SSBOs" : FencedUBO ? "Fenced UBOs" : "UBOs";
@@ -211,7 +222,7 @@ internal class GLRenderContext : IRenderContext
             >= 2 => AntialiasMode.MSAA2x,
             _ => AntialiasMode.SMAAUltra
         };
-        if (GLExtensions.Anisotropy)
+        if (GL.Extensions.Anisotropy)
         {
             int af;
             GL.GetIntegerv(GL.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, out af);
@@ -639,10 +650,10 @@ internal class GLRenderContext : IRenderContext
 
     public bool HasFeature(GraphicsFeature feature) => feature switch
     {
-        GraphicsFeature.Anisotropy => GLExtensions.Anisotropy,
-        GraphicsFeature.DebugInfo => GLExtensions.DebugInfo,
+        GraphicsFeature.Anisotropy => GL.Extensions.Anisotropy,
+        GraphicsFeature.DebugInfo => GL.Extensions.DebugInfo,
         GraphicsFeature.LargeStorageBuffers => SSBO,
-        GraphicsFeature.S3TC => GLExtensions.S3TC,
+        GraphicsFeature.S3TC => GL.Extensions.S3TC,
         GraphicsFeature.GLES => GL.GLES,
         _ => false
     };

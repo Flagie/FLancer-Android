@@ -35,7 +35,7 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
         if (glFormat == GL.GL_NUM_COMPRESSED_TEXTURE_FORMATS)
         {
             int imageSize = 0;
-            if (GLExtensions.S3TC)
+            if (GL.Extensions.S3TC)
             {
                 switch (Format)
                 {
@@ -52,7 +52,7 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
             for (int i = 0; i < 6; i++)
             {
                 var target = ((CubeMapFace)i).ToGL();
-                if (GLExtensions.S3TC)
+                if (GL.Extensions.S3TC)
                 {
                     GL.CompressedTexImage2D(target, 0, glInternalFormat,
                         size, size, 0,

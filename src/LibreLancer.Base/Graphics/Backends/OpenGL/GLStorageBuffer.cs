@@ -69,7 +69,14 @@ class GLStorageBuffer : GLCycledBuffer, IStorageBuffer
     {
         var id = GL.GenBuffer();
         GL.BindBuffer(GL.GL_SHADER_STORAGE_BUFFER, id);
-        GL.BufferData(GL.GL_SHADER_STORAGE_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
+        if (ctx.UseBufferStorage)
+        {
+            GL.BufferStorage(GL.GL_SHADER_STORAGE_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_MAP_WRITE_BIT | GL.GL_DYNAMIC_STORAGE_BIT);
+        }
+        else
+        {
+            GL.BufferData(GL.GL_SHADER_STORAGE_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
+        }
         return id;
     }
 }

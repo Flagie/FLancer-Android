@@ -493,7 +493,7 @@ uint *image:				pointer to image where the decompressed pixel data should be sto
 
     internal static void CompressedTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int imageSize, IntPtr data)
     {
-        if (GLExtensions.S3TC)
+        if (GL.Extensions.S3TC)
         {
             GL.CompressedTexImage2D(target, level, internalFormat, width, height, border, imageSize, data);
         }

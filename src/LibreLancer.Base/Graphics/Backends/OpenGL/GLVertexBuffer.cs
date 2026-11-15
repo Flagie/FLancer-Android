@@ -104,7 +104,7 @@ internal class GLVertexBuffer : IVertexBuffer
         RenderContext.Instance.Apply ();
         int indexElementCount = primitiveType.GetArrayLength (primitiveCount);
         GLBind.VertexArray (VAO);
-        if (GLExtensions.BaseVertex)
+        if (GL.Extensions.BaseVertex)
         {
             GL.DrawElementsBaseVertex (primitiveType.GLType (),
                 indexElementCount,
@@ -132,7 +132,7 @@ internal class GLVertexBuffer : IVertexBuffer
         GL.BindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, eb);
         fixed (ushort* ptr = &elements.GetPinnableReference())
             GL.BufferData(GL.GL_ELEMENT_ARRAY_BUFFER, (IntPtr)(elements.Length * 2), (IntPtr)ptr, GL.GL_STREAM_DRAW);
-        if (GLExtensions.BaseVertex)
+        if (GL.Extensions.BaseVertex)
         {
             GL.DrawElementsBaseVertex(primitiveTypes.GLType(),elements.Length, GL.GL_UNSIGNED_SHORT, IntPtr.Zero, baseVertex);
         }
@@ -202,7 +202,7 @@ internal class GLVertexBuffer : IVertexBuffer
 
     private void EnsureBaseVertex(int baseVertex)
     {
-        if (GLExtensions.BaseVertex)
+        if (GL.Extensions.BaseVertex)
             return;
         if (baseVertex != _activeBaseVertex)
         {

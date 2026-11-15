@@ -15,6 +15,8 @@ namespace LibreLancer.Graphics.Backends.OpenGL;
 internal static unsafe partial class GL
 {
 
+    public static GLExtensions Extensions = null!;
+
     public static unsafe void ShaderSource(uint shader, string s)
     {
         var bytes = new byte[s.Length + 1];
@@ -108,7 +110,8 @@ internal static unsafe partial class GL
         errors.Add(0x0505, "Out Of Memory");
         errors.Add(0x0506, "Invalid Framebuffer Operation");
         Load(getProcAddress, GLES);
-        if (GLExtensions.DebugInfo)
+        Extensions = new();
+        if (Extensions.DebugInfo)
         {
             Enable(GL_DEBUG_OUTPUT_KHR);
             DebugMessageControl(GL_DEBUG_SOURCE_SHADER_COMPILER, GL_DONT_CARE, GL_DONT_CARE, 0, IntPtr.Zero, false);

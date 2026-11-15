@@ -118,6 +118,7 @@ namespace LibreLancer.Graphics.Backends.OpenGL
         private static delegate* unmanaged<uint,uint,IntPtr> _glFenceSync;
         private static delegate* unmanaged<IntPtr,void> _glDeleteSync;
         private static delegate* unmanaged<IntPtr,uint,ulong,uint> _glClientWaitSync;
+        private static delegate* unmanaged<int,IntPtr,IntPtr,int,void> _glBufferStorage;
         private static delegate* unmanaged<void> _glFlush;
         
         public static void Load(Func<string,IntPtr> getProcAddress, bool isGles)
@@ -233,6 +234,7 @@ namespace LibreLancer.Graphics.Backends.OpenGL
             _glFenceSync = (delegate* unmanaged<uint,uint,IntPtr>)getProcAddress("glFenceSync");
             _glDeleteSync = (delegate* unmanaged<IntPtr,void>)getProcAddress("glDeleteSync");
             _glClientWaitSync = (delegate* unmanaged<IntPtr,uint,ulong,uint>)getProcAddress("glClientWaitSync");
+            _glBufferStorage = (delegate* unmanaged<int,IntPtr,IntPtr,int,void>)getProcAddress("glBufferStorage");
             _glFlush = (delegate* unmanaged<void>)getProcAddress("glFlush");
         }
         public static void Enable(int flags)
@@ -855,6 +857,11 @@ namespace LibreLancer.Graphics.Backends.OpenGL
             retval = _glClientWaitSync(sync, flags, timeout);
             ErrorCheck();
             return retval;
+        }
+        public static void BufferStorage(int target, IntPtr size, IntPtr data, int flags)
+        {
+            _glBufferStorage(target, size, data, flags);
+            ErrorCheck();
         }
         public static void Flush()
         {

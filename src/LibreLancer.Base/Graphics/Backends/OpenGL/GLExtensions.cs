@@ -6,89 +6,20 @@ using System.Collections.Generic;
 
 namespace LibreLancer.Graphics.Backends.OpenGL;
 
-internal static class GLExtensions
+internal class GLExtensions
 {
-    public static List<string>? ExtensionList;
-    private static bool s3tc;
-    private static bool rgtc;
-    private static bool debugInfo;
-    public static bool S3TC
+    public List<string> ExtensionList;
+
+    public bool S3TC;
+    public bool RGTC;
+    public bool DebugInfo;
+    public bool Anisotropy;
+    public bool BaseVertex;
+    public bool Sync;
+    public bool BufferStorage;
+
+    public GLExtensions()
     {
-        get
-        {
-            PopulateExtensions();
-            return s3tc;
-        }
-    }
-
-    public static bool RGTC
-    {
-        get
-        {
-            PopulateExtensions();
-            return rgtc;
-        }
-    }
-
-    public static bool DebugInfo
-    {
-        get
-        {
-            PopulateExtensions();
-            return debugInfo;
-        }
-    }
-
-    private static bool? _anisotropy;
-    public static bool Anisotropy
-    {
-        get
-        {
-            if(_anisotropy == null)
-            {
-                PopulateExtensions();
-                _anisotropy = ExtensionList!.Contains("GL_EXT_texture_filter_anisotropic");
-                if (_anisotropy.Value) FLLog.Info("OpenGL", "Anisotropy available");
-            }
-            return _anisotropy.Value;
-        }
-    }
-
-    private static bool? _baseVertex;
-
-    public static bool BaseVertex
-    {
-        get
-        {
-            if(_baseVertex == null)
-            {
-                PopulateExtensions();
-            }
-            return _baseVertex.Value;
-        }
-    }
-
-    private static bool? _glFenceSync;
-
-    public static bool Sync
-    {
-        get
-        {
-            if (_glFenceSync == null)
-            {
-                PopulateExtensions();
-            }
-            return _glFenceSync.Value;
-        }
-    }
-
-
-    //Global method for checking extensions. Called upon GraphicsDevice creation
-    public static void PopulateExtensions()
-    {
-        if (ExtensionList != null)
-            return;
-
         GL.GetIntegerv (GL.GL_NUM_EXTENSIONS, out var n);
         ExtensionList = new List<string> (n);
 
@@ -96,30 +27,34 @@ internal static class GLExtensions
             ExtensionList.Add (GL.GetStringi (GL.GL_EXTENSIONS, i));
 
         FLLog.Info("GL", "Extensions: \n" + string.Join(", ", ExtensionList));
-        s3tc = ExtensionList.Contains("GL_EXT_texture_compression_s3tc");
+        S3TC = ExtensionList.Contains("GL_EXT_texture_compression_s3tc");
         // RGTC is supported on all GL4 desktop hardware (at least the extension is not reported on macOS)
-        rgtc = (s3tc && GL.DesktopGL4) || ExtensionList.Contains("GL_EXT_texture_compression_rgtc");
-        debugInfo = ExtensionList.Contains("GL_KHR_debug");
+        RGTC = (S3TC && GL.DesktopGL4) || ExtensionList.Contains("GL_EXT_texture_compression_rgtc");
+        DebugInfo = ExtensionList.Contains("GL_KHR_debug");
+        Anisotropy = ExtensionList.Contains("GL_EXT_texture_filter_anisotropic");
 
-        if (debugInfo)
+        if (DebugInfo)
             FLLog.Info("GL", "KHR_debug supported");
 
-        FLLog.Info("GL", s3tc ? "S3TC extension supported" : "S3TC extension not supported");
+        FLLog.Info("GL", S3TC ? "S3TC extension supported" : "S3TC extension not supported");
 
         // Check Desktop GL 4.0 version as macOS does not report core extensions
-        _glFenceSync = GL.DesktopGL4 || GL.GLES || ExtensionList!.Contains("GL_ARB_sync");
-        if (_glFenceSync.Value) FLLog.Info("GL", "Fences available");
+        Sync = GL.DesktopGL4 || GL.GLES || ExtensionList.Contains("GL_ARB_sync");
+        if (Sync) FLLog.Info("GL", "Fences available");
         else FLLog.Info("OpenGL", "Fences not available, falling back to synchronous texture download.");
 
-        _baseVertex = GL.DesktopGL4 || GL.GLES || ExtensionList!.Contains("GL_ARB_draw_elements_base_vertex");
-        if (_baseVertex.Value) FLLog.Info("GL", "drawElementsBaseVertex available");
+        BaseVertex = GL.DesktopGL4 || GL.GLES || ExtensionList.Contains("GL_ARB_draw_elements_base_vertex");
+        if (BaseVertex) FLLog.Info("GL", "drawElementsBaseVertex available");
         else FLLog.Info("GL", "drawElementsBaseVertex unavailable, expect performance degradation.");
+
+        BufferStorage = ExtensionList.Contains("GL_ARB_buffer_storage");
 
         if (!GL.GLES)
         {
             return;
         }
 
-        FLLog.Info("GL", rgtc ? "RGTC extension supported" : "RGTC extension not supported");
+        FLLog.Info("GL", RGTC ? "RGTC extension supported" : "RGTC extension not supported");
     }
+
 }

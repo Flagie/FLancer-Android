@@ -450,6 +450,10 @@
         "name": "ClientWaitSync"
     },
     {
+        "function": "void glBufferStorage(int target, IntPtr size, IntPtr data, int flags)",
+        "name": "BufferStorage"
+    },
+    {
         "function": "void glFlush()",
         "name": "Flush"
     }

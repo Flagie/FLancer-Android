@@ -41,7 +41,7 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
         Dxt1 = format == SurfaceFormat.Dxt1;
         if (glFormat == GL.GL_NUM_COMPRESSED_TEXTURE_FORMATS)
         {
-            if (GLExtensions.S3TC)
+            if (GL.Extensions.S3TC)
             {
                 switch (Format)
                 {
@@ -117,7 +117,7 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
     public Task<byte[]> GetDataAsync()
     {
         var sz = Width * Height * Format.GetSizeEstimate();
-        if (!GLExtensions.Sync)
+        if (!GL.Extensions.Sync)
         {
             //Fallback when GL_ARB_sync is not supported
             var regBytes = new byte[sz];
