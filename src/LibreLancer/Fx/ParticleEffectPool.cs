@@ -23,13 +23,13 @@ namespace LibreLancer.Fx
         struct ParticleData
         {
             public Vector3 Position;
-            private float _pad0;
+            public float Alpha;
             public Vector3 Normal;
             public float Rotate;
             public Vector4 TextureCoordinates;
             public Vector2 HalfSize;
-            public VertexDiffuse Color;
-            // Padding After
+            public float Red;
+            public uint GreenBlue;
         }
 
         [StructLayout(LayoutKind.Sequential, Pack = 1, Size = PARTICLE_SIZE)]
@@ -103,10 +103,14 @@ namespace LibreLancer.Fx
             float bottom = flipV ? texCoords.Y : texCoords.Y + texCoords.W;
             float left = flipU ? texCoords.X + texCoords.Z : texCoords.X;
             float right = flipU ? texCoords.X : texCoords.X + texCoords.Z;
+            uint green = (uint)(color.G * 255f);
+            uint blue = (uint)(color.B * 255f);
             sbo.Data<ParticleData>(nextParticle++) = new()
             {
                 Position = pos,
-                Color = (VertexDiffuse)color,
+                Red = color.R,
+                Alpha = color.A,
+                GreenBlue =  (uint)(green | (blue << 8)),
                 Normal = normal,
                 Rotate = angle,
                 TextureCoordinates = new(left,top,right,bottom),

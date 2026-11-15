@@ -5,7 +5,7 @@
 struct Particle
 {
     float3 position;
-    float _pad0;
+    float alpha;
     // XYZ: Normal, W: Rotation
     float3 normal;
     float rotate;
@@ -13,8 +13,8 @@ struct Particle
     float4 texCoords;
     //
     float2 halfSize; // XY + padding
-    uint color;
-    float _pad1;
+    float red;
+    uint greenBlue;
 };
 
 cbuffer ParticleParameters : register(b3, UNIFORM_SPACE)
@@ -36,10 +36,13 @@ struct Output
     float4 position : SV_Position;
 };
 
-float4 DiffuseToFloat4(uint inCol)
+// Packing the whole color into a uint on SandyBridge causes issues with
+// the bitwise maths being broken on Linux.
+float4 ConstructDiffuse(float red, float alpha, uint greenBlue)
 {
-    uint4 rgba = (inCol.xxxx >> uint4(0, 8, 16, 24)) & 0xFFu;
-    return float4(rgba) * (1.0f / 255.0f);
+    uint2 gb = (greenBlue.xx >> uint2(0, 8)) & 0xFFu;
+    float2 gbNormalized = float2(gb) * (1.0f / 255.0f);
+    return float4(red, gbNormalized.x, gbNormalized.y, alpha);
 }
 
 
@@ -52,7 +55,7 @@ Output main(int vertexID: SV_VertexID)
 
 
     float3 p = particle.position;
-    float4 color = DiffuseToFloat4(particle.color);
+    float4 color = ConstructDiffuse(particle.red, particle.alpha, particle.greenBlue);
 
     float3 right;
     float3 up;
