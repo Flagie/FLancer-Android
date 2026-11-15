@@ -124,12 +124,16 @@ namespace LibreLancer.Fx
                     GetFrame((float) instance.GlobalTime, sparam, ref particle),
                     v, //For motion blur pass not normalized velocity as normal (needed)
                     Rotate == null ? 0f : MathHelper.DegreesToRadians(Rotate.GetValue(sparam, time)),
-                    FlipHorizontal, FlipVertical,
-                    MotionBlur
+                    FlipHorizontal, FlipVertical
                 );
             }
 
-            instance.Pool?.DrawBuffer(ParticleDrawKind.Basic, this, instance.Resources!, transform, (instance.DrawIndex << 11) + nodeIdx);
+            instance.Pool?.DrawBuffer(
+                MotionBlur ? ParticleDrawKind.BasicMotionBlur : ParticleDrawKind.Basic,
+                this,
+                instance.Resources!,
+                transform,
+                (instance.DrawIndex << 11) + nodeIdx);
         }
 
         public readonly ParticleTexture TextureHandler = new();

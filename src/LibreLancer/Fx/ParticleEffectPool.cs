@@ -23,12 +23,12 @@ namespace LibreLancer.Fx
         struct ParticleData
         {
             public Vector3 Position;
-            public VertexDiffuse Color;
+            private float _pad0;
             public Vector3 Normal;
             public float Rotate;
             public Vector4 TextureCoordinates;
             public Vector2 HalfSize;
-            public int MotionBlurEnabled;
+            public VertexDiffuse Color;
             // Padding After
         }
 
@@ -91,8 +91,7 @@ namespace LibreLancer.Fx
             Vector3 normal,
             float angle,
             bool flipU,
-            bool flipV,
-            bool motionBlurEnabled = false)
+            bool flipV)
         {
             if (color.A <= 0.0001f) //won't render
                 return;
@@ -112,7 +111,6 @@ namespace LibreLancer.Fx
                 Rotate = angle,
                 TextureCoordinates = new(left,top,right,bottom),
                 HalfSize = size * 0.5f,
-                MotionBlurEnabled = motionBlurEnabled ? 1 : 0
             };
         }
 

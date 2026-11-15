@@ -5,7 +5,7 @@
 struct Particle
 {
     float3 position;
-    uint color;
+    float _pad0;
     // XYZ: Normal, W: Rotation
     float3 normal;
     float rotate;
@@ -13,15 +13,16 @@ struct Particle
     float4 texCoords;
     //
     float2 halfSize; // XY + padding
-    int motionBlurEnabled;
+    uint color;
     float _pad1;
 };
 
 cbuffer ParticleParameters : register(b3, UNIFORM_SPACE)
 {
-    // 0 = basic
-    // 1 = rect
-    // 2 = perp
+    // 0 = basic - no motion blur
+    // 1 = basic - motion blur
+    // 2 = rect
+    // 3 = perp
     int Type;
 };
 
@@ -37,11 +38,8 @@ struct Output
 
 float4 DiffuseToFloat4(uint inCol)
 {
-    float a = ((inCol & 0xff000000) >> 24);
-    float b = ((inCol & 0xff0000) >> 16);
-    float g = ((inCol & 0xff00) >> 8);
-    float r = ((inCol & 0xff));
-    return float4(r,g,b,a)/255.0;
+    uint4 rgba = (inCol.xxxx >> uint4(0, 8, 16, 24)) & 0xFFu;
+    return float4(rgba) * (1.0f / 255.0f);
 }
 
 
@@ -63,47 +61,43 @@ Output main(int vertexID: SV_VertexID)
 
     if (Type == 0)
     {
-        if (!particle.motionBlurEnabled)
-        {
-            // Basic
-            right = float3(
-                View[0][0],
-                View[1][0],
-                View[2][0]
-            );
-            up = float3(
-                View[0][1],
-                View[1][1],
-                View[2][1]
-            );
-        }
-        else
-        {
-            //For motion blur the particle is aligned to the velocity vector (here passed via particle.normal) and stretched accordingly, while still being parallel to the screen.
-
-            toCamera = normalize(CameraPosition - p);
-            up=particle.normal;
-            right=cross(up,toCamera);
-
-            //TODO: There is probably a simpler and thus better solution instead of using the angle (e.g. projected vector onto screen plane / vector parallel to it)
-            float angle = atan2(length(right),dot(up,toCamera));
-            float velocity = length(particle.normal);
-            stretchVel=velocity*0.03*abs(sin(angle)); //0.03: Chosen by visual inspection of the result
-
-            //Build base vectors using Gram-Schmidt
-            right=normalize(right);
-            up = normalize(cross(toCamera,right));
-            toCamera = normalize(cross(right, up));
-        }
+        // Basic
+        right = float3(
+            View[0][0],
+            View[1][0],
+            View[2][0]
+        );
+        up = float3(
+            View[0][1],
+            View[1][1],
+            View[2][1]
+        );
     }
     else if (Type == 1)
+    {
+        //For motion blur the particle is aligned to the velocity vector (here passed via particle.normal) and stretched accordingly, while still being parallel to the screen.
+        toCamera = normalize(CameraPosition - p);
+        up=particle.normal;
+        right=cross(up,toCamera);
+
+        //TODO: There is probably a simpler and thus better solution instead of using the angle (e.g. projected vector onto screen plane / vector parallel to it)
+        float angle = atan2(length(right),dot(up,toCamera));
+        float velocity = length(particle.normal);
+        stretchVel=velocity*0.03*abs(sin(angle)); //0.03: Chosen by visual inspection of the result
+
+        //Build base vectors using Gram-Schmidt
+        right=normalize(right);
+        up = normalize(cross(toCamera,right));
+        toCamera = normalize(cross(right, up));
+    }
+    else if (Type == 2)
     {
         // Rect - aligned to the normal
         right = normalize(particle.normal);
         float3 toCamera = normalize(CameraPosition - p);
         up = cross(toCamera, right);
     }
-    else if (Type == 2)
+    else if (Type == 3)
     {
         // Perp
         right = cross(particle.normal, float3(0.0, 1.0, 0.0));
@@ -114,7 +108,7 @@ Output main(int vertexID: SV_VertexID)
     float3 vUp;
     float3 vRight;
 
-    if (particle.motionBlurEnabled && (Type == 0))
+    if (Type == 1) // motion blur vector
     {
         //TODO: Optimize rendering. The way particles are rendered now makes this much more expensive (3 times the cost, since 3 results are not used).
 

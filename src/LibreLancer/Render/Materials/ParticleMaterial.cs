@@ -8,6 +8,7 @@ namespace LibreLancer.Render.Materials;
 public enum ParticleDrawKind
 {
     Basic,
+    BasicMotionBlur,
     Rect,
     Perp
 }
