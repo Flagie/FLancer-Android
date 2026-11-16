@@ -95,6 +95,7 @@ internal static unsafe partial class GL
 
     private static Dictionary<int, string> errors = null!;
     public static bool ErrorChecking = false;
+    public static GLExtensions Extensions = null!;
 
     public static void LoadSDL(Func<string,IntPtr> getProcAddress)
     {
@@ -108,7 +109,8 @@ internal static unsafe partial class GL
         errors.Add(0x0505, "Out Of Memory");
         errors.Add(0x0506, "Invalid Framebuffer Operation");
         Load(getProcAddress, GLES);
-        if (GLExtensions.DebugInfo)
+        Extensions = new GLExtensions();
+        if (GL.Extensions.DebugInfo)
         {
             Enable(GL_DEBUG_OUTPUT_KHR);
             DebugMessageControl(GL_DEBUG_SOURCE_SHADER_COMPILER, GL_DONT_CARE, GL_DONT_CARE, 0, IntPtr.Zero, false);
@@ -190,7 +192,7 @@ internal static unsafe partial class GL
             return;
         }
 
-        var str = errors.GetValueOrDefault(err, "Unkntown Error");
+        var str = errors.GetValueOrDefault(err, "Unknown Error");
         throw new Exception("GL Error: " + str);
     }
 

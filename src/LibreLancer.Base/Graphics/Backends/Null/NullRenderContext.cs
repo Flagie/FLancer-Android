@@ -92,6 +92,9 @@ internal class NullRenderContext : IRenderContext
     public IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false) =>
         new NullVertexBuffer(type, length, isStream);
 
+    public IInstanceBuffer CreateInstanceBuffer(IVertexBuffer parent, IVertexType type, int length) =>
+        new NullVertexBuffer(type, length, true);
+
     public ITexture2D CreateTexture2D(int width, int height, bool hasMipMaps, SurfaceFormat format) =>
         new NullTexture2D(width, height, hasMipMaps, format, 1);
 

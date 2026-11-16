@@ -4,7 +4,6 @@
 
 using System;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using LibreLancer.Graphics;
 using LibreLancer.Graphics.Vertices;
@@ -19,17 +18,35 @@ namespace LibreLancer.Fx
         // Limits
         private const int PARTICLE_SIZE = 16 * sizeof(float);
 
-        [StructLayout(LayoutKind.Sequential, Pack = 1, Size = PARTICLE_SIZE)]
-        struct ParticleData
+        [StructLayout(LayoutKind.Sequential, Pack = 1)]
+        struct ParticleBase(Vector2 corner) : IVertexType
+        {
+            public Vector2 Corner = corner;
+            public VertexDeclaration GetVertexDeclaration() => new(
+                2 * sizeof(float),
+                new VertexElement(0, 2, VertexElementType.Float, false, 0));
+        }
+
+
+        [StructLayout(LayoutKind.Sequential, Pack = 1)]
+        struct ParticleInstance : IVertexType
         {
             public Vector3 Position;
-            private float _pad0;
             public Vector3 Normal;
             public float Rotate;
             public Vector4 TextureCoordinates;
             public Vector2 HalfSize;
             public VertexDiffuse Color;
-            // Padding After
+
+            public VertexDeclaration GetVertexDeclaration() => new(
+                14 * sizeof(float),
+                new VertexElement(1, 3, VertexElementType.Float, false, 0),
+                new VertexElement(2, 3, VertexElementType.Float, false, 3 * sizeof(float)),
+                new VertexElement(3, 1, VertexElementType.Float, false, 6 * sizeof(float)),
+                new VertexElement(4, 4, VertexElementType.Float,false, 7 * sizeof(float)),
+                new VertexElement(5, 2, VertexElementType.Float, false, 11 * sizeof(float)),
+                new VertexElement(6, 4, VertexElementType.UnsignedByte, true, 13 * sizeof(float))
+            );
         }
 
         [StructLayout(LayoutKind.Sequential, Pack = 1, Size = PARTICLE_SIZE)]
@@ -45,8 +62,13 @@ namespace LibreLancer.Fx
 
         public const int MaxParticles = 30_000;
 
-        private VertexBuffer vbo;
-        private StorageBuffer sbo;
+        private VertexBuffer beamVbo;
+        private StorageBuffer beamSbo;
+
+        private VertexBuffer particleVbo;
+        private ElementBuffer particleEbo;
+        private InstanceBuffer particleIbo;
+        private ParticleInstance* instancePtr;
 
         private CommandBuffer cmd;
         private RenderContext ctx;
@@ -64,22 +86,39 @@ namespace LibreLancer.Fx
             cmd = commands;
             ctx = context;
             // Set up vertices
-            vbo = new VertexBuffer(context, typeof(VertexPositionColorTexture), 0);
-            sbo = new StorageBuffer(context, MaxParticles * PARTICLE_SIZE, PARTICLE_SIZE);
-            particleMaterial = new(sbo);
-            beamMaterial = new(sbo);
+            beamVbo = new VertexBuffer(context, typeof(VertexPositionColorTexture), 0);
+            beamSbo = new StorageBuffer(context, MaxParticles * PARTICLE_SIZE, PARTICLE_SIZE);
+            beamMaterial = new(beamSbo);
+
+            particleVbo = new VertexBuffer(context, typeof(ParticleBase), 4);
+            particleVbo.SetData<ParticleBase>([
+                new(new(-1, -1)),
+                new(new(1, -1)),
+                new(new(-1, 1)),
+                new(new(1, 1))
+            ]);
+            particleEbo = new ElementBuffer(context, 6);
+            particleEbo.SetData([0,1,2,1,3,2]);
+            particleVbo.SetElementBuffer(particleEbo);
+            particleIbo = new InstanceBuffer(context, particleVbo, new ParticleInstance(), MaxParticles);
+            particleMaterial = new();
+
         }
 
         public void StartFrame(ICamera camera)
         {
             this.camera = camera;
-            sbo.BeginStreaming();
+            beamSbo.BeginStreaming();
+            instancePtr = (ParticleInstance*)particleIbo.BeginStreaming();
             particleMaterial.Parameters.Clear();
             beamMaterial.Parameters.Clear();
-            lastDrawCommand = nextParticle = 0;
+            lastBeam = nextBeam = 0;
+            lastParticle = nextParticle = 0;
         }
 
-        private int lastDrawCommand = 0;
+        private int lastBeam = 0;
+        private int nextBeam = 0;
+        private int lastParticle = 0;
         private int nextParticle = 0;
 
         public void AddParticle(
@@ -103,7 +142,7 @@ namespace LibreLancer.Fx
             float bottom = flipV ? texCoords.Y : texCoords.Y + texCoords.W;
             float left = flipU ? texCoords.X + texCoords.Z : texCoords.X;
             float right = flipU ? texCoords.X : texCoords.X + texCoords.Z;
-            sbo.Data<ParticleData>(nextParticle++) = new()
+            instancePtr[nextParticle++] = new()
             {
                 Position = pos,
                 Color = (VertexDiffuse)color,
@@ -114,8 +153,6 @@ namespace LibreLancer.Fx
             };
         }
 
-        ref BeamData Beam(int index) => ref Unsafe.As<ParticleData, BeamData>(ref sbo.Data<ParticleData>(index));
-
         public void AddBeamPoint(
             Vector3 position,
             Vector3 forward,
@@ -124,7 +161,7 @@ namespace LibreLancer.Fx
             Color4 color
         )
         {
-            Beam(nextParticle++) = new()
+            beamSbo.Data<BeamData>(nextBeam++) = new()
             {
                 Position = position,
                 Normal = forward,
@@ -136,8 +173,8 @@ namespace LibreLancer.Fx
 
         public void DrawBeamBuffer(Texture texture, ushort blendInfo, float z)
         {
-            int start = lastDrawCommand;
-            int count = nextParticle - lastDrawCommand;
+            int start = lastBeam;
+            int count = nextBeam - lastBeam;
 
             if (count > 256)
             {
@@ -147,18 +184,18 @@ namespace LibreLancer.Fx
             var triCount = (count - 1) * 2;
             if (triCount == 0)
             {
-                if (nextParticle != MaxParticles)
+                if (nextBeam != MaxParticles)
                 {
-                    nextParticle = sbo.GetAlignedIndex(nextParticle);
+                    nextBeam = beamSbo.GetAlignedIndex(nextBeam);
                 }
-                lastDrawCommand = nextParticle;
+                lastBeam = nextBeam;
                 return;
             }
             // Section one
             cmd.AddCommand(
                 beamMaterial, null,
                 cmd.WorldBuffer.Identity, Lighting.Empty,
-                vbo, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
+                beamVbo, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 0,
                 beamMaterial.AddParameters(texture, blendInfo, false, start, count)
             );
@@ -166,64 +203,49 @@ namespace LibreLancer.Fx
             cmd.AddCommand(
                 beamMaterial, null,
                 cmd.WorldBuffer.Identity, Lighting.Empty,
-                vbo, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
+                beamVbo, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 1,
                 beamMaterial.AddParameters(texture, blendInfo, true, start, count)
             );
-            if (nextParticle != MaxParticles)
+            if (nextBeam != MaxParticles)
             {
-                nextParticle = sbo.GetAlignedIndex(nextParticle);
+                nextBeam = beamSbo.GetAlignedIndex(nextBeam);
             }
-            lastDrawCommand = nextParticle;
+            lastBeam = nextBeam;
         }
 
 
         public void DrawBuffer(ParticleDrawKind drawKind, FxBasicAppearance app, ResourceManager res, Matrix4x4 tr, int drawIndex)
         {
-            if (lastDrawCommand == nextParticle)
+            if (lastParticle == nextParticle)
                 return;
             var z = RenderHelpers.GetZ(camera.Position, Vector3.Transform(Vector3.Zero, tr));
             var texture = app.TextureHandler.Texture ?? res.WhiteTexture;
             if (texture == null) throw new InvalidOperationException("texture null");
-
-            int start = lastDrawCommand;
-            int count = nextParticle - lastDrawCommand;
-            while (!ctx.HasFeature(GraphicsFeature.LargeStorageBuffers) &&
-                   count > 256)
-            {
-                cmd.AddCommand(
-                    particleMaterial, null,
-                    cmd.WorldBuffer.Identity, Lighting.Empty,
-                    vbo, 1.0f, PrimitiveTypes.TriangleList, -1, 0, 256 * 2,
-                    SortLayers.OBJECT, z, null, drawIndex,
-                    particleMaterial.AddParameters(texture, app.BlendInfo, drawKind, start, 256)
+            int start = lastParticle;
+            int count = nextParticle - lastParticle;
+            cmd.AddTransparentCommandInstanced(
+                particleMaterial, cmd.WorldBuffer.Identity,
+                particleIbo, PrimitiveTypes.TriangleList, 0, 2,
+                start, count, SortLayers.OBJECT, z, drawIndex,
+                particleMaterial.AddParameters(texture, app.BlendInfo, drawKind)
                 );
-                count -= 256;
-                start += 256;
-            }
-            cmd.AddCommand(
-                particleMaterial, null,
-                cmd.WorldBuffer.Identity, Lighting.Empty,
-                vbo, 1.0f, PrimitiveTypes.TriangleList, -1, 0, count * 2,
-                SortLayers.OBJECT, z, null, drawIndex,
-                particleMaterial.AddParameters(texture, app.BlendInfo, drawKind, start, count)
-            );
-            if (nextParticle != MaxParticles)
-            {
-                nextParticle = sbo.GetAlignedIndex(nextParticle);
-            }
-            lastDrawCommand = nextParticle;
+            lastParticle = nextParticle;
         }
 
         public void EndFrame()
         {
-            sbo.EndStreaming(lastDrawCommand);
+            beamSbo.EndStreaming(lastBeam);
+            particleIbo.EndStreaming(lastParticle);
         }
 
         public void Dispose()
         {
-            vbo.Dispose();
-            sbo.Dispose();
+            beamVbo.Dispose();
+            beamSbo.Dispose();
+            particleIbo.Dispose();
+            particleEbo.Dispose();
+            particleVbo.Dispose();
         }
     }
 }

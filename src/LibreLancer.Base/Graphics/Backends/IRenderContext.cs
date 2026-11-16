@@ -31,6 +31,8 @@ internal interface IRenderContext
     IVertexBuffer CreateVertexBuffer(Type type, int length, bool isStream = false);
     IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false);
 
+    IInstanceBuffer CreateInstanceBuffer(IVertexBuffer parent, IVertexType type, int length);
+
     ITexture2D CreateTexture2D(int width, int height, bool hasMipMaps, SurfaceFormat format);
 
     ITextureCube CreateTextureCube(int size, bool mipMap, SurfaceFormat format);

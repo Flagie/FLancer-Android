@@ -327,6 +327,10 @@
         "name": "VertexAttribIPointer"
     },
     {
+        "function": "void glVertexAttribDivisor(uint index, uint divisor)",
+        "name": "VertexAttribDivisor"
+    },
+    {
         "function": "void glDrawBuffer(int buffer)",
         "name": "DrawBuffer",
         "manual": true
@@ -361,8 +365,24 @@
         "name": "DrawElements"
     },
     {
+        "function": "void glDrawElementsInstanced(int mode, int count, int type, IntPtr indices, IntPtr instanceCount)",
+        "name": "DrawElementsInstanced"
+    },
+    {
+        "function": "void glDrawElementsInstancedBaseInstance(int mode, int count, int type, IntPtr indices, IntPtr instanceCount, uint baseInstance)",
+        "name": "DrawElementsInstancedBaseInstance"
+    },
+    {
         "function": "void glDrawArrays(int mode, int first, int count)",
         "name": "DrawArrays"
+    },
+    {
+        "function": "void glDrawArraysInstanced(int mode, int first, int count, IntPtr instanceCount)",
+        "name": "DrawArraysInstanced"
+    },
+    {
+        "function": "void glDrawArraysInstancedBaseInstance(int mode, int first, int count, IntPtr instanceCount, uint baseInstance)",
+        "name": "DrawArraysInstancedBaseInstance"
     },
     {
         "function": "void glDrawElementsBaseVertex(int mode, int count, int type, IntPtr indices, int basevertex)",

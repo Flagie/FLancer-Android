@@ -76,7 +76,7 @@ internal class GLRenderContext : IRenderContext
         glRenderer = GL.GetString(GL.GL_RENDERER);
         renderName = $"OpenGL Renderer - {glVersion} ({glRenderer})";
 
-        FencedUBO = GLExtensions.Sync;
+        FencedUBO = GL.Extensions.Sync;
         if (!Platform.GetHintBoolean("librelancer_fencedubo", true))
         {
             FencedUBO = false;
@@ -211,7 +211,7 @@ internal class GLRenderContext : IRenderContext
             >= 2 => AntialiasMode.MSAA2x,
             _ => AntialiasMode.SMAAUltra
         };
-        if (GLExtensions.Anisotropy)
+        if (GL.Extensions.Anisotropy)
         {
             int af;
             GL.GetIntegerv(GL.GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, out af);
@@ -639,10 +639,10 @@ internal class GLRenderContext : IRenderContext
 
     public bool HasFeature(GraphicsFeature feature) => feature switch
     {
-        GraphicsFeature.Anisotropy => GLExtensions.Anisotropy,
-        GraphicsFeature.DebugInfo => GLExtensions.DebugInfo,
+        GraphicsFeature.Anisotropy => GL.Extensions.Anisotropy,
+        GraphicsFeature.DebugInfo => GL.Extensions.DebugInfo,
         GraphicsFeature.LargeStorageBuffers => SSBO,
-        GraphicsFeature.S3TC => GLExtensions.S3TC,
+        GraphicsFeature.S3TC => GL.Extensions.S3TC,
         GraphicsFeature.GLES => GL.GLES,
         _ => false
     };
@@ -708,6 +708,9 @@ internal class GLRenderContext : IRenderContext
 
     public IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false) =>
         new GLVertexBuffer(this, type, length, isStream);
+
+    public IInstanceBuffer CreateInstanceBuffer(IVertexBuffer parent, IVertexType type, int length) =>
+        new GLInstanceBuffer(this, (GLVertexBuffer)parent, type, length);
 
     public IDepthBuffer CreateDepthBuffer(int width, int height, bool stencil) =>
         new GLDepthBuffer(width, height, stencil);

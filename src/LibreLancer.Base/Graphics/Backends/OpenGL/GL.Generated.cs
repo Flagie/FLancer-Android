@@ -88,6 +88,7 @@ namespace LibreLancer.Graphics.Backends.OpenGL
         private static delegate* unmanaged<int,void> _glEnableVertexAttribArray;
         private static delegate* unmanaged<uint,int,int,int,int,IntPtr,void> _glVertexAttribPointer;
         private static delegate* unmanaged<uint,int,int,int,IntPtr,void> _glVertexAttribIPointer;
+        private static delegate* unmanaged<uint,uint,void> _glVertexAttribDivisor;
         private static delegate* unmanaged<int,void> _glDrawBuffer;
         private static delegate* unmanaged<int,int*,void> _glDrawBuffers;
         private static delegate* unmanaged<uint,uint,IntPtr> _glMapBuffer;
@@ -96,7 +97,11 @@ namespace LibreLancer.Graphics.Backends.OpenGL
         private static delegate* unmanaged<uint,uint,uint,void> _glBindBufferBase;
         private static delegate* unmanaged<int,void> _glMemoryBarrier;
         private static delegate* unmanaged<int,int,int,IntPtr,void> _glDrawElements;
+        private static delegate* unmanaged<int,int,int,IntPtr,IntPtr,void> _glDrawElementsInstanced;
+        private static delegate* unmanaged<int,int,int,IntPtr,IntPtr,uint,void> _glDrawElementsInstancedBaseInstance;
         private static delegate* unmanaged<int,int,int,void> _glDrawArrays;
+        private static delegate* unmanaged<int,int,int,IntPtr,void> _glDrawArraysInstanced;
+        private static delegate* unmanaged<int,int,int,IntPtr,uint,void> _glDrawArraysInstancedBaseInstance;
         private static delegate* unmanaged<int,int,int,IntPtr,int,void> _glDrawElementsBaseVertex;
         private static delegate* unmanaged<int,uint*,void> _glGenFramebuffers;
         private static delegate* unmanaged<int,int> _glCheckFramebufferStatus;
@@ -203,6 +208,7 @@ namespace LibreLancer.Graphics.Backends.OpenGL
             _glEnableVertexAttribArray = (delegate* unmanaged<int,void>)getProcAddress("glEnableVertexAttribArray");
             _glVertexAttribPointer = (delegate* unmanaged<uint,int,int,int,int,IntPtr,void>)getProcAddress("glVertexAttribPointer");
             _glVertexAttribIPointer = (delegate* unmanaged<uint,int,int,int,IntPtr,void>)getProcAddress("glVertexAttribIPointer");
+            _glVertexAttribDivisor = (delegate* unmanaged<uint,uint,void>)getProcAddress("glVertexAttribDivisor");
             _glDrawBuffer = (delegate* unmanaged<int,void>)getProcAddress("glDrawBuffer");
             _glDrawBuffers = (delegate* unmanaged<int,int*,void>)getProcAddress("glDrawBuffers");
             _glMapBuffer = (delegate* unmanaged<uint,uint,IntPtr>)getProcAddress("glMapBuffer");
@@ -211,7 +217,11 @@ namespace LibreLancer.Graphics.Backends.OpenGL
             _glBindBufferBase = (delegate* unmanaged<uint,uint,uint,void>)getProcAddress("glBindBufferBase");
             _glMemoryBarrier = (delegate* unmanaged<int,void>)getProcAddress("glMemoryBarrier");
             _glDrawElements = (delegate* unmanaged<int,int,int,IntPtr,void>)getProcAddress("glDrawElements");
+            _glDrawElementsInstanced = (delegate* unmanaged<int,int,int,IntPtr,IntPtr,void>)getProcAddress("glDrawElementsInstanced");
+            _glDrawElementsInstancedBaseInstance = (delegate* unmanaged<int,int,int,IntPtr,IntPtr,uint,void>)getProcAddress("glDrawElementsInstancedBaseInstance");
             _glDrawArrays = (delegate* unmanaged<int,int,int,void>)getProcAddress("glDrawArrays");
+            _glDrawArraysInstanced = (delegate* unmanaged<int,int,int,IntPtr,void>)getProcAddress("glDrawArraysInstanced");
+            _glDrawArraysInstancedBaseInstance = (delegate* unmanaged<int,int,int,IntPtr,uint,void>)getProcAddress("glDrawArraysInstancedBaseInstance");
             _glDrawElementsBaseVertex = (delegate* unmanaged<int,int,int,IntPtr,int,void>)getProcAddress("glDrawElementsBaseVertex");
             _glGenFramebuffers = (delegate* unmanaged<int,uint*,void>)getProcAddress("glGenFramebuffers");
             _glCheckFramebufferStatus = (delegate* unmanaged<int,int>)getProcAddress("glCheckFramebufferStatus");
@@ -696,6 +706,11 @@ namespace LibreLancer.Graphics.Backends.OpenGL
             _glVertexAttribIPointer(index, size, type, stride, data);
             ErrorCheck();
         }
+        public static void VertexAttribDivisor(uint index, uint divisor)
+        {
+            _glVertexAttribDivisor(index, divisor);
+            ErrorCheck();
+        }
         public static IntPtr MapBuffer(uint target, uint access)
         {
             IntPtr retval;
@@ -732,9 +747,29 @@ namespace LibreLancer.Graphics.Backends.OpenGL
             _glDrawElements(mode, count, type, indices);
             ErrorCheck();
         }
+        public static void DrawElementsInstanced(int mode, int count, int type, IntPtr indices, IntPtr instanceCount)
+        {
+            _glDrawElementsInstanced(mode, count, type, indices, instanceCount);
+            ErrorCheck();
+        }
+        public static void DrawElementsInstancedBaseInstance(int mode, int count, int type, IntPtr indices, IntPtr instanceCount, uint baseInstance)
+        {
+            _glDrawElementsInstancedBaseInstance(mode, count, type, indices, instanceCount, baseInstance);
+            ErrorCheck();
+        }
         public static void DrawArrays(int mode, int first, int count)
         {
             _glDrawArrays(mode, first, count);
+            ErrorCheck();
+        }
+        public static void DrawArraysInstanced(int mode, int first, int count, IntPtr instanceCount)
+        {
+            _glDrawArraysInstanced(mode, first, count, instanceCount);
+            ErrorCheck();
+        }
+        public static void DrawArraysInstancedBaseInstance(int mode, int first, int count, IntPtr instanceCount, uint baseInstance)
+        {
+            _glDrawArraysInstancedBaseInstance(mode, first, count, instanceCount, baseInstance);
             ErrorCheck();
         }
         public static void DrawElementsBaseVertex(int mode, int count, int type, IntPtr indices, int basevertex)

@@ -1,22 +1,5 @@
 #include "includes/Camera.hlsl"
 
-// UBO: So must be aligned to 16
-// 64 byte struct, can draw up to 256 per draw call/binding.
-struct Particle
-{
-    float3 position;
-    float _pad0;
-    // XYZ: Normal, W: Rotation
-    float3 normal;
-    float rotate;
-    // X: Left, Y: Top, Z: Right, W: Bottom
-    float4 texCoords;
-    //
-    float2 halfSize; // XY + padding
-    uint color;
-    float _pad1;
-};
-
 cbuffer ParticleParameters : register(b3, UNIFORM_SPACE)
 {
     // 0 = basic - no motion blur
@@ -26,8 +9,18 @@ cbuffer ParticleParameters : register(b3, UNIFORM_SPACE)
     int Type;
 };
 
-// Technically an SSBO, but we use UBOs to emulate this for GL3.0
-StructuredBuffer<Particle> Particles : register(t9, TEXTURE_SPACE);
+struct Particle
+{
+    [[vk::location(0)]] float2 corners : TEXCOORD0;
+    [[vk::location(1)]] float3 position : TEXCOORD1;
+    [[vk::location(2)]] float3 normal : TEXCOORD2;
+    [[vk::location(3)]] float rotate : TEXCOORD3;
+    [[vk::location(4)]] float4 texCoords : TEXCOORD4;
+    [[vk::location(5)]] float2 halfSize : TEXCOORD5;
+    [[vk::location(6)]] float4 color : TEXCOORD6;
+
+    int vertexID: SV_VertexID;
+};
 
 struct Output
 {
@@ -36,24 +29,9 @@ struct Output
     float4 position : SV_Position;
 };
 
-float4 DiffuseToFloat4(uint inCol)
+Output main(Particle particle)
 {
-    uint4 rgba = (inCol.xxxx >> uint4(0, 8, 16, 24)) & 0xFFu;
-    return float4(rgba) * (1.0f / 255.0f);
-}
-
-
-Output main(int vertexID: SV_VertexID)
-{
-    const int index = vertexID / 6;
-    const Particle particle = Particles[index];
-    const int indices[6] = {0, 1, 2, 1, 3, 2};
-    int vertex = indices[vertexID % 6];
-
-
     float3 p = particle.position;
-    float4 color = DiffuseToFloat4(particle.color);
-
     float3 right;
     float3 up;
     float stretchVel;
@@ -104,7 +82,8 @@ Output main(int vertexID: SV_VertexID)
         up = cross(right, particle.normal);
     }
 
-    float3 positions[4];
+    //float3 positions[4];
+    float3 position;
     float3 vUp;
     float3 vRight;
 
@@ -116,18 +95,14 @@ Output main(int vertexID: SV_VertexID)
         float3x3 rotmat=float3x3(right, up, toCamera);
 
         //For motion blur the start of the particle is being stretched to an earlier position depending on the velocity
-        float3 quadPositions[4]={
-            float3(-1.0 * particle.halfSize.x, -1.0 * particle.halfSize.y - stretchVel, 0.0),
-            float3( 1.0 * particle.halfSize.x, -1.0 * particle.halfSize.y - stretchVel, 0.0),
-            float3(-1.0 * particle.halfSize.x,  1.0 * particle.halfSize.y, 0.0),
-            float3( 1.0 * particle.halfSize.x,  1.0 * particle.halfSize.y, 0.0),
-        };
 
-        //Apply rotation matrix
-        positions[0] = p + mul(quadPositions[0], rotmat);
-        positions[1] = p + mul(quadPositions[1], rotmat);
-        positions[2] = p + mul(quadPositions[2], rotmat);
-        positions[3] = p + mul(quadPositions[3], rotmat);
+        float stretchFactor = particle.corners.y < 0 ? -stretchVel : 0;
+
+        float3 corner = float3(
+            particle.halfSize.x * particle.corners.x,
+            particle.halfSize.y * particle.corners.y + stretchFactor,
+            0.0);
+        position = p + mul(corner, rotmat);
     }
     else
     {
@@ -136,10 +111,7 @@ Output main(int vertexID: SV_VertexID)
         vUp = (c * right - s * up) * particle.halfSize.x;
         vRight = (s * right + c * up) * particle.halfSize.y;
 
-        positions[0] = p - vRight - vUp;
-        positions[1] = p + vRight - vUp,
-        positions[2] = p - vRight + vUp,
-        positions[3] = p + vRight + vUp;
+        position = p + (vRight * particle.corners.x) + (vUp * particle.corners.y);
     }
 
     float2 uvs[4] = {
@@ -150,8 +122,8 @@ Output main(int vertexID: SV_VertexID)
     };
 
     Output output;
-    output.position = mul(float4(positions[vertex], 1.0), ViewProjection);
-    output.texCoord = uvs[vertex];
-    output.color = color;
+    output.position = mul(float4(position, 1.0), ViewProjection);
+    output.texCoord = uvs[particle.vertexID];
+    output.color = particle.color;
     return output;
 }

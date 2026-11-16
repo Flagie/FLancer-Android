@@ -4,7 +4,7 @@ using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics.Backends.Null;
 
-internal class NullVertexBuffer : IVertexBuffer
+internal class NullVertexBuffer : IVertexBuffer, IInstanceBuffer
 {
     private NativeBuffer? buffer;
     private readonly bool isStream = false;
@@ -79,6 +79,11 @@ internal class NullVertexBuffer : IVertexBuffer
     public IntPtr BeginStreaming() => (IntPtr)(buffer ?? throw new InvalidOperationException("VertexBuffer was not initialized"));
 
     public void EndStreaming(int count)
+    {
+    }
+
+    public void Draw(PrimitiveTypes primitiveType, int startIndex, int primitiveCount, int startInstance,
+        int instanceCount)
     {
     }
 

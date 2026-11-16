@@ -13,16 +13,14 @@ public enum ParticleDrawKind
     Perp
 }
 
-public class ParticleMaterial(StorageBuffer buffer) : RenderMaterial(null)
+public class ParticleMaterial() : RenderMaterial(null)
 {
-    public List<(Texture texture, ushort blendMode, ParticleDrawKind drawKind, int drawStart, int drawCount)> Parameters = [];
-
-    public StorageBuffer Buffer = buffer;
+    public List<(Texture texture, ushort blendMode, ParticleDrawKind drawKind)> Parameters = [];
 
 
-    public int AddParameters(Texture texture, ushort blendMode, ParticleDrawKind drawKind, int drawStart, int drawCount)
+    public int AddParameters(Texture texture, ushort blendMode, ParticleDrawKind drawKind)
     {
-        Parameters.Add((texture, blendMode, drawKind, drawStart, drawCount));
+        Parameters.Add((texture, blendMode, drawKind));
         return Parameters.Count - 1;
     }
 
@@ -35,7 +33,6 @@ public class ParticleMaterial(StorageBuffer buffer) : RenderMaterial(null)
         shader.SetUniformBlock(3, ref dk);
         rstate.BlendMode = Parameters[userData].blendMode;
         rstate.Shader = shader;
-        Buffer.BindTo(9, Parameters[userData].drawStart,  Parameters[userData].drawCount);
     }
 
     public override bool IsTransparent => true;

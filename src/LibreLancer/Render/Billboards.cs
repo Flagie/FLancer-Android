@@ -195,7 +195,7 @@ namespace LibreLancer.Render
 			Vector2 texb,
 			Vector2 texc,
 			float angle,
-			int layer,
+			uint layer,
 			ushort blend = BlendMode.Normal
 		)
 		{
@@ -234,7 +234,7 @@ namespace LibreLancer.Render
 			Vector2 bottomleft,
 			Vector2 bottomright,
 			float angle,
-			int layer,
+			uint layer,
 			ushort blend = BlendMode.Normal
 		)
 		{

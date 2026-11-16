@@ -13,10 +13,10 @@ public class VertexBuffer : IDisposable
     public static int TotalDrawcalls = 0;
     public static int TotalBuffers = 0;
 
-    private IVertexBuffer impl;
+    internal IVertexBuffer Backing;
 
-    public int VertexCount => impl.VertexCount;
-    public IVertexType VertexType => impl.VertexType;
+    public int VertexCount => Backing.VertexCount;
+    public IVertexType VertexType => Backing.VertexType;
     public bool HasElements => Elements != null;
     public ElementBuffer? Elements { get; private set; }
 
@@ -24,60 +24,60 @@ public class VertexBuffer : IDisposable
     public VertexBuffer(RenderContext context, Type type, int length, bool isStream = false)
     {
         TotalBuffers++;
-        impl = context.Backend.CreateVertexBuffer(type, length, isStream);
+        Backing = context.Backend.CreateVertexBuffer(type, length, isStream);
     }
 
     public VertexBuffer(RenderContext context, IVertexType type, int length, bool isStream = false)
     {
         TotalBuffers++;
-        impl = context.Backend.CreateVertexBuffer(type, length, isStream);
+        Backing = context.Backend.CreateVertexBuffer(type, length, isStream);
     }
 
     public void SetData<T>(ReadOnlySpan<T> data, int offset = 0) where T : unmanaged
-        => impl.SetData(data, offset);
+        => Backing.SetData(data, offset);
 
     public void Expand(int newSize)
-        => impl.Expand(newSize);
+        => Backing.Expand(newSize);
 
     public void Draw(PrimitiveTypes primitiveType, int baseVertex, int startIndex, int primitiveCount)
-        => impl.Draw(primitiveType, baseVertex, startIndex, primitiveCount);
+        => Backing.Draw(primitiveType, baseVertex, startIndex, primitiveCount);
 
     public unsafe void DrawImmediateElements(PrimitiveTypes primitiveTypes, int baseVertex,
         ReadOnlySpan<ushort> elements)
-        => impl.DrawImmediateElements(primitiveTypes, baseVertex, elements);
+        => Backing.DrawImmediateElements(primitiveTypes, baseVertex, elements);
 
-    public IntPtr BeginStreaming() => impl.BeginStreaming();
+    public IntPtr BeginStreaming() => Backing.BeginStreaming();
 
     //Count is for if emulation is required
-    public void EndStreaming(int count) => impl.EndStreaming(count);
+    public void EndStreaming(int count) => Backing.EndStreaming(count);
 
     public void Draw(PrimitiveTypes primitiveType, int primitiveCount)
     {
         TotalDrawcalls++;
-        impl.Draw(primitiveType, primitiveCount);
+        Backing.Draw(primitiveType, primitiveCount);
     }
 
     public void Draw(PrimitiveTypes primitiveType, int start, int primitiveCount)
     {
         TotalDrawcalls++;
-        impl.Draw(primitiveType, start, primitiveCount);
+        Backing.Draw(primitiveType, start, primitiveCount);
     }
 
     public void SetElementBuffer(ElementBuffer elems)
     {
         Elements = elems;
-        impl.SetElementBuffer(elems.Backend);
+        Backing.SetElementBuffer(elems.Backend);
     }
 
     public void UnsetElementBuffer()
     {
-        impl.UnsetElementBuffer();
+        Backing.UnsetElementBuffer();
         Elements = null;
     }
 
     public void Dispose()
     {
         TotalBuffers--;
-        impl.Dispose();
+        Backing.Dispose();
     }
 }

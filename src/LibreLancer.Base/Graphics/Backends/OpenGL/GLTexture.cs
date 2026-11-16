@@ -108,7 +108,7 @@ internal abstract class GLTexture : ITexture
         appliedAnisotropy = rc.AnisotropyLevel;
         if (LevelCount > 1)
         {
-            if (GLExtensions.Anisotropy && filtering != TextureFiltering.Anisotropic) {
+            if (GL.Extensions.Anisotropy && filtering != TextureFiltering.Anisotropic) {
                 GL.TexParameterf(target, GL.GL_TEXTURE_MAX_ANISOTROPY_EXT, 1);
             }
             switch (filtering)
@@ -116,7 +116,7 @@ internal abstract class GLTexture : ITexture
                 case TextureFiltering.Anisotropic:
                     GL.TexParameteri(target, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR_MIPMAP_LINEAR);
                     GL.TexParameteri(target, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR);
-                    if(GLExtensions.Anisotropy) {
+                    if(GL.Extensions.Anisotropy) {
                         GL.TexParameterf(target, GL.GL_TEXTURE_MAX_ANISOTROPY_EXT, RenderContext.Instance.AnisotropyLevel);
                     }
                     break;

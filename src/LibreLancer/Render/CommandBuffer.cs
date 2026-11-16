@@ -3,7 +3,6 @@
 // LICENSE, which is part of this source code package
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using LibreLancer.Graphics;
@@ -11,22 +10,46 @@ using LibreLancer.Utf.Cmp;
 
 namespace LibreLancer.Render
 {
-	public class CommandBuffer : IDisposable
-	{
+    public class CommandBuffer : IDisposable
+    {
         private const int MAX_COMMANDS = 16384;
         private const int MAX_TRANSPARENT_COMMANDS = 16384;
 
-		// public List<RenderCommand> Commands = new List<RenderCommand>();
-		// RenderCommand[] Commands = new RenderCommand[MAX_COMMANDS];
+        // public List<RenderCommand> Commands = new List<RenderCommand>();
+        // RenderCommand[] Commands = new RenderCommand[MAX_COMMANDS];
         private RenderCommand[] Transparents = new RenderCommand[MAX_TRANSPARENT_COMMANDS];
+        private BillboardCommand[] billboardCommands = new BillboardCommand[MAX_TRANSPARENT_COMMANDS];
+        private ulong[] transparentKeys = new ulong [MAX_TRANSPARENT_COMMANDS];
+
         private int currentCommand = 0;
         private int transparentCommand = 0;
+        private int billboardCommand = 0;
+        private int sortCount = 0;
         private RenderContext rstate;
         public StorageBuffer BonesBuffer;
         public int BonesMax;
         public int BonesOffset;
         public WorldMatrixBuffer WorldBuffer;
         public ICamera? Camera;
+
+        static ulong Float2Index(float f)
+        {
+            var i = BitConverter.SingleToInt32Bits(f);
+            var mask = (uint)(-(i >> 31)) | 0x80000000;
+            return (ulong)(i ^ mask);
+        }
+
+        static ulong MakeKey(uint sortlayer, float z, int drawIndex, uint cmdIndex,
+            bool isBillboard) =>
+            ((ulong)sortlayer << 62) |
+            (Float2Index(-z) << 30) |
+            ((ulong)MathHelper.Clamp(drawIndex, 0, 1023) << 20) |
+            (isBillboard ? 0x80000UL : 0UL) |
+            (cmdIndex & 0x7FFFF);
+
+        static (int Index, bool IsBillboard) GetIndex(ulong key) =>
+            ((int)(key & 0x7FFFF), (key & 0x80000UL) != 0);
+
         public CommandBuffer(RenderContext context)
         {
             rstate = context;
@@ -35,14 +58,49 @@ namespace LibreLancer.Render
         }
 
         public void StartFrame(RenderContext rstate)
-		{
-			currentCommand = 0;
-			transparentCommand = 0;
+        {
+            currentCommand = 0;
+            transparentCommand = 0;
+            sortCount = 0;
+            billboardCommand = 0;
             WorldBuffer.Reset();
             this.rstate = rstate;
-		}
+        }
 
-		public void AddCommand(
+        public void AddTransparentCommandInstanced(
+            RenderMaterial material,
+            WorldMatrixHandle world,
+            InstanceBuffer buffer,
+            PrimitiveTypes primitive,
+            int start,
+            int count,
+            int startInstance,
+            int instanceCount,
+            uint layer,
+            float z,
+            int offset,
+            int userData)
+        {
+            transparentKeys[sortCount++] = MakeKey(layer, z, offset, (uint)transparentCommand, false);
+            Transparents[transparentCommand++] = new RenderCommand()
+            {
+                Material = material,
+                MaterialAnim = null,
+                Lights = Lighting.Empty,
+                Buffer = buffer,
+                BaseVertex = startInstance,
+                InstanceCount = instanceCount,
+                Start = start,
+                Count = count,
+                Type = RenderCommand.MakeType(RenderCmdType.Material, primitive),
+                World = world,
+                UserData = userData,
+                Opacity = 1,
+                EnvMap = null
+            };
+        }
+
+        public void AddCommand(
             RenderMaterial material,
             MaterialAnim? anim,
             WorldMatrixHandle world,
@@ -53,38 +111,39 @@ namespace LibreLancer.Render
             int baseVertex,
             int start,
             int count,
-            int layer,
+            uint layer,
             float z = 0,
             DfmSkinning? skinning = null,
             int offset = 0,
             int userData = 0,
             string? envMap = null)
-		{
+        {
             if (count == 0)
             {
                 throw new ArgumentException("count cannot be 0");
             }
-			if (material.IsTransparent || opacity < 1)
-			{
-				Transparents[transparentCommand++] = new RenderCommand()
-				{
-                    Key = RenderCommand.MakeKey(RenderType.Transparent, material.Key, layer, z, offset),
-					Source = material,
-					MaterialAnim = anim,
-					Lights = lights,
-					Buffer = buffer,
-					BaseVertex = baseVertex,
-					Start = start,
-					Count = count,
+
+            if (material.IsTransparent || opacity < 1)
+            {
+                transparentKeys[sortCount++] = MakeKey(layer, z, offset, (uint)transparentCommand, false);
+                Transparents[transparentCommand++] = new RenderCommand()
+                {
+                    Material = material,
+                    MaterialAnim = anim,
+                    Lights = lights,
+                    Buffer = buffer,
+                    BaseVertex = baseVertex,
+                    Start = start,
+                    Count = count,
                     Type = RenderCommand.MakeType(RenderCmdType.Material, primitive),
                     World = world,
                     UserData = userData,
-                    Hash = Unsafe.BitCast<float,int>(opacity),
+                    Opacity = opacity,
                     EnvMap = envMap
                 };
-			}
-			else
-			{
+            }
+            else
+            {
                 if (skinning != null)
                 {
                     material.Bones = BonesBuffer;
@@ -94,24 +153,29 @@ namespace LibreLancer.Render
                 {
                     material.Bones = null;
                 }
+
                 material.MaterialAnim = anim;
                 material.World = world;
                 material.Use(rstate, buffer.VertexType, ref lights, userData);
                 material.EnvMap = envMap;
-                if (material.DoubleSided) {
+                if (material.DoubleSided)
+                {
                     rstate.Cull = false;
                 }
-                if(baseVertex == -1)
+
+                if (baseVertex == -1)
                     buffer.Draw(primitive, start, count);
                 else
                     buffer.Draw(primitive, baseVertex, start, count);
-                if (material.DoubleSided) {
+                if (material.DoubleSided)
+                {
                     rstate.Cull = true;
                 }
             }
-		}
-		// TODO: Implement MaterialAnim for asteroids
-		public void AddCommandFade(
+        }
+
+        // TODO: Implement MaterialAnim for asteroids
+        public void AddCommandFade(
             RenderMaterial material,
             WorldMatrixHandle world,
             Lighting lights,
@@ -120,216 +184,164 @@ namespace LibreLancer.Render
             int baseVertex,
             int start,
             int count,
-            int layer,
+            uint layer,
             Vector2 fadeParams,
             float z = 0,
             int offset = 0,
             int userData = 0)
-		{
-			Transparents[transparentCommand++] = new RenderCommand()
-			{
-                Key = RenderCommand.MakeKey(RenderType.Transparent, material.Key, layer, z, offset),
-				Source = material,
-				MaterialAnim = null,
-				Lights = lights,
-				Buffer = buffer,
-				Start = start,
-				Count = count,
+        {
+            transparentKeys[sortCount++] = MakeKey(layer, z, offset, (uint)transparentCommand, false);
+            Transparents[transparentCommand++] = new RenderCommand()
+            {
+                Material = material,
+                MaterialAnim = null,
+                Lights = lights,
+                Buffer = buffer,
+                Start = start,
+                Count = count,
                 Type = RenderCommand.MakeType(RenderCmdType.MaterialFade, primitive),
                 BaseVertex = baseVertex,
-                Hash = Unsafe.BitCast<float,int>(fadeParams.X),
-				Index = Unsafe.BitCast<float, int>(fadeParams.Y),
-				World = world,
+                FadeNear = fadeParams.X,
+                FadeFar = fadeParams.Y,
+                Opacity = 1,
+                World = world,
                 UserData = userData
             };
-		}
+        }
 
-        public void AddCommand(Billboards billboards, int hash, int index, int sortLayer, float z)
-		{
-			Transparents[transparentCommand++] = new RenderCommand()
-			{
-                Key = RenderCommand.MakeKey(RenderType.Transparent, 0, sortLayer, z, 0),
-				Type = RenderCommand.MakeType(RenderCmdType.Billboard),
-				Source = billboards,
-				Hash = hash,
-				Index = index,
-            };
-		}
+        public void AddCommand(Billboards billboards, int hash, int index, uint sortLayer, float z)
+        {
+            transparentKeys[sortCount++] = MakeKey(sortLayer, z, 0, (uint)billboardCommand, true);
+            billboardCommands[billboardCommand++] = new(billboards, hash, index);
+        }
 
-		public void DrawOpaque(RenderContext context)
-		{
+        public void DrawOpaque(RenderContext context)
+        {
             SortTransparent();
             FillBillboards();
-		}
+        }
 
         private void FillBillboards()
-		{
-			for (var i = transparentCommand - 1; i >= 0; i--)
-			{
-				if (Transparents[cmdptr[i]].CmdType == RenderCmdType.Billboard)
-				{
-					var bb = (Billboards)Transparents[cmdptr[i]].Source;
-					bb.FillIbo();
-					break;
-				}
-			}
-		}
+        {
+            if (billboardCommand > 0)
+            {
+                billboardCommands[0].Source.FillIbo();
+            }
+        }
 
         private void SortTransparent()
-		{
-			for (var i = 0; i < transparentCommand; i++)
-			{
-				cmdptr[i] = i;
-			}
-			Array.Sort<int>(cmdptr, 0, transparentCommand, new KeyComparer(Transparents));
-			for (var i = transparentCommand - 1; i >= 0; i--)
-			{
-				if (Transparents[cmdptr[i]].CmdType == RenderCmdType.Billboard)
-				{
-					var bb = (Billboards)Transparents[cmdptr[i]].Source;
-					bb.AddIndices(Transparents[cmdptr[i]].Index);
-				}
-			}
-		}
+        {
+            Array.Sort(transparentKeys, 0, sortCount);
+            for (var i = sortCount - 1; i >= 0; i--)
+            {
+                var (idx, billboard) = GetIndex(transparentKeys[i]);
+                if (!billboard)
+                    continue;
+                var cmd = billboardCommands[idx];
+                cmd.Source.AddIndices(cmd.Index);
+            }
+        }
 
-        private int[] cmdptr = new int[MAX_COMMANDS];
         private int transparentCount = 0;
-		public void DrawTransparent(RenderContext context)
-		{
-		  	Billboards? lastbb = null;
-			for (var i = transparentCommand - 1; i >= 0; i--)
-			{
-				if (lastbb != null && Transparents[cmdptr[i]].CmdType != RenderCmdType.Billboard)
-				{
-					lastbb.FlushCommands(context);
-					lastbb = null;
-				}
-				lastbb = (Transparents[cmdptr[i]].Source as Billboards);
-				Transparents[cmdptr[i]].Run(context);
-			}
-			if (lastbb != null)
-				lastbb.FlushCommands(context);
-		}
+
+        public void DrawTransparent(RenderContext context)
+        {
+            Billboards? lastbb = null;
+            for (var i = sortCount - 1; i >= 0; i--)
+            {
+                var (idx, billboard) = GetIndex(transparentKeys[i]);
+                if (billboard)
+                {
+                    var cmd = billboardCommands[idx];
+                    cmd.Source.Render(cmd.Index, cmd.Hash, context);
+                    lastbb = cmd.Source;
+                }
+                else
+                {
+                    if (lastbb != null)
+                    {
+                        lastbb.FlushCommands(context);
+                        lastbb = null;
+                    }
+
+                    Transparents[idx].Run(context);
+                }
+            }
+
+            if (lastbb != null)
+            {
+                lastbb.FlushCommands(context);
+            }
+        }
 
         public void Dispose()
         {
             BonesBuffer.Dispose();
             WorldBuffer.Dispose();
         }
-
-	}
-
-    internal class KeyComparer : IComparer<int>
-	{
-        private RenderCommand[] cmds;
-		public KeyComparer(RenderCommand[] commands)
-		{
-			cmds = commands;
-		}
-		public int Compare(int x, int y)
-		{
-            return cmds[x].Key.CompareTo(cmds[y].Key);
-		}
-	}
-	public enum RenderCmdType : byte
-	{
-		Material,
-        MaterialFade,
-        MaterialOverride,
-		Billboard
-	}
-
-    public enum RenderType
-    {
-        Opaque,
-        Transparent,
     }
-	public struct RenderCommand
-	{
-        private static ulong float2index(float f)
-        {
-            var i = BitConverter.SingleToInt32Bits(f);
-            var mask = (uint)(-(i >> 31)) | 0x80000000;
-            return (ulong) (i ^ mask);
-        }
-        public static ulong MakeKey(RenderType type, int matKey, int sortlayer, float z, int index)
-        {
-            if (type == RenderType.Transparent)
-            {
-                return (2UL << 62) | ((ulong) sortlayer << 54) | float2index(-z) << 22 | ((ulong) index & 0x3fffff);
-            }
-            else if (type == RenderType.Opaque)
-            {
-                return (ulong) matKey;
-            }
-            else
-            {
-                return (1UL << 62); // starsphere
-            }
-        }
 
+    public enum RenderCmdType : byte
+    {
+        Material,
+        MaterialFade
+    }
+
+    record struct BillboardCommand(Billboards Source, int Hash, int Index);
+
+    public struct RenderCommand
+    {
         public static byte MakeType(RenderCmdType cmdType, PrimitiveTypes prims = PrimitiveTypes.Points)
         {
-            return (byte) (((byte)cmdType << 4) | (byte) prims);
+            return (byte)(((byte)cmdType << 4) | (byte)prims);
         }
 
-        public ulong Key;
-		public byte Type;
-		public object Source;
+        public byte Type;
+        public RenderMaterial Material;
         public WorldMatrixHandle World;
-		public VertexBuffer Buffer;
-		public int BaseVertex;
-		public int Start;
-		public int Count;
+        public object Buffer;
+        public int BaseVertex;
+        public int Start;
+        public int Count;
+        public int InstanceCount;
         public Lighting Lights;
         public MaterialAnim? MaterialAnim;
-		public int Hash;
-		public int Index;
+        public float FadeNear;
+        public float FadeFar;
+        public float Opacity;
         public int UserData;
         public string? EnvMap;
 
-        public RenderCmdType CmdType => (RenderCmdType) (Type >> 4);
-        public PrimitiveTypes Primitive => (PrimitiveTypes) (Type & 0xF);
-		public override string ToString()
-		{
-			return string.Format("[Key: {0}]", Key);
-		}
-		public unsafe void Run(RenderContext context)
+        public RenderCmdType CmdType => (RenderCmdType)(Type >> 4);
+        public PrimitiveTypes Primitive => (PrimitiveTypes)(Type & 0xF);
+
+        public void Run(RenderContext context)
         {
-            if (CmdType >= RenderCmdType.Billboard)
+            Material.MaterialAnim = MaterialAnim;
+            Material.World = World;
+            Material.OpacityMultiplier = 1;
+            Material.EnvMap = EnvMap;
+            Material.Fade = CmdType == RenderCmdType.MaterialFade;
+            Material.FadeNear = FadeNear;
+            Material.FadeFar = FadeFar;
+            Material.OpacityMultiplier = Opacity;
+
+            if (Material.DisableCull || Material.DoubleSided) context.Cull = false;
+            if (Buffer is InstanceBuffer ib)
             {
-                var Billboards = (Billboards)Source;
-                Billboards.Render(Index, Hash, context);
+                Material.Use(context, ib.Parent.VertexType, ref Lights, UserData);
+                ib.Draw(Primitive, Start, Count, BaseVertex, InstanceCount);
             }
             else
-			{
-				var Material = (RenderMaterial)Source;
-				if (Material == null)
-					return;
-				Material.MaterialAnim = MaterialAnim;
-				Material.World = World;
-                Material.OpacityMultiplier = 1;
-                Material.EnvMap = EnvMap;
-                if (CmdType == RenderCmdType.MaterialFade)
-				{
-					Material.Fade = true;
-                    Material.FadeNear = Unsafe.BitCast<int, float>(Hash);
-                    Material.FadeFar = Unsafe.BitCast<int, float>(Index);
-                    Material.OpacityMultiplier = 1;
-                }
+            {
+                var vb = (VertexBuffer)Buffer;
+                Material.Use(context, vb.VertexType, ref Lights, UserData);
+                if (BaseVertex != -1)
+                    vb.Draw(Primitive, BaseVertex, Start, Count);
                 else
-                {
-                    Material.OpacityMultiplier = Unsafe.BitCast<int, float>(Hash);
-                }
-                if (Material.DisableCull || Material.DoubleSided) context.Cull = false;
-				Material.Use(context, Buffer.VertexType, ref Lights, UserData);
-				if ((CmdType != RenderCmdType.MaterialFade) && BaseVertex != -1)
-					Buffer.Draw(Primitive, BaseVertex, Start, Count);
-				else
-					Buffer.Draw(Primitive, Start, Count);
-                if (Material.DisableCull || Material.DoubleSided) context.Cull = true;
-			}
-		}
-	}
+                    vb.Draw(Primitive, Start, Count);
+            }
+            if (Material.DisableCull || Material.DoubleSided) context.Cull = true;
+        }
+    }
 }
-
