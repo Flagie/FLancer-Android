@@ -107,7 +107,8 @@ class GLInstanceBuffer : IInstanceBuffer
         }
 
         GL.BindBuffer(GL.GL_ARRAY_BUFFER, VBO);
-        GL.BufferData(GL.GL_ARRAY_BUFFER, (IntPtr)(Length * instanceDecl.Stride), IntPtr.Zero, GL.GL_STREAM_DRAW);
+        if(!ctx.DisableBufferInvalidate)
+            GL.BufferData(GL.GL_ARRAY_BUFFER, (IntPtr)(Length * instanceDecl.Stride), IntPtr.Zero, GL.GL_STREAM_DRAW);
         GL.BufferSubData(GL.GL_ARRAY_BUFFER, IntPtr.Zero, (IntPtr) (count * instanceDecl.Stride), (IntPtr)(buffer ?? throw new InvalidOperationException("Buffer was not initalized")));
     }
 

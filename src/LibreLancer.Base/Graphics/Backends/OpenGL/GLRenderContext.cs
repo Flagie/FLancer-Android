@@ -37,6 +37,7 @@ internal class GLRenderContext : IRenderContext
 
     public bool FencedUBO;
     public bool SSBO;
+    public bool DisableBufferInvalidate;
 
     Queue<SyncPoint> frameSyncs = new();
     SyncPoint currentFrame = new();
@@ -92,6 +93,14 @@ internal class GLRenderContext : IRenderContext
         if (Platform.GetHintBoolean("librelancer_nossbo", false))
         {
             SSBO = false;
+        }
+
+        if (!Platform.GetHintBoolean("librelancer_noquirks", false))
+        {
+            DisableBufferInvalidate = glRenderer.Contains("Mesa Intel(R)", StringComparison.InvariantCulture) &&
+                                      glRenderer.Contains("HSW", StringComparison.InvariantCulture);
+            if(DisableBufferInvalidate)
+                FLLog.Info("GL", "Disabling instance buffer invalidation: crocus+haswell workaround");
         }
 
         string storageTarget = SSBO ? "SSBOs" : FencedUBO ? "Fenced UBOs" : "UBOs";
