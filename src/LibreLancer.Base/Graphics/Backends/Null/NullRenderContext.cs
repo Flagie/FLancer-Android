@@ -11,9 +11,13 @@ internal class NullRenderContext : IRenderContext
     public int MaxAnisotropy => 0;
     public int AnisotropyLevel { get; set; }
     public bool SupportsWireframe => false;
-    public void Init(ref GraphicsState requested)
+
+    public ref GraphicsState State => ref requested;
+
+    private GraphicsState requested;
+
+    public NullRenderContext()
     {
-        FLLog.Info("Graphics", "NULL backend requested");
         requested.BlendEnabled = true;
         requested.ClearColor = Color4.Black;
         requested.DepthEnabled = true;
@@ -175,6 +179,10 @@ internal class NullRenderContext : IRenderContext
     }
 
     public void DrawNoVertexBuffer(PrimitiveTypes type, int primitiveCount)
+    {
+    }
+
+    public void Dispose()
     {
     }
 }

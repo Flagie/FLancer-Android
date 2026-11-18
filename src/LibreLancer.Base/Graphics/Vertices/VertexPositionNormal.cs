@@ -24,8 +24,8 @@ public struct VertexPositionNormal : IVertexType
     {
         return new VertexDeclaration (
             sizeof(float) * 3 + sizeof(float) * 3,
-            new VertexElement (VertexSlots.Position, 3, VertexElementType.Float, false, 0),
-            new VertexElement (VertexSlots.Normal, 3, VertexElementType.Float, false, sizeof(float) * 3)
+            new VertexElement (VertexSlots.Position, VertexElementType.Float3, 0),
+            new VertexElement (VertexSlots.Normal, VertexElementType.Float3, sizeof(float) * 3)
         );
     }
 }

@@ -24,7 +24,7 @@ namespace LibreLancer.Fx
             public Vector2 Corner = corner;
             public VertexDeclaration GetVertexDeclaration() => new(
                 2 * sizeof(float),
-                new VertexElement(0, 2, VertexElementType.Float, false, 0));
+                new VertexElement(0, VertexElementType.Float2, 0));
         }
 
 
@@ -40,12 +40,12 @@ namespace LibreLancer.Fx
 
             public VertexDeclaration GetVertexDeclaration() => new(
                 14 * sizeof(float),
-                new VertexElement(1, 3, VertexElementType.Float, false, 0),
-                new VertexElement(2, 3, VertexElementType.Float, false, 3 * sizeof(float)),
-                new VertexElement(3, 1, VertexElementType.Float, false, 6 * sizeof(float)),
-                new VertexElement(4, 4, VertexElementType.Float,false, 7 * sizeof(float)),
-                new VertexElement(5, 2, VertexElementType.Float, false, 11 * sizeof(float)),
-                new VertexElement(6, 4, VertexElementType.UnsignedByte, true, 13 * sizeof(float))
+                new VertexElement(1, VertexElementType.Float3, 0),
+                new VertexElement(2, VertexElementType.Float3, 3 * sizeof(float)),
+                new VertexElement(3, VertexElementType.Float, 6 * sizeof(float)),
+                new VertexElement(4, VertexElementType.Float4, 7 * sizeof(float)),
+                new VertexElement(5, VertexElementType.Float2, 11 * sizeof(float)),
+                new VertexElement(6, VertexElementType.Byte4Norm, 13 * sizeof(float))
             );
         }
 

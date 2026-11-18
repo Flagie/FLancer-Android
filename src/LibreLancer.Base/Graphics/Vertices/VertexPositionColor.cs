@@ -23,8 +23,8 @@ namespace LibreLancer.Graphics.Vertices
         {
             return new VertexDeclaration(
                 sizeof(float) * 3 + sizeof(float) * 4,
-                new VertexElement(VertexSlots.Position, 3, VertexElementType.Float, false, 0),
-                new VertexElement(VertexSlots.Color, 4, VertexElementType.Float, false, sizeof(float) * 3)
+                new VertexElement(VertexSlots.Position, VertexElementType.Float3, 0),
+                new VertexElement(VertexSlots.Color, VertexElementType.Float4, sizeof(float) * 3)
             );
         }
     }

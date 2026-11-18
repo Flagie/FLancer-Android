@@ -5,9 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using LibreLancer.Graphics.Backends;
-using LibreLancer.Graphics.Backends.OpenGL;
 using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics;
@@ -31,31 +29,24 @@ public class RenderContext
     internal ShaderBundle SMAANeighborhoodBlending;
     internal VertexBuffer FullScreenTriangle;
 
-    internal static RenderContext Instance = null!;
-
     public Color4 ClearColor
     {
-        get => requested.ClearColor;
-        set => requested.ClearColor = value;
+        get => impl.State.ClearColor;
+        set => impl.State.ClearColor = value;
     }
 
     public bool SupportsWireframe => impl.SupportsWireframe;
 
-    private Point _drawableSize;
-    public Point DrawableSize => _drawableSize;
-
-    internal void SetDrawableSize(Point sz) => _drawableSize = sz;
-
     public bool Wireframe
     {
-        get => requested.Wireframe;
-        set => requested.Wireframe = value;
+        get => impl.State.Wireframe;
+        set => impl.State.Wireframe = value;
     }
 
     public bool DepthEnabled
     {
-        get => requested.DepthEnabled;
-        set => requested.DepthEnabled = value;
+        get => impl.State.DepthEnabled;
+        set => impl.State.DepthEnabled = value;
     }
 
     private TextureFiltering _preferred = TextureFiltering.Trilinear;
@@ -98,48 +89,48 @@ public class RenderContext
 
     public bool DepthWrite
     {
-        get => requested.DepthWrite;
-        set => requested.DepthWrite = value;
+        get => impl.State.DepthWrite;
+        set => impl.State.DepthWrite = value;
     }
     public ushort BlendMode
     {
-        get => requested.BlendMode;
-        set => requested.BlendMode = value;
+        get => impl.State.BlendMode;
+        set => impl.State.BlendMode = value;
     }
 
     public DepthFunction DepthFunction
     {
-        get => (DepthFunction) requested.DepthFunction;
-        set => requested.DepthFunction = (int) value;
+        get => (DepthFunction) impl.State.DepthFunction;
+        set => impl.State.DepthFunction = (int) value;
     }
 
     public Vector2 DepthRange
     {
-        get => requested.DepthRange;
-        set => requested.DepthRange = value;
+        get => impl.State.DepthRange;
+        set => impl.State.DepthRange = value;
     }
 
     public bool ColorWrite
     {
-        get => requested.ColorWrite;
-        set => requested.ColorWrite = value;
+        get => impl.State.ColorWrite;
+        set => impl.State.ColorWrite = value;
     }
     public bool Cull
     {
-        get => requested.CullEnabled;
-        set => requested.CullEnabled = value;
+        get => impl.State.CullEnabled;
+        set => impl.State.CullEnabled = value;
     }
 
     public bool ScissorEnabled
     {
-        get => requested.ScissorEnabled;
-        private set => requested.ScissorEnabled = value;
+        get => impl.State.ScissorEnabled;
+        private set => impl.State.ScissorEnabled = value;
     }
 
     public Rectangle ScissorRectangle
     {
-        get => requested.ScissorRect;
-        private set => requested.ScissorRect = value;
+        get => impl.State.ScissorRect;
+        private set => impl.State.ScissorRect = value;
     }
 
     private RenderTarget? requestedRenderTarget;
@@ -149,7 +140,7 @@ public class RenderContext
         set
         {
             requestedRenderTarget = value;
-            requested.RenderTarget = requestedRenderTarget?.Target;
+            impl.State.RenderTarget = requestedRenderTarget?.Target;
         }
     }
 
@@ -160,26 +151,26 @@ public class RenderContext
         set
         {
             requestedShader = value;
-            requested.Shader = value?.Backing;
+            impl.State.Shader = value?.Backing;
         }
     }
 
     public CullFaces CullFace
     {
-        get => requested.CullFaces;
-        set => requested.CullFaces = value;
+        get => impl.State.CullFaces;
+        set => impl.State.CullFaces = value;
     }
 
     public bool StencilEnabled
     {
-        get => requested.StencilEnabled;
-        set => requested.StencilEnabled = value;
+        get => impl.State.StencilEnabled;
+        set => impl.State.StencilEnabled = value;
     }
 
     public StencilTest Stencil
     {
-        get => requested.Stencil;
-        set => requested.Stencil = value;
+        get => impl.State.Stencil;
+        set => impl.State.Stencil = value;
     }
 
 
@@ -200,9 +191,7 @@ public class RenderContext
     internal RenderContext (IRenderContext impl)
     {
         this.impl = impl;
-        Instance = this;
         PreferredFilterLevel = TextureFiltering.Trilinear;
-        impl.Init(ref requested);
         Renderer2D = new Renderer2D(this);
         Textures = new(this);
         Samplers = new(this);
@@ -229,7 +218,7 @@ public class RenderContext
         });
     }
 
-    public Rectangle CurrentViewport => requested.Viewport;
+    public Rectangle CurrentViewport => impl.State.Viewport;
 
     private Stack<Rectangle> viewports = new Stack<Rectangle>();
     private Stack<Rectangle> clips = new Stack<Rectangle>();
@@ -314,39 +303,30 @@ public class RenderContext
 
     private void SetViewport(Rectangle vp)
     {
-        requested.Viewport = vp;
+        impl.State.Viewport = vp;
     }
 
     public Vector2 PolygonOffset
     {
-        get => requested.PolygonOffset;
-        set => requested.PolygonOffset = value;
+        get => impl.State.PolygonOffset;
+        set => impl.State.PolygonOffset = value;
     }
-
-    public void SSBOMemoryBarrier() => impl.MemoryBarrier();
 
     public void ClearAll()
     {
-        Apply();
         impl.ClearAll();
         frameNumber++;
     }
 
     public void ClearColorOnly()
     {
-        Apply();
         impl.ClearColorOnly();
     }
 
     public void ClearDepth()
     {
-        Apply();
         impl.ClearDepth();
     }
-
-    private GraphicsState requested;
-
-    internal void ApplyViewport() => impl.ApplyViewport(ref requested);
 
     private bool viewportErrorTriggered;
 
@@ -367,35 +347,25 @@ public class RenderContext
         }
     }
 
-    internal void ApplyScissor() => impl.ApplyScissor(ref requested);
-
-    internal void ApplyRenderTarget() => impl.ApplyRenderTarget(ref requested);
-
-    internal void SetBlendMode(ushort mode) => impl.SetBlendMode(mode);
-    internal void Set2DState(bool depth, bool cull) => impl.Set2DState(depth, cull);
-
-    internal void Apply()
-    {
-        ApplyRenderTarget();
-        ApplyViewport();
-        impl.ApplyState(ref requested);
-    }
 
     public void TintViewport(Color4 color)
     {
         tintShader.SetUniformBlock(3, ref color);
-        ApplyRenderTarget();
-        ApplyViewport();
-        ApplyScissor();
-        impl.Set2DState(false, false);
-        impl.SetBlendMode(Graphics.BlendMode.Normal);
-        impl.ApplyShader(tintShader.Backing);
+        // Save state
+        var bm = impl.State.BlendMode;
+        var cull = impl.State.CullEnabled;
+        var depth = impl.State.DepthEnabled;
+        var sh = impl.State.Shader;
+        // Tint
+        impl.State.BlendMode = Graphics.BlendMode.Normal;
+        impl.State.CullEnabled = false;
+        impl.State.DepthEnabled = false;
+        impl.State.Shader = tintShader.Backing;
         impl.DrawNoVertexBuffer(PrimitiveTypes.TriangleList, 1);
-    }
-
-    public void DrawNoVertexBuffer(PrimitiveTypes type, int primitiveCount)
-    {
-        Apply();
-        impl.DrawNoVertexBuffer(type, primitiveCount);
+        // Restore state
+        impl.State.BlendMode = bm;
+        impl.State.CullEnabled = cull;
+        impl.State.DepthEnabled = depth;
+        impl.State.Shader = sh;
     }
 }

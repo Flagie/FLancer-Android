@@ -3,27 +3,17 @@ using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics.Backends;
 
-internal interface IRenderContext
+internal interface IRenderContext : IDisposable
 {
+    ref GraphicsState State { get; }
     AntialiasMode MaxAntialias { get; }
     int MaxAnisotropy { get; }
     int AnisotropyLevel { get; set; }
     bool SupportsWireframe { get; }
-    void Init(ref GraphicsState requested);
-    void ApplyState(ref GraphicsState requested);
-    void ApplyViewport(ref GraphicsState requested);
-    void ApplyScissor(ref GraphicsState requested);
-    void ApplyRenderTarget(ref GraphicsState requested);
-    void ApplyShader(IShader shader);
-
-    void Set2DState(bool cull, bool depth);
-
-    void SetBlendMode(ushort mode);
 
     void ClearAll();
     void ClearColorOnly();
     void ClearDepth();
-    void MemoryBarrier();
 
     IShader CreateShader(ReadOnlySpan<byte> program);
 

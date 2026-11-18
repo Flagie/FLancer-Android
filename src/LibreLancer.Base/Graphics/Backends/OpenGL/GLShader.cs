@@ -4,9 +4,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 
 namespace LibreLancer.Graphics.Backends.OpenGL;
 
@@ -25,24 +22,11 @@ internal class GLShader : IShader
 
     private record struct GLStorageBuffer(int Location, int MaxElements, string Identifier);
 
-    private struct UniformBlock
-    {
-        public int GLLocation;
-        public IntPtr BlockSet;
-        public IntPtr BlockCurrent;
-        public int VersionSet;
-        public int Version;
-        public int SizeInBytes;
-        public int ForceSize;
-        public bool ForceUpdate;
-    }
 
-    private NativeBuffer uniformMemoryBuffer;
 
-    private int blocksSet = 0;
+    private UniformBlockStore blocks;
+
     private int blocksInteger = 0;
-    private UniformBlock[] blocks;
-    private ulong[] tags;
     public GLTextureInfo[] Textures;
 
     public List<int> UsedStorageBindings = [];
@@ -142,8 +126,8 @@ internal class GLShader : IShader
         GL.DeleteShader(vertexHandle);
         GL.DeleteShader(fragmentHandle);
         // Set up uniforms
-        int totalSz = 0;
         int blockMax = 0;
+        int bSet = 0;
         foreach (var uniform in uniforms)
         {
             var loc = GetLocation(uniform.Identifier);
@@ -153,15 +137,15 @@ internal class GLShader : IShader
                 continue;
             }
             blockMax = Math.Max(blockMax, uniform.Location + 1);
-            blocksSet |= (1 << uniform.Location);
+            bSet |= (1 << uniform.Location);
         }
-        blocks = new UniformBlock[blockMax];
-        tags = new ulong[blockMax];
+        blocks = new UniformBlockStore(blockMax);
+        blocks.BlocksSet = bSet;
 
         // Array indices can be eliminated by the GLSL compiler, check new lengths
         foreach (var uniform in uniforms)
         {
-            if ((blocksSet & (1 << uniform.Location)) == 0)
+            if ((bSet & (1 << uniform.Location)) == 0)
                 continue;
             int length = uniform.SizeBytes / 16;
             for (int i = 0; i < length; i++)
@@ -176,26 +160,14 @@ internal class GLShader : IShader
                     break;
                 }
             }
-            blocks[uniform.Location].GLLocation =  GetLocation(uniform.Identifier);
-            blocks[uniform.Location].SizeInBytes = length * 16;
+            blocks.Blocks[uniform.Location].Binding =  GetLocation(uniform.Identifier);
+            blocks.Blocks[uniform.Location].SizeInBytes = length * 16;
             if (uniform.Integer)
             {
                 blocksInteger |= (1 << uniform.Location);
             }
-            // alloc staging + actual buffer
-            totalSz += (length * 16) * 2;
         }
-        uniformMemoryBuffer = UnsafeHelpers.Allocate(totalSz);
-        var uniformMemory = (IntPtr)uniformMemoryBuffer;
-        int memStart = 0;
-        Unsafe.InitBlockUnaligned((void*)uniformMemory, 0, (uint)totalSz);
-        //uniforms
-        for (int i = 0; i < blocks.Length; i++)
-        {
-            blocks[i].BlockSet = uniformMemory + memStart;
-            blocks[i].BlockCurrent = uniformMemory + memStart + blocks[i].SizeInBytes;
-            memStart += blocks[i].SizeInBytes * 2;
-        }
+        blocks.CreateStorage();
 
         // Bind Textures
         context.ApplyShader(this);
@@ -233,35 +205,13 @@ internal class GLShader : IShader
         }
     }
 
-
-    public unsafe void SetUniformBlock<T>(int index, ref T data, bool forceUpdate = false, int forceSize = -1) where T : unmanaged
+    public void SetUniformBlock<T>(int index, ref T data, bool forceUpdate = false, int forceSize = -1) where T : unmanaged
     {
-        if ((blocksSet & 1 << index) == 0)
-            return;
-        var dst = new Span<byte>((void*)blocks[index].BlockCurrent, blocks[index].SizeInBytes);
-        var src = MemoryMarshal.Cast<T, byte>(MemoryMarshal.CreateSpan(ref data, 1));
-        if (forceSize > -1)
-        {
-            src = src.Slice(0, Math.Min(forceSize, dst.Length));
-            blocks[index].ForceSize = Math.Min(forceSize, dst.Length);
-        }
-        if (forceUpdate)
-        {
-            blocks[index].ForceUpdate = true;
-        }
-        blocks[index].Version++;
-        if (src.Length > dst.Length)
-        {
-            src.Slice(0, dst.Length).CopyTo(dst);
-        }
-        else
-        {
-            src.CopyTo(dst);
-        }
+        blocks.SetUniformBlock(index, ref data, forceUpdate, forceSize);
     }
 
-    public bool HasUniformBlock(int index) => index  >= 0 && index <= 31 && (blocksSet & 1 << index) != 0;
-    public ref ulong UniformBlockTag(int index) => ref tags[index];
+    public bool HasUniformBlock(int index) => blocks.HasUniformBlock(index);
+    public ref ulong UniformBlockTag(int index) => ref blocks.UniformBlockTag(index);
 
     private int GetLocation(string name)
     {
@@ -271,29 +221,18 @@ internal class GLShader : IShader
     public unsafe void UseProgram()
     {
         GLBind.UseProgram(programID);
-        for (int i = 0; i < blocks.Length; i++)
+        for (int i = 0; i < blocks.Blocks.Length; i++)
         {
-            if ((blocksSet & (1 << i)) == 0) //Block does not exist (array)
+            if (!blocks.UpdateBlock(i, out var size))
                 continue;
-            ref var b = ref blocks[i];
-            if (!b.ForceUpdate && b.Version == b.VersionSet) // SetUniformBlock<T> not called
-                continue;
-            b.VersionSet = b.Version;
-            int size = b.ForceSize > 0 ? b.ForceSize : b.SizeInBytes;
-            b.ForceSize = 0;
-            var blockSet = new Span<byte>((void*)b.BlockSet, size);
-            var blockCurrent = new Span<byte>((void*)b.BlockCurrent, size);
-            if (!b.ForceUpdate && blockSet.SequenceEqual(blockCurrent))
-                continue;
-            b.ForceUpdate = false;
-            blockCurrent.CopyTo(blockSet);
+            ref var b = ref blocks.Blocks[i];
             if ((blocksInteger & (1 << i)) != 0)
             {
-                GL.Uniform4iv(b.GLLocation, size / 16, b.BlockSet);
+                GL.Uniform4iv(b.Binding, size / 16, b.BlockSet);
             }
             else
             {
-                GL.Uniform4fv(b.GLLocation, size / 16, b.BlockSet);
+                GL.Uniform4fv(b.Binding, size / 16, b.BlockSet);
             }
         }
     }

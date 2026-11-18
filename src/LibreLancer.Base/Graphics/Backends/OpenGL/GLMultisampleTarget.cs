@@ -73,10 +73,10 @@ internal class GLMultisampleTarget : GLRenderTarget, IMultisampleTarget
 
     public void BlitToScreen(Point offset)
     {
-        RenderContext.Instance.ApplyViewport();
-        RenderContext.Instance.ApplyScissor();
+        context.ApplyViewport();
+        context.ApplyScissor();
         if(!GL.GLES) GL.Disable(GL.GL_MULTISAMPLE);
-        int Y = RenderContext.Instance.DrawableSize.Y;
+        int Y = context.ScreenHeight;
 
         // GLES does not allow an msaa buffer to be blitted with an offset
         if (offset != default && GL.GLES)

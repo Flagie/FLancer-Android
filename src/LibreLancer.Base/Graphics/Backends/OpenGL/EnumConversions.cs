@@ -1,4 +1,5 @@
 using System;
+using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics.Backends.OpenGL;
 
@@ -24,6 +25,40 @@ internal static class EnumConversions
                 throw new ArgumentOutOfRangeException();
         }
     }
+
+    internal static (int Elements, int Type, bool Normalized, bool Integer) GetGLElement(this VertexElement element)
+        => element.Type switch
+    {
+        VertexElementType.Int => (1, GL.GL_INT, false, true),
+        VertexElementType.Int2 => (2, GL.GL_INT, false, true),
+        VertexElementType.Int3 => (3, GL.GL_INT, false, true),
+        VertexElementType.Int4 => (4, GL.GL_INT, false, true),
+        VertexElementType.Uint => (1, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Uint2 => (2, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Uint3 => (3, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Uint4 => (4, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Float => (1, GL.GL_FLOAT, false, false),
+        VertexElementType.Float2 => (2, GL.GL_FLOAT, false, false),
+        VertexElementType.Float3 => (3, GL.GL_FLOAT, false, false),
+        VertexElementType.Float4 => (4, GL.GL_FLOAT, false, false),
+        VertexElementType.SByte2 => (2, GL.GL_BYTE, false, true),
+        VertexElementType.SByte4 => (4, GL.GL_BYTE, false, true),
+        VertexElementType.Byte2 => (2, GL.GL_UNSIGNED_BYTE, false, true),
+        VertexElementType.Byte4 => (4, GL.GL_UNSIGNED_BYTE, false, true),
+        VertexElementType.SByte2Norm => (2, GL.GL_BYTE, true, false),
+        VertexElementType.SByte4Norm => (4, GL.GL_BYTE, true, false),
+        VertexElementType.Byte2Norm => (2, GL.GL_UNSIGNED_BYTE, true, false),
+        VertexElementType.Byte4Norm => (4, GL.GL_UNSIGNED_BYTE, true, false),
+        VertexElementType.Short2 =>  (2, GL.GL_SHORT, false, true),
+        VertexElementType.Short4 => (4, GL.GL_SHORT, false, true),
+        VertexElementType.Ushort2 => (2, GL.GL_UNSIGNED_SHORT, false, true),
+        VertexElementType.Ushort4 => (4, GL.GL_UNSIGNED_SHORT, false, true),
+        VertexElementType.Short2Norm => (2, GL.GL_SHORT, true, false),
+        VertexElementType.Short4Norm => (4, GL.GL_SHORT, true, false),
+        VertexElementType.Ushort2Norm => (2, GL.GL_UNSIGNED_BYTE, true, false),
+        VertexElementType.Ushort4Norm => (4, GL.GL_UNSIGNED_SHORT, true, false),
+        _ => throw new ArgumentOutOfRangeException()
+    };
 
     internal static void GetGLFormat(this SurfaceFormat format,
         out int glInternalFormat,

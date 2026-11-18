@@ -51,9 +51,9 @@ public unsafe partial class ImGuiHelper
         {
             return new VertexDeclaration(
                 sizeof(float) * 2 + sizeof(float) * 2 + sizeof(float) * 4,
-                new VertexElement(VertexSlots.Position, 2, VertexElementType.Float, false, 0),
-                new VertexElement(VertexSlots.Texture1, 2, VertexElementType.Float, false, sizeof(float) * 2),
-                new VertexElement(VertexSlots.Color, 4, VertexElementType.Float, false, sizeof(float) * 4)
+                new VertexElement(VertexSlots.Position, VertexElementType.Float2, 0),
+                new VertexElement(VertexSlots.Texture1, VertexElementType.Float2, sizeof(float) * 2),
+                new VertexElement(VertexSlots.Color, VertexElementType.Float4, sizeof(float) * 4)
             );
         }
     }
@@ -502,9 +502,9 @@ public unsafe partial class ImGuiHelper
 
         public VertexDeclaration GetVertexDeclaration() => new(
             sizeof(float) * 5,
-            new VertexElement(VertexSlots.Position, 2, VertexElementType.Float, false, 0),
-            new VertexElement(VertexSlots.Texture1, 2, VertexElementType.Float, false, 2 * sizeof(float)),
-            new VertexElement(VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, 4 * sizeof(float))
+            new VertexElement(VertexSlots.Position, VertexElementType.Float2, 0),
+            new VertexElement(VertexSlots.Texture1, VertexElementType.Float2, 2 * sizeof(float)),
+            new VertexElement(VertexSlots.Color, VertexElementType.Byte4Norm, 4 * sizeof(float))
         );
     }
 
@@ -528,11 +528,10 @@ public unsafe partial class ImGuiHelper
 
         public VertexDeclaration GetVertexDeclaration() => new(
             sizeof(float) * 5,
-            new VertexElement(VertexSlots.Position, 2, VertexElementType.Float, false, 0),
-            new VertexElement(VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, 2 * sizeof(float)),
-            new VertexElement(VertexSlots.Color2, 4, VertexElementType.UnsignedByte, true, 3 * sizeof(float)),
-            new VertexElement(VertexSlots.Texture1, 2, VertexElementType.UnsignedShort, false, 4 * sizeof(float),
-                true)
+            new VertexElement(VertexSlots.Position, VertexElementType.Float2, 0),
+            new VertexElement(VertexSlots.Color, VertexElementType.Byte4Norm, 2 * sizeof(float)),
+            new VertexElement(VertexSlots.Color2, VertexElementType.Byte4Norm, 3 * sizeof(float)),
+            new VertexElement(VertexSlots.Texture1, VertexElementType.Ushort2, 4 * sizeof(float))
         );
     }
 

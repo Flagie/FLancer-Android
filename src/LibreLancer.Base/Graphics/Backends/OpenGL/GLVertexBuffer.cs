@@ -100,7 +100,7 @@ internal class GLVertexBuffer : IVertexBuffer
         if (ElementBuffer == null)
             throw new InvalidOperationException("Cannot use drawElementsBaseVertex without element buffer");
         EnsureBaseVertex(baseVertex);
-        RenderContext.Instance.Apply ();
+        ctx.Apply ();
         int indexElementCount = primitiveType.GetArrayLength (primitiveCount);
         GLBind.VertexArray (VAO);
         if (GL.Extensions.BaseVertex)
@@ -125,7 +125,7 @@ internal class GLVertexBuffer : IVertexBuffer
     {
         if (elements.Length == 0) throw new InvalidOperationException("elements length can't be 0");
         EnsureBaseVertex(baseVertex);
-        RenderContext.Instance.Apply();
+        ctx.Apply();
         GLBind.VertexArray(VAO);
         var eb = GL.GenBuffer();
         GL.BindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, eb);
@@ -177,7 +177,7 @@ internal class GLVertexBuffer : IVertexBuffer
     public void Draw(PrimitiveTypes primitiveType, int primitiveCount)
     {
         if (isDisposed) throw new ObjectDisposedException(nameof(VertexBuffer));
-        RenderContext.Instance.Apply ();
+        ctx.Apply ();
         EnsureBaseVertex(0);
         GLBind.VertexArray (VAO);
         if (ElementBuffer != null) {
@@ -212,7 +212,7 @@ internal class GLVertexBuffer : IVertexBuffer
     public void Draw(PrimitiveTypes primitiveType,int start, int primitiveCount)
     {
         if (isDisposed) throw new ObjectDisposedException(nameof(VertexBuffer));
-        RenderContext.Instance.Apply();
+        ctx.Apply();
         EnsureBaseVertex(0);
         GLBind.VertexArray(VAO);
         if (ElementBuffer != null)
@@ -246,10 +246,11 @@ internal class GLVertexBuffer : IVertexBuffer
         GL.BindBuffer(GL.GL_ARRAY_BUFFER, VBO);
         foreach (var e in Declaration.Elements) {
             GL.EnableVertexAttribArray (e.Slot);
-            if(e.Integer)
-                GL.VertexAttribIPointer ((uint)e.Slot, e.Elements, (int)e.Type, Declaration.Stride, o + (IntPtr)(e.Offset));
+            var t = e.GetGLElement();
+            if(t.Integer)
+                GL.VertexAttribIPointer ((uint)e.Slot, t.Elements, t.Type, Declaration.Stride, o + (IntPtr)(e.Offset));
             else
-                GL.VertexAttribPointer ((uint)e.Slot, e.Elements, (int)e.Type, e.Normalized, Declaration.Stride, o + (IntPtr)(e.Offset));
+                GL.VertexAttribPointer ((uint)e.Slot, t.Elements, t.Type, t.Normalized, Declaration.Stride, o + (IntPtr)(e.Offset));
         }
     }
 

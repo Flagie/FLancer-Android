@@ -60,10 +60,10 @@ internal class GLRenderTarget2D : GLRenderTarget, IRenderTarget2D
         {
             throw new ObjectDisposedException("RenderTarget2D");
         }
-        RenderContext.Instance.ApplyViewport();
-        RenderContext.Instance.ApplyScissor();
+        context.ApplyViewport();
+        context.ApplyScissor();
         context.PrepareBlit(true);
-        int Y = RenderContext.Instance.DrawableSize.Y;
+        int Y = context.ScreenHeight;
 
         GL.BindFramebuffer(GL.GL_READ_FRAMEBUFFER, FBO);
         GL.BindFramebuffer(GL.GL_DRAW_FRAMEBUFFER, 0);
@@ -77,8 +77,8 @@ internal class GLRenderTarget2D : GLRenderTarget, IRenderTarget2D
         {
             throw new ObjectDisposedException("RenderTarget2D");
         }
-        RenderContext.Instance.ApplyViewport();
-        RenderContext.Instance.ApplyScissor();
+        context.ApplyViewport();
+        context.ApplyScissor();
         context.PrepareBlit(true);
 
         var Y = ((GLRenderTarget2D)other.Backing).texture.Height;

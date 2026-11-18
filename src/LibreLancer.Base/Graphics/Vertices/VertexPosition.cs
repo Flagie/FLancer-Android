@@ -23,7 +23,7 @@ public struct VertexPosition : IVertexType
     {
         return new VertexDeclaration(
             sizeof(float) * 3,
-            new VertexElement(VertexSlots.Position, 3, VertexElementType.Float, false, 0)
+            new VertexElement(VertexSlots.Position, VertexElementType.Float3, 0)
         );
     }
 }

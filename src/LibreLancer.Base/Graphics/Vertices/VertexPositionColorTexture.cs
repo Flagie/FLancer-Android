@@ -25,9 +25,9 @@ public struct VertexPositionColorTexture : IVertexType
     {
         return new VertexDeclaration(
             sizeof(float) * 6,
-            new VertexElement(VertexSlots.Position, 3, VertexElementType.Float, false, 0),
-            new VertexElement(VertexSlots.Texture1, 2, VertexElementType.Float, false, sizeof(float) * 3),
-            new VertexElement(VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, sizeof(float) * 5)
+            new VertexElement(VertexSlots.Position, VertexElementType.Float3, 0),
+            new VertexElement(VertexSlots.Texture1, VertexElementType.Float2, sizeof(float) * 3),
+            new VertexElement(VertexSlots.Color, VertexElementType.Byte4Norm, sizeof(float) * 5)
         );
     }
 }

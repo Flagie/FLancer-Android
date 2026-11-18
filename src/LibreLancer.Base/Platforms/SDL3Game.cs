@@ -422,7 +422,6 @@ internal class SDL3Game : IGame
         var drawable = RenderContext.Backend.GetDrawableSize(sdlWin);
         Width = drawable.X;
         height = drawable.Y;
-        RenderContext.SetDrawableSize(drawable);
         var scaleW = (float)Width / windowWidth;
         var scaleH = (float)height / windowHeight;
         DpiScale = Platform.RunningOS != OS.Windows ? scaleH : SDL3.SDL_GetWindowDisplayScale(windowptr);
@@ -495,7 +494,6 @@ internal class SDL3Game : IGame
             //Get Size
             SDL3.SDL_GetWindowSize(sdlWin, out windowWidth, out windowHeight);
             var dw = RenderContext.Backend.GetDrawableSize(sdlWin);
-            RenderContext.SetDrawableSize(dw);
             Width = dw.X;
             height = dw.Y;
             scaleW = (float)Width / windowWidth;

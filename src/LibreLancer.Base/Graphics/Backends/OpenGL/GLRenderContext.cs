@@ -25,6 +25,10 @@ internal class GLRenderContext : IRenderContext
         }
     }
 
+    public ref GraphicsState State => ref requested;
+
+    private GraphicsState requested;
+
     // Used by the backend
     private string glVersion;
     private string glRenderer;
@@ -96,6 +100,7 @@ internal class GLRenderContext : IRenderContext
 
         string storageTarget = SSBO ? "SSBOs" : FencedUBO ? "Fenced UBOs" : "UBOs";
         FLLog.Info("GL", $"Storage target: {storageTarget}");
+        InitState();
     }
 
     public static GLRenderContext? Create(IntPtr sdlWindow)
@@ -192,7 +197,8 @@ internal class GLRenderContext : IRenderContext
         GL.GLES = true;
         return true;
     }
-    public void Init(ref GraphicsState requested)
+
+    void InitState()
     {
         GL.ClearColor(0f, 0f, 0f, 1f);
         GL.Enable(GL.GL_BLEND);
@@ -361,8 +367,10 @@ internal class GLRenderContext : IRenderContext
     }
 
 
-    public void ApplyState(ref GraphicsState requested)
+    public void Apply()
     {
+        ApplyRenderTarget();
+
         if (requested.ClearColor != applied.ClearColor)
         {
             GL.ClearColor(requested.ClearColor.R, requested.ClearColor.G, requested.ClearColor.B,
@@ -376,7 +384,7 @@ internal class GLRenderContext : IRenderContext
             applied.Wireframe = requested.Wireframe;
         }
 
-        ApplyViewport(ref requested);
+        ApplyViewport();
         SetBlendMode(requested.BlendMode);
         if (requested.DepthRange != applied.DepthRange)
         {
@@ -445,7 +453,7 @@ internal class GLRenderContext : IRenderContext
             applied.DepthWrite = requested.DepthWrite;
         }
 
-        ApplyScissor(ref requested);
+        ApplyScissor();
 
         if (requested.PolygonOffset != applied.PolygonOffset)
         {
@@ -476,14 +484,14 @@ internal class GLRenderContext : IRenderContext
         }
     }
 
-    private int lastHeight = 768;
+    public int ScreenHeight = 768;
 
-    public void ApplyViewport(ref GraphicsState requested)
+    public void ApplyViewport()
     {
         var convVp = requested.Viewport;
         if (requested.RenderTarget == null)
         {
-            convVp.Y = lastHeight - convVp.Y - convVp.Height;
+            convVp.Y = ScreenHeight - convVp.Y - convVp.Height;
         }
 
         if (convVp == applied.Viewport)
@@ -521,7 +529,7 @@ internal class GLRenderContext : IRenderContext
 
     private Rectangle appliedConvertedScissor = new Rectangle();
 
-    public void ApplyScissor(ref GraphicsState requested)
+    public void ApplyScissor()
     {
         if (requested.ScissorEnabled != applied.ScissorEnabled)
         {
@@ -535,7 +543,7 @@ internal class GLRenderContext : IRenderContext
             var convVp = requested.ScissorRect;
             if (requested.RenderTarget == null)
             {
-                convVp.Y = lastHeight - convVp.Y - convVp.Height;
+                convVp.Y = ScreenHeight - convVp.Y - convVp.Height;
             }
             else if (requested.RenderTarget is GLRenderTarget2D r2d)
             {
@@ -595,22 +603,23 @@ internal class GLRenderContext : IRenderContext
 
     public void ClearAll()
     {
+        ApplyRenderTarget();
+        ApplyViewport();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT | DepthBit);
     }
 
     public void ClearColorOnly()
     {
+        ApplyRenderTarget();
+        ApplyViewport();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT);
     }
 
     public void ClearDepth()
     {
+        ApplyRenderTarget();
+        ApplyViewport();
         GL.Clear(DepthBit);
-    }
-
-    public void MemoryBarrier()
-    {
-        GL.MemoryBarrier(GL.GL_SHADER_STORAGE_BARRIER_BIT);
     }
 
     public void PrepareBlit(bool scissor)
@@ -625,7 +634,7 @@ internal class GLRenderContext : IRenderContext
 
     public IRenderTarget? CurrentTarget => applied.RenderTarget;
 
-    public void ApplyRenderTarget(ref GraphicsState requested)
+    void ApplyRenderTarget()
     {
         if (applied.RenderTarget != requested.RenderTarget)
         {
@@ -656,13 +665,13 @@ internal class GLRenderContext : IRenderContext
             SDL3.SDL_GL_MakeCurrent(sdlWindow, glContext);
         else
             SDL2.SDL_GL_MakeCurrent(sdlWindow, glContext);
-        lastHeight = GetDrawableSize(sdlWindow).Y;
+        ScreenHeight = GetDrawableSize(sdlWindow).Y;
     }
 
     public void SwapWindow(IntPtr sdlWindow, bool vsync, bool fullscreen)
     {
         currentFrame.Set();
-        lastHeight = GetDrawableSize(sdlWindow).Y;
+        ScreenHeight = GetDrawableSize(sdlWindow).Y;
         GLSwap.SwapWindow(sdlWindow, vsync, fullscreen);
         if (GL.FrameHadErrors()) //If there was a GL error, track it down.
             GL.ErrorChecking = true;
@@ -731,4 +740,8 @@ internal class GLRenderContext : IRenderContext
         => SSBO
             ? new GLStorageBuffer(size, stride, this)
             : new GLUniformStorageBuffer(size, stride, this);
+
+    public void Dispose()
+    {
+    }
 }

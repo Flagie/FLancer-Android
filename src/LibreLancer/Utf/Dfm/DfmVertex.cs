@@ -44,12 +44,12 @@ namespace LibreLancer.Utf.Dfm
                 sizeof(float) * 2 +
                 sizeof(float) * 4 +
                 sizeof(byte) * 4,
-				new VertexElement(VertexSlots.Position, 3, VertexElementType.Float, false, 0),
-				new VertexElement(VertexSlots.Normal, 3, VertexElementType.Float, false, sizeof(float) * 3),
-				new VertexElement(VertexSlots.Texture1, 2, VertexElementType.Float, false, sizeof(float) * 6),
-                new VertexElement(VertexSlots.Texture2, 2, VertexElementType.Float, false, sizeof(float) * 8),
-				new VertexElement(VertexSlots.BoneWeights, 4, VertexElementType.Float, false, sizeof(float) * 10),
-				new VertexElement(VertexSlots.BoneIds, 4, VertexElementType.UnsignedByte, false, sizeof(float) * 14, true)
+				new VertexElement(VertexSlots.Position, VertexElementType.Float3, 0),
+				new VertexElement(VertexSlots.Normal, VertexElementType.Float3, sizeof(float) * 3),
+				new VertexElement(VertexSlots.Texture1, VertexElementType.Float2, sizeof(float) * 6),
+                new VertexElement(VertexSlots.Texture2, VertexElementType.Float2, sizeof(float) * 8),
+				new VertexElement(VertexSlots.BoneWeights, VertexElementType.Float4, sizeof(float) * 10),
+				new VertexElement(VertexSlots.BoneIds, VertexElementType.Byte4, sizeof(float) * 14)
 			);
 		}
 	}
