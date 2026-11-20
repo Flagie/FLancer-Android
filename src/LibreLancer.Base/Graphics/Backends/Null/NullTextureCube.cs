@@ -1,4 +1,6 @@
 
+using System;
+
 namespace LibreLancer.Graphics.Backends.Null;
 
 internal class NullTextureCube : NullTexture, ITextureCube
@@ -9,11 +11,7 @@ internal class NullTextureCube : NullTexture, ITextureCube
     }
 
     public int Size { get; set;  }
-    public void SetData<T>(CubeMapFace face, int level, Rectangle? rect, T[] data, int start, int count) where T : unmanaged
-    {
-    }
-
-    public void SetData<T>(CubeMapFace face, T[] data) where T : unmanaged
+    public unsafe void SetData(CubeMapFace face, int level, Rectangle? rect, ReadOnlySpan<byte> data)
     {
     }
 }

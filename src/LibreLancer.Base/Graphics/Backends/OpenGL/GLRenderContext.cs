@@ -25,15 +25,39 @@ internal class GLRenderContext : IRenderContext
         }
     }
 
-    public ref GraphicsState State => ref requested;
+    internal struct GraphicsState
+    {
+        public bool DepthEnabled;
+        public bool Wireframe;
+        public Color4 ClearColor;
+        public ushort BlendMode;
+        public bool BlendEnabled;
+        public bool CullEnabled;
+        public CullFaces CullFaces;
+        public bool StencilEnabled;
+        public StencilTest Stencil;
+        public int StencilReference;
+        public bool ColorWrite;
+        public bool DepthWrite;
+        public bool ScissorEnabled;
+        public Rectangle ScissorRect;
+        public DepthFunction DepthFunction;
+        public Vector2 DepthRange;
+        public Rectangle Viewport;
+        public Vector2 PolygonOffset;
+        public IRenderTarget? RenderTarget;
+        public IShader? Shader;
+    }
+
+
 
     private GraphicsState requested;
+    private GraphicsState applied;
 
     // Used by the backend
     private string glVersion;
     private string glRenderer;
     private string renderName;
-    private GraphicsState applied;
     private IntPtr glContext;
     internal GLCycledBuffer?[] BoundBuffers = new GLCycledBuffer?[32];
     internal int[] BoundBufferIndex = new int[32];
@@ -106,11 +130,15 @@ internal class GLRenderContext : IRenderContext
     public static GLRenderContext? Create(IntPtr sdlWindow)
     {
         var ptr = CreateGLContext(sdlWindow);
+        if (!GL.Extensions.InstancedArrays)
+        {
+            SDLGL_Delete(ptr);
+            return null;
+        }
         if (ptr != IntPtr.Zero)
         {
             return new GLRenderContext(ptr);
         }
-
         return null;
     }
 
@@ -236,9 +264,9 @@ internal class GLRenderContext : IRenderContext
         applied.DepthEnabled = true;
         applied.CullEnabled = true;
         applied.CullFaces = CullFaces.Back;
-        applied.BlendMode = BlendMode.Normal;
+        applied.BlendMode = Graphics.BlendMode.Normal;
         applied.ScissorEnabled = false;
-        applied.DepthFunction = GL.GL_LEQUAL;
+        applied.DepthFunction = DepthFunction.LessEqual;
         applied.DepthRange = new Vector2(0, 1);
         applied.ColorWrite = true;
         applied.DepthWrite = true;
@@ -321,6 +349,12 @@ internal class GLRenderContext : IRenderContext
     private ulong setCameraTag = 0;
     private CameraMatrices matrices;
 
+    public IShader? Shader
+    {
+        get => requested.Shader;
+        set => requested.Shader = value;
+    }
+
     public void SetCamera(ICamera camera)
     {
         setCameraTag++;
@@ -371,13 +405,6 @@ internal class GLRenderContext : IRenderContext
     {
         ApplyRenderTarget();
 
-        if (requested.ClearColor != applied.ClearColor)
-        {
-            GL.ClearColor(requested.ClearColor.R, requested.ClearColor.G, requested.ClearColor.B,
-                requested.ClearColor.A);
-            applied.ClearColor = requested.ClearColor;
-        }
-
         if (requested.Wireframe != applied.Wireframe && !GL.GLES)
         {
             GL.PolygonMode(GL.GL_FRONT_AND_BACK, requested.Wireframe ? GL.GL_LINE : GL.GL_FILL);
@@ -426,12 +453,16 @@ internal class GLRenderContext : IRenderContext
             applied.StencilEnabled = requested.StencilEnabled;
         }
 
-        if (requested.StencilEnabled && (requested.Stencil != applied.Stencil))
+        if (requested.StencilEnabled && (
+                requested.Stencil != applied.Stencil ||
+                requested.StencilReference != applied.StencilReference
+                ))
         {
             var s = requested.Stencil;
-            GL.StencilFunc(stencilFuncs[(int)s.Function], s.Reference, s.Mask);
+            GL.StencilFunc(stencilFuncs[(int)s.Function], (int)requested.StencilReference, s.Mask);
             GL.StencilOp(stencilOps[(int)s.Fail], stencilOps[(int)s.DepthFail], stencilOps[(int)s.Pass]);
             requested.Stencil = applied.Stencil;
+            requested.StencilReference = applied.StencilReference;
         }
 
         if (requested.ColorWrite != applied.ColorWrite)
@@ -579,14 +610,14 @@ internal class GLRenderContext : IRenderContext
     {
         if (mode != applied.BlendMode)
         {
-            BlendMode.Validate(mode);
-            if (!applied.BlendEnabled && mode != BlendMode.Opaque)
+            Graphics.BlendMode.Validate(mode);
+            if (!applied.BlendEnabled && mode != Graphics.BlendMode.Opaque)
             {
                 GL.Enable(GL.GL_BLEND);
                 applied.BlendEnabled = true;
             }
 
-            if (applied.BlendEnabled && mode == BlendMode.Opaque)
+            if (applied.BlendEnabled && mode == Graphics.BlendMode.Opaque)
             {
                 GL.Disable(GL.GL_BLEND);
                 applied.BlendEnabled = false;
@@ -601,15 +632,25 @@ internal class GLRenderContext : IRenderContext
         ? GL.GL_DEPTH_BUFFER_BIT | GL.GL_STENCIL_BUFFER_BIT
         : GL.GL_DEPTH_BUFFER_BIT;
 
-    public void ClearAll()
+    public void ClearAll(Color4 clearColor)
     {
+        if (applied.ClearColor != clearColor)
+        {
+            GL.ClearColor(clearColor.R, clearColor.G, clearColor.B, clearColor.A);
+            applied.ClearColor = clearColor;
+        }
         ApplyRenderTarget();
         ApplyViewport();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT | DepthBit);
     }
 
-    public void ClearColorOnly()
+    public void ClearColorOnly(Color4 clearColor)
     {
+        if (applied.ClearColor != clearColor)
+        {
+            GL.ClearColor(clearColor.R, clearColor.G, clearColor.B, clearColor.A);
+            applied.ClearColor = clearColor;
+        }
         ApplyRenderTarget();
         ApplyViewport();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT);
@@ -740,6 +781,108 @@ internal class GLRenderContext : IRenderContext
         => SSBO
             ? new GLStorageBuffer(size, stride, this)
             : new GLUniformStorageBuffer(size, stride, this);
+
+    public ushort BlendMode
+    {
+        get => requested.BlendMode;
+        set => requested.BlendMode = value;
+    }
+
+    public bool DepthEnabled
+    {
+        get => requested.DepthEnabled;
+        set => requested.DepthEnabled = value;
+    }
+
+    public bool CullEnabled
+    {
+        get => requested.CullEnabled;
+        set => requested.CullEnabled = value;
+    }
+
+    public bool StencilEnabled
+    {
+        get => requested.StencilEnabled;
+        set => requested.StencilEnabled = value;
+    }
+
+    public bool ColorWrite
+    {
+        get => requested.ColorWrite;
+        set => requested.ColorWrite = value;
+    }
+
+    public bool DepthWrite
+    {
+        get => requested.DepthWrite;
+        set => requested.DepthWrite = value;
+    }
+
+    public Vector2 DepthRange
+    {
+        get => requested.DepthRange;
+        set => requested.DepthRange = value;
+    }
+
+    public Vector2 PolygonOffset
+    {
+        get => requested.PolygonOffset;
+        set => requested.PolygonOffset = value;
+    }
+
+    public StencilTest Stencil
+    {
+        get => requested.Stencil;
+        set => requested.Stencil = value;
+    }
+
+    public int StencilReference
+    {
+        get => requested.StencilReference;
+        set => requested.StencilReference = value;
+    }
+
+    public DepthFunction DepthFunction
+    {
+        get => requested.DepthFunction;
+        set => requested.DepthFunction = value;
+    }
+
+    public CullFaces CullFaces
+    {
+        get => requested.CullFaces;
+        set => requested.CullFaces = value;
+    }
+
+    public bool Wireframe
+    {
+        get => requested.Wireframe;
+        set => requested.Wireframe = value;
+    }
+
+    public Rectangle ScissorRect
+    {
+        get => requested.ScissorRect;
+        set => requested.ScissorRect = value;
+    }
+
+    public Rectangle Viewport
+    {
+        get => requested.Viewport;
+        set => requested.Viewport = value;
+    }
+
+    public bool ScissorEnabled
+    {
+        get => requested.ScissorEnabled;
+        set => requested.ScissorEnabled = value;
+    }
+
+    public IRenderTarget? RenderTarget
+    {
+        get => requested.RenderTarget;
+        set => requested.RenderTarget = value;
+    }
 
     public void Dispose()
     {

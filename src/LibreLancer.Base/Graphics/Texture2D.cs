@@ -3,10 +3,8 @@
 // LICENSE, which is part of this source code package
 
 using System;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using LibreLancer.Graphics.Backends;
-using LibreLancer.Graphics.Backends.OpenGL;
 
 namespace LibreLancer.Graphics;
 
@@ -16,39 +14,36 @@ public class Texture2D : Texture
     public int Width => Backing.Width;
     public int Height => Backing.Height;
     public bool WithAlpha { get; set; }
-    public bool Dxt1 => Backing.Dxt1;
 
     public Texture2D(RenderContext context, int width, int height, bool hasMipMaps = false, SurfaceFormat format = SurfaceFormat.Bgra8)
+    : base(context, width, height, format, hasMipMaps, 1)
     {
-        Backing = context.Backend.CreateTexture2D(width, height, hasMipMaps, format);
+        Backing = context.Backend.CreateTexture2D(width, height, hasMipMaps, RealFormat);
         SetBacking(Backing);
     }
 
-    public Task<byte[]> GetDataAsync() => Backing.GetDataAsync();
-
-    protected internal Texture2D()
+    public Task<byte[]> GetDataAsync()
     {
-
+        if (IsS3TC(Format))
+            throw new InvalidOperationException("S3TC textures cannot be downloaded");
+        return Backing.GetDataAsync();
     }
 
-    protected internal void SetBacking2D(ITexture2D backing)
+    public void GetData<T>(T[] data) where T : struct
     {
-        Backing = backing;
-        SetBacking(Backing);
-    }
-
-    public void GetData<T>(int level, Rectangle? rect, T[] data, int start, int count) where T : struct
-        => Backing.GetData(level, rect, data, start, count);
-
-    public void GetData<T>(T[] data) where T : struct =>
+        if (IsS3TC(Format))
+            throw new InvalidOperationException("S3TC textures cannot be downloaded");
         Backing.GetData(data);
+    }
 
-    public unsafe void SetData<T>(int level, Rectangle? rect, T[] data, int start, int count) where T : unmanaged =>
-        Backing.SetData(level, rect, data, start, count);
+    public void SetData<T>(int level, Rectangle? rect, ReadOnlySpan<T> data) where T : unmanaged
+    {
+        Backing.SetData(level, rect, GetConverted(Width, Height, level, data));
+    }
 
-    public void SetData(int level, Rectangle rect, IntPtr data) =>
-        Backing.SetData(level, rect, data);
+    public void SetData<T>(ReadOnlySpan<T> data) where T : unmanaged =>
+        SetData(0, null, data);
 
     public void SetData<T>(T[] data) where T : unmanaged =>
-        Backing.SetData(data);
+        SetData(0, null, data);
 }

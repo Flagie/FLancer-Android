@@ -53,15 +53,15 @@ internal abstract class GLTexture : ITexture
         }
     }
 
-    protected unsafe byte[]? ConvertData<T> (T[] input, int w, int h) where T: unmanaged
+    protected unsafe ReadOnlySpan<byte> ConvertData (ReadOnlySpan<byte> input, int w, int h)
     {
         if (Format != SurfaceFormat.Bgra5551)
         {
-            return null;
+            return input;
         }
 
         var output = new byte[input.Length];
-        fixed (T* iptr = input)
+        fixed (byte* iptr = input)
         fixed(byte *optr = output)
         {
             var us = (ushort*) iptr;
@@ -78,7 +78,6 @@ internal abstract class GLTexture : ITexture
         }
 
         return output;
-
     }
 
     protected static void GetMipSize(int level, int inWidth, int inHeight, out int width, out int height)

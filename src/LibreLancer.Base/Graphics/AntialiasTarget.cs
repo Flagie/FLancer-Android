@@ -89,7 +89,8 @@ public class AntialiasTarget : RenderTarget
         renderContext.Shader = edgeDetection;
         renderContext.StencilEnabled = true;
         renderContext.Stencil = new(StencilFunction.Always, StencilOperation.Replace, StencilOperation.Replace,
-            StencilOperation.Replace, 1, 0xFFFFFFFF);
+            StencilOperation.Replace, 0xFF);
+        renderContext.StencilReference = 1;
         renderContext.ClearDepth(); // clear stencil buffer
         renderContext.FullScreenTriangle.Draw(PrimitiveTypes.TriangleList, 1);
         // Blending weight pass
@@ -98,7 +99,8 @@ public class AntialiasTarget : RenderTarget
         renderContext.Textures[1] = renderContext.SMAAAreaTex;
         renderContext.Textures[2] = renderContext.SMAASearchTex;
         renderContext.Stencil = new(StencilFunction.Equal, StencilOperation.Keep, StencilOperation.Keep,
-            StencilOperation.Keep, 1, 0xFFFFFFFF);
+            StencilOperation.Keep, 0xFF);
+        renderContext.StencilReference = 1;
         renderContext.Shader = blendingWeightCalculation;
         renderContext.FullScreenTriangle.Draw(PrimitiveTypes.TriangleList, 1);
         //Neighborhood blending pass

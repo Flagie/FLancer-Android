@@ -312,7 +312,7 @@ namespace LibreLancer.Render.Materials
         private bool GetDxt1()
         {
             var tex = GetTexture(0, DtSampler);
-            return tex is Texture2D { Dxt1: true };
+            return tex is Texture2D { Format: SurfaceFormat.Dxt1 };
         }
 
         public override bool IsTransparent => AlphaEnabled && !GetDxt1();

@@ -1,18 +1,18 @@
 using System;
+using System.Numerics;
 using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics.Backends;
 
 internal interface IRenderContext : IDisposable
 {
-    ref GraphicsState State { get; }
     AntialiasMode MaxAntialias { get; }
     int MaxAnisotropy { get; }
     int AnisotropyLevel { get; set; }
     bool SupportsWireframe { get; }
 
-    void ClearAll();
-    void ClearColorOnly();
+    void ClearAll(Color4 clearColor);
+    void ClearColorOnly(Color4 clearColor);
     void ClearDepth();
 
     IShader CreateShader(ReadOnlySpan<byte> program);
@@ -34,6 +34,42 @@ internal interface IRenderContext : IDisposable
     IMultisampleTarget CreateMultisampleTarget(int width, int height, int samples);
 
     IStorageBuffer CreateStorageBuffer(int size, int stride);
+
+    ushort BlendMode { get; set; }
+
+    bool DepthEnabled { get; set; }
+
+    bool CullEnabled { get; set; }
+
+    bool StencilEnabled { get; set; }
+
+    bool ColorWrite { get; set; }
+
+    bool DepthWrite { get; set; }
+
+    Vector2 DepthRange { get; set; }
+
+    Vector2 PolygonOffset { get; set; }
+
+    StencilTest Stencil { get; set; }
+
+    int StencilReference { get; set; }
+
+    DepthFunction DepthFunction { get; set; }
+
+    CullFaces CullFaces { get; set; }
+
+    bool Wireframe { get; set; }
+
+    Rectangle ScissorRect { get; set; }
+
+    Rectangle Viewport { get; set; }
+
+    bool ScissorEnabled { get; set; }
+
+    IRenderTarget? RenderTarget { get; set; }
+
+    IShader? Shader { get; set; }
 
     void SetCamera(ICamera camera);
     void SetIdentityCamera();

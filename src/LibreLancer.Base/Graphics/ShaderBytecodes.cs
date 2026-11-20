@@ -27,6 +27,8 @@ internal unsafe class ShaderBytecodes
         return ref header.GetPinnableReference();
     }
 
+
+
     public static ReadOnlySpan<byte> GetGLSL(ReadOnlySpan<byte> shader)
     {
         ref readonly ShaderHeader header = ref VerifyHeader(shader);
@@ -36,21 +38,29 @@ internal unsafe class ShaderBytecodes
         return shader.Slice(offset, (int)header.GlLength);
     }
 
-    public static ReadOnlySpan<byte> GetMSL(ReadOnlySpan<byte> shader)
+    public static ReadOnlySpan<byte> GetBytecode(ReadOnlySpan<byte> shader, SDL3.SDL_GPUShaderFormat format) => format switch
+    {
+        SDL3.SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_SPIRV => GetSPIRV(shader),
+        SDL3.SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_DXIL => GetDXIL(shader),
+        SDL3.SDL_GPUShaderFormat.SDL_GPU_SHADERFORMAT_MSL => GetMSL(shader),
+        _ => throw new InvalidOperationException()
+    };
+
+    static ReadOnlySpan<byte> GetMSL(ReadOnlySpan<byte> shader)
     {
         ref readonly ShaderHeader header = ref VerifyHeader(shader);
         var offset = (int)(header.SpirvLength + header.DxilLength + sizeof(ShaderHeader));
         return shader.Slice(offset, (int)header.MslLength);
     }
 
-    public static ReadOnlySpan<byte> GetDXIL(ReadOnlySpan<byte> shader)
+    static ReadOnlySpan<byte> GetDXIL(ReadOnlySpan<byte> shader)
     {
         ref readonly ShaderHeader header = ref VerifyHeader(shader);
         var offset = (int)(header.SpirvLength + sizeof(ShaderHeader));
         return shader.Slice(offset, (int)header.DxilLength);
     }
 
-    public static ReadOnlySpan<byte> GetSPIRV(ReadOnlySpan<byte> shader)
+    static ReadOnlySpan<byte> GetSPIRV(ReadOnlySpan<byte> shader)
     {
         ref readonly ShaderHeader header = ref VerifyHeader(shader);
         return shader.Slice(sizeof(ShaderHeader), (int)header.SpirvLength);

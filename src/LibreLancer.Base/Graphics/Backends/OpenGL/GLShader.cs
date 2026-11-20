@@ -56,27 +56,27 @@ internal class GLShader : IShader
         var inputs = new GLInputInfo[reader.ReadVarUInt32()];
         for (int i = 0; i < inputs.Length; i++)
         {
-            inputs[i] = new((int)reader.ReadVarUInt32(), reader.ReadUTF8());
+            inputs[i] = new((int)reader.ReadVarUInt32(), reader.ReadStringUTF8());
         }
         Textures = new GLTextureInfo[reader.ReadVarUInt32()];
         for (int i = 0; i < Textures.Length; i++)
         {
-            Textures[i] = new(reader.ReadUTF8(), (int)reader.ReadVarUInt32(), (int)reader.ReadVarUInt32());
+            Textures[i] = new(reader.ReadStringUTF8(), (int)reader.ReadVarUInt32(), (int)reader.ReadVarUInt32());
         }
         var buffers = new GLStorageBuffer[reader.ReadVarUInt32()];
         for (int i = 0; i < buffers.Length; i++)
         {
             buffers[i] = new GLStorageBuffer((int)reader.ReadVarUInt32(), (int)reader.ReadVarUInt32(),
-                reader.ReadUTF8());
+                reader.ReadStringUTF8());
         }
         var uniforms = new UniformBlockDescription[reader.ReadVarUInt32()];
         for (int i = 0; i < uniforms.Length; i++)
         {
-            uniforms[i] = new UniformBlockDescription((int)reader.ReadVarUInt32(), (int)reader.ReadVarUInt32(), reader.ReadBoolean(), reader.ReadUTF8());
+            uniforms[i] = new UniformBlockDescription((int)reader.ReadVarUInt32(), (int)reader.ReadVarUInt32(), reader.ReadBoolean(), reader.ReadStringUTF8());
         }
 
-        string vertexSource = reader.ReadUTF8();
-        string fragmentSource = reader.ReadUTF8();
+        string vertexSource = reader.ReadStringUTF8();
+        string fragmentSource = reader.ReadStringUTF8();
         // defines must exist for #if on GLES
         var version = GL.GLES
             ? "#version 300 es\n#define USE_SSBO 0\nprecision highp float;\nprecision highp int;\n"

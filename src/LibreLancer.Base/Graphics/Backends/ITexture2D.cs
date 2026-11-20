@@ -8,10 +8,6 @@ public interface ITexture2D : ITexture
     int Width { get; }
     int Height { get; }
     Task<byte[]> GetDataAsync();
-    void GetData<T>(int level, Rectangle? rect, T[] data, int start, int count) where T : struct;
     void GetData<T>(T[] data) where T : struct;
-    void SetData<T>(int level, Rectangle? rect, T[] data, int start, int count) where T : unmanaged;
-    void SetData(int level, Rectangle rect, IntPtr data);
-    void SetData<T>(T[] data) where T : unmanaged;
-    bool Dxt1 { get;  }
+    void SetData(int level, Rectangle? rect, ReadOnlySpan<byte> data);
 }

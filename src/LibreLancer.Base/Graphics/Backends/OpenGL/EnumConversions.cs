@@ -26,6 +26,13 @@ internal static class EnumConversions
         }
     }
 
+    public static int ToGL(this DepthFunction depth) => depth switch
+    {
+        DepthFunction.Less => GL.GL_LESS,
+        DepthFunction.LessEqual => GL.GL_LEQUAL,
+        _ => throw new ArgumentOutOfRangeException(nameof(depth))
+    };
+
     internal static (int Elements, int Type, bool Normalized, bool Integer) GetGLElement(this VertexElement element)
         => element.Type switch
     {
@@ -134,26 +141,6 @@ internal static class EnumConversions
                 glType = GL.GL_FLOAT;
                 break;
 
-            case SurfaceFormat.HalfVector2:
-                glInternalFormat = GL.GL_RG16F;
-                glFormat = GL.GL_RG;
-                glType = GL.GL_HALF_FLOAT;
-                break;
-
-            // HdrBlendable implemented as HalfVector4 (see http://blogs.msdn.com/b/shawnhar/archive/2010/07/09/surfaceformat-hdrblendable.aspx)
-            case SurfaceFormat.HdrBlendable:
-            case SurfaceFormat.HalfVector4:
-                glInternalFormat = GL.GL_RGBA16F;
-                glFormat = GL.GL_RGBA;
-                glType = GL.GL_HALF_FLOAT;
-                break;
-
-            case SurfaceFormat.HalfSingle:
-                glInternalFormat = GL.GL_R16F;
-                glFormat = GL.GL_RED;
-                glType = GL.GL_HALF_FLOAT;
-                break;
-
             case SurfaceFormat.Vector2:
                 glInternalFormat = GL.GL_RG32F;
                 glFormat = GL.GL_RG;
@@ -207,12 +194,9 @@ internal static class EnumConversions
         {
             case SurfaceFormat.Vector4:
                 return 16;
-            case SurfaceFormat.HdrBlendable:
-            case SurfaceFormat.HalfVector4:
             case SurfaceFormat.Vector2:
             case SurfaceFormat.Rgba64:
                 return 8;
-            case SurfaceFormat.HalfVector2:
             case SurfaceFormat.Single:
             case SurfaceFormat.Rg32:
             case SurfaceFormat.NormalizedByte4:
@@ -220,7 +204,6 @@ internal static class EnumConversions
             case SurfaceFormat.Bgra8:
             case SurfaceFormat.Depth:
                 return 4;
-            case SurfaceFormat.HalfSingle:
             case SurfaceFormat.NormalizedByte2:
             case SurfaceFormat.Bgr565:
             case SurfaceFormat.Bgra4444:

@@ -2,6 +2,7 @@
 // This file is subject to the terms and conditions defined in
 // LICENSE, which is part of this source code package
 
+using System;
 using LibreLancer.Graphics.Backends;
 
 namespace LibreLancer.Graphics;
@@ -11,16 +12,18 @@ public sealed class TextureCube : Texture
     private readonly ITextureCube impl;
     public int Size => impl.Size;
 
-    public TextureCube (RenderContext context, int size, bool mipMap, SurfaceFormat format)
+    public TextureCube (RenderContext context, int size, bool mipMap, SurfaceFormat format) :
+        base(context, size, size, format, mipMap, 6)
     {
-        impl = context.Backend.CreateTextureCube(size, mipMap, format);
+        impl = context.Backend.CreateTextureCube(size, mipMap, RealFormat);
         SetBacking(impl);
     }
 
-    public void SetData<T>(CubeMapFace face, int level, Rectangle? rect, T[] data, int start, int count)
+    public void SetData<T>(CubeMapFace face, int level, Rectangle? rect, ReadOnlySpan<T> data)
         where T : unmanaged
-        => impl.SetData(face, level, rect, data, start, count);
+    {
+        impl.SetData(face, level, rect, GetConverted(Size, Size, level, data));
+    }
 
-    public void SetData<T>(CubeMapFace face, T[] data) where T : unmanaged
-        => impl.SetData(face, data);
+
 }

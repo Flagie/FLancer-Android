@@ -142,6 +142,19 @@ public static class MathHelper
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool GetFlag(uint flags, int idx) =>
+        (flags & (1U << idx)) != 0;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetFlag(ref uint flags, int idx, bool value)
+    {
+        if (value)
+            flags |= (1U << idx);
+        else
+            flags &= ~(1U << idx);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetFlag(int flags, int idx) =>
         (flags & (1 << idx)) != 0;
 

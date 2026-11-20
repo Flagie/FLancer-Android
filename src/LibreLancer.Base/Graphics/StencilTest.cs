@@ -3,53 +3,78 @@ using System.Runtime.InteropServices;
 
 namespace LibreLancer.Graphics;
 
-[StructLayout(LayoutKind.Explicit)]
-public struct StencilTest(
-    StencilFunction function,
-    StencilOperation fail,
-    StencilOperation depthFail,
-    StencilOperation pass,
-    int reference,
-    uint mask) : IEquatable<StencilTest>
+public struct StencilTest : IEquatable<StencilTest>
 {
-    public static readonly StencilTest Default = new(StencilFunction.Always, StencilOperation.Keep,
-        StencilOperation.Keep, StencilOperation.Keep, 1, uint.MaxValue);
-    [FieldOffset(0)] private uint Value;
-    [FieldOffset(0)] public StencilFunction Function = function;
-    [FieldOffset(1)] public StencilOperation Fail = fail;
-    [FieldOffset(2)] public StencilOperation DepthFail = depthFail;
-    [FieldOffset(3)] public StencilOperation Pass = pass;
-    [FieldOffset(4)] public int Reference = reference;
-    [FieldOffset(8)] public uint Mask = mask;
+    private uint Packed;
 
-    public bool Equals(StencilTest other)
+    public static readonly StencilTest Default = new(
+        StencilFunction.Always,
+        StencilOperation.Keep,
+        StencilOperation.Keep,
+        StencilOperation.Keep,
+        0xFF
+    );
+
+    // Bits 0-2
+    public StencilFunction Function
     {
-        return Value == other.Value && Reference == other.Reference && Mask == other.Mask;
+        readonly get => (StencilFunction)(Packed & 0x7);
+        set => Packed = (Packed & ~0x7u) | ((uint)value & 0x7);
     }
 
-    public override bool Equals(object? obj)
+    // Bits 3-5
+    public StencilOperation Fail
     {
-        return obj is StencilTest other && Equals(other);
+        readonly get => (StencilOperation)((Packed >> 3) & 0x7);
+        set => Packed = (Packed & ~(0x7u << 3)) | (((uint)value & 0x7) << 3);
     }
 
-    public override int GetHashCode()
+    // Bits 6-8
+    public StencilOperation DepthFail
     {
-        unchecked
-        {
-            var hashCode = (int)Value;
-            hashCode = (hashCode * 397) ^ (int)Reference;
-            hashCode = (hashCode * 397) ^ (int)Mask;
-            return hashCode;
-        }
+        readonly get => (StencilOperation)((Packed >> 6) & 0x7);
+        set => Packed = (Packed & ~(0x7u << 6)) | (((uint)value & 0x7) << 6);
     }
 
-    public static bool operator ==(StencilTest left, StencilTest right)
+    // Bits 9-11
+    public StencilOperation Pass
     {
-        return left.Equals(right);
+        readonly get => (StencilOperation)((Packed >> 9) & 0x7);
+        set => Packed = (Packed & ~(0x7u << 9)) | (((uint)value & 0x7) << 9);
     }
 
-    public static bool operator !=(StencilTest left, StencilTest right)
+    // Bits 12-19
+    public byte Mask
     {
-        return !left.Equals(right);
+        readonly get => (byte)((Packed >> 12) & 0xFF);
+        set => Packed = (Packed & ~(0xFFu << 12)) | ((uint)value << 12);
     }
+
+    public StencilTest(
+        StencilFunction function,
+        StencilOperation fail,
+        StencilOperation depthFail,
+        StencilOperation pass,
+        byte mask)
+    {
+        Packed = 0;
+        Function = function;
+        Fail = fail;
+        DepthFail = depthFail;
+        Pass = pass;
+        Mask = mask;
+    }
+
+    public readonly bool Equals(StencilTest other) => Packed == other.Packed;
+
+    public override readonly bool Equals(object? obj) =>
+        obj is StencilTest other && Equals(other);
+
+    public override readonly int GetHashCode() => (int)Packed;
+
+    public static bool operator ==(StencilTest left, StencilTest right) =>
+        left.Equals(right);
+
+    public static bool operator !=(StencilTest left, StencilTest right) =>
+        !left.Equals(right);
 }

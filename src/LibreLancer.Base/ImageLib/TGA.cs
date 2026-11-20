@@ -70,7 +70,7 @@ public static class TGA
             return tex;
         }
 
-        target.SetData(mipLevel, null, image.Data, 0, image.Data.Length);
+        target.SetData(mipLevel, null, image.Data);
         return null;
     }
 

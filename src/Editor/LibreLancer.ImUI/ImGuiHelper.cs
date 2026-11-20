@@ -629,12 +629,13 @@ public unsafe partial class ImGuiHelper
             (int) (pcmd->ClipRect.W - pcmd->ClipRect.Y));
     }
 
-    void UpdateTexture(ImTextureDataPtr texture, RenderContext rstate)
+    unsafe void UpdateTexture(ImTextureDataPtr texture, RenderContext rstate)
     {
         if (texture.Status == ImTextureStatus.WantCreate)
         {
             var gpuTex = new Texture2D(rstate, texture.Width, texture.Height);
-            gpuTex.SetData(0, new Rectangle(0, 0, texture.Width, texture.Height), texture.GetPixels());
+            var span = new Span<byte>((void*)texture.GetPixels(), texture.Width * texture.Height * 4);
+            gpuTex.SetData(span);
             texture.SetTexID(RegisterTexture(gpuTex)._TexID);
             texture.SetStatus(ImTextureStatus.OK);
         }
@@ -652,7 +653,7 @@ public unsafe partial class ImGuiHelper
                 }
 
                 var gpuTex = textures[texture.TexID];
-                gpuTex.SetData(0, new Rectangle(r.x, r.y, r.w, r.h), buf, 0, buf.Length);
+                gpuTex.SetData(0, new Rectangle(r.x, r.y, r.w, r.h), buf);
             }
 
             texture.SetStatus(ImTextureStatus.OK);

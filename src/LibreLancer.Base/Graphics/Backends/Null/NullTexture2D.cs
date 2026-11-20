@@ -14,25 +14,11 @@ internal class NullTexture2D : NullTexture, ITexture2D
 
     public Task<byte[]> GetDataAsync() => Task.FromResult<byte[]>([]);
 
-    public void GetData<T>(int level, Rectangle? rect, T[] data, int start, int count) where T : struct
-    {
-    }
-
     public void GetData<T>(T[] data) where T : struct
     {
     }
 
-    public void SetData<T>(int level, Rectangle? rect, T[] data, int start, int count) where T : unmanaged
+    public void SetData(int level, Rectangle? rect, ReadOnlySpan<byte> data)
     {
     }
-
-    public void SetData(int level, Rectangle rect, IntPtr data)
-    {
-    }
-
-    public void SetData<T>(T[] data) where T : unmanaged
-    {
-    }
-
-    public bool Dxt1 => Format == SurfaceFormat.Dxt1;
 }

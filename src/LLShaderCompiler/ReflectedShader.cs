@@ -1,17 +1,20 @@
 namespace LLShaderCompiler;
 
+public record struct UniformBuffer(uint Binding, uint SizeInBytes);
+
 public class ReflectedShader
 {
     public uint NumSamplers;
     public uint NumStorageTextures;
     public uint NumStorageBuffers;
-    public uint NumUniformBuffers;
+    public UniformBuffer[] UniformBuffers;
     public string EntryPoint;
     public byte[] Code;
 
-    public ReflectedShader(string entryPoint, byte[] code)
+    public ReflectedShader(string entryPoint, UniformBuffer[] uniformBuffers, byte[] code)
     {
         EntryPoint = entryPoint;
+        UniformBuffers = uniformBuffers;
         Code = code;
     }
     public ReflectedShader CloneWithCode(byte[] code)

@@ -12,30 +12,8 @@ internal class NullRenderContext : IRenderContext
     public int AnisotropyLevel { get; set; }
     public bool SupportsWireframe => false;
 
-    public ref GraphicsState State => ref requested;
-
-    private GraphicsState requested;
 
     public NullRenderContext()
-    {
-        requested.BlendEnabled = true;
-        requested.ClearColor = Color4.Black;
-        requested.DepthEnabled = true;
-        requested.CullEnabled = true;
-        requested.CullFaces = CullFaces.Back;
-        requested.BlendMode = BlendMode.Normal;
-        requested.ScissorEnabled = false;
-        requested.DepthFunction = GL.GL_LEQUAL;
-        requested.DepthRange = new Vector2(0, 1);
-        requested.ColorWrite = true;
-        requested.DepthWrite = true;
-    }
-
-    public void ApplyState(ref GraphicsState requested)
-    {
-    }
-
-    public void ApplyViewport(ref GraphicsState requested)
     {
     }
 
@@ -47,14 +25,6 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
-    public void ApplyScissor(ref GraphicsState requested)
-    {
-    }
-
-    public void ApplyRenderTarget(ref GraphicsState requested)
-    {
-    }
-
     public void Set2DState(bool cull, bool depth)
     {
     }
@@ -63,11 +33,11 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
-    public void ClearAll()
+    public void ClearAll(Color4 clearColor)
     {
     }
 
-    public void ClearColorOnly()
+    public void ClearColorOnly(Color4 clearColor)
     {
     }
 
@@ -75,14 +45,15 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
-    public void MemoryBarrier()
-    {
-    }
-
     public void ApplyShader(IShader? shader)
     {
     }
 
+    public bool ScissorEnabled { get; set; }
+
+    public IRenderTarget? RenderTarget { get; set; }
+
+    public IShader? Shader { get; set; }
 
     public IShader CreateShader(ReadOnlySpan<byte> program) =>
         new NullShader();
@@ -116,6 +87,24 @@ internal class NullRenderContext : IRenderContext
 
     public IStorageBuffer CreateStorageBuffer(int size, int stride) =>
         new NullStorageBuffer(size, stride);
+
+    public ushort BlendMode { get; set; }
+    public bool DepthEnabled { get; set; }
+    public bool CullEnabled { get; set; }
+    public bool StencilEnabled { get; set; }
+    public bool ColorWrite { get; set; }
+    public bool DepthWrite { get; set; }
+    public Vector2 DepthRange { get; set; }
+    public Vector2 PolygonOffset { get; set; }
+    public StencilTest Stencil { get; set; }
+    public int StencilReference { get; set; }
+    public DepthFunction DepthFunction { get; set; }
+    public CullFaces CullFaces { get; set; }
+    public bool Wireframe { get; set; }
+
+    public Rectangle ScissorRect { get; set; }
+
+    public Rectangle Viewport { get; set; }
 
     public bool HasFeature(GraphicsFeature feature) => false;
 

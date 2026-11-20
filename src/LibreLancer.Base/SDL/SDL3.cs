@@ -5354,7 +5354,6 @@ internal static unsafe partial class SDL3
 	[return: MarshalUsing(typeof(CallerOwnedStringMarshaller))]
 	public static partial string SDL_GetCurrentDirectory();
 
-    /* SDL3_FULL
 
 	// /usr/local/include/SDL3/SDL_gpu.h
 
@@ -6186,6 +6185,15 @@ internal static unsafe partial class SDL3
 	[return: MarshalUsing(typeof(SDLOwnedStringMarshaller))]
 	public static partial string SDL_GetGPUDeviceDriver(IntPtr device);
 
+    // 3.4.0
+    [LibraryImport(nativeLibName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial uint SDL_GetGPUDeviceProperties(IntPtr device);
+
+    public const string SDL_PROP_GPU_DEVICE_NAME_STRING = "SDL.gpu.device.name";
+    public const string SDL_PROP_GPU_DEVICE_DRIVER_NAME_STRING = "SDL.gpu.device.driver_name";
+    public const string SDL_PROP_GPU_DEVICE_DRIVER_VERSION_STRING = "SDL.gpu.device.driver_version";
+
 	[LibraryImport(nativeLibName)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial SDL_GPUShaderFormat SDL_GetGPUShaderFormats(IntPtr device);
@@ -6522,7 +6530,6 @@ internal static unsafe partial class SDL3
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial uint SDL_CalculateGPUTextureFormatSize(SDL_GPUTextureFormat format, uint width, uint height, uint depth_or_layer_count);
 
-*/
     /* SDL3_FULL
 	// /usr/local/include/SDL3/SDL_haptic.h
 
@@ -7295,7 +7302,7 @@ internal static unsafe partial class SDL3
 	[LibraryImport(nativeLibName)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial IntPtr SDL_GetPreferredLocales(out int count);
-
+    */
 	// /usr/local/include/SDL3/SDL_log.h
 
 	public enum SDL_LogCategory
@@ -7334,7 +7341,7 @@ internal static unsafe partial class SDL3
 		SDL_LOG_PRIORITY_CRITICAL = 7,
 		SDL_LOG_PRIORITY_COUNT = 8,
 	}
-
+    /*
 	[LibraryImport(nativeLibName)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial void SDL_SetLogPriorities(SDL_LogPriority priority);
@@ -7390,10 +7397,10 @@ internal static unsafe partial class SDL3
 	[LibraryImport(nativeLibName, StringMarshalling = StringMarshalling.Utf8)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial void SDL_LogMessage(int category, SDL_LogPriority priority, string fmt);
-
+    */
 	[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 	public delegate void SDL_LogOutputFunction(IntPtr userdata, int category, SDL_LogPriority priority, byte* message);
-
+    /*
 	[LibraryImport(nativeLibName)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial SDL_LogOutputFunction SDL_GetDefaultLogOutputFunction();
@@ -7401,11 +7408,11 @@ internal static unsafe partial class SDL3
 	[LibraryImport(nativeLibName)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial void SDL_GetLogOutputFunction(out SDL_LogOutputFunction callback, out IntPtr userdata);
-
+    */
 	[LibraryImport(nativeLibName)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-	public static partial void SDL_SetLogOutputFunction(SDL_LogOutputFunction callback, IntPtr userdata);
-    */
+	public static partial void SDL_SetLogOutputFunction(delegate* unmanaged<IntPtr, int, SDL_LogPriority, byte*, void> callback, IntPtr userdata);
+
 
 	// /usr/local/include/SDL3/SDL_messagebox.h
 

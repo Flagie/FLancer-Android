@@ -89,15 +89,27 @@ public static class SpvcReflection
         nuint numUniformBuffers;
         RC(ctx, Spvc.resources_get_resource_list_for_type(resources, spvc_resource_type.UniformBuffer, &reflectedResources, &numUniformBuffers));
 
+        var uniformBuffers = new UniformBuffer[numUniformBuffers];
+
         for (nuint i = 0; i < numUniformBuffers; i++)
         {
-            var set = Spvc.compiler_get_decoration(compiler, reflectedResources[i].id, SpvDecoration.SpvDecorationDescriptorSet);
+            var uniform = reflectedResources[i];
+            var set = Spvc.compiler_get_decoration(compiler, uniform.id, SpvDecoration.SpvDecorationDescriptorSet);
             if (set != uniformSet)
             {
                 DescError(compiler, stage, reflectedResources[i].id, uniformSet, set);
             }
+            var binding = Spvc.compiler_get_decoration(compiler, uniform.id, SpvDecoration.SpvDecorationBinding);
+            nuint sz;
+            RC(ctx, Spvc.compiler_get_declared_struct_size(compiler, Spvc.compiler_get_type_handle(compiler, uniform.base_type_id), &sz));
+            uniformBuffers[i] = new(binding, (uint)sz);
         }
 
-        return new ReflectedShader("main", spirv);
+        return new ReflectedShader("main", uniformBuffers, spirv)
+        {
+            NumSamplers = (uint)numTextureSamplers,
+            NumStorageBuffers = (uint)numStorageBuffers,
+            NumStorageTextures = (uint)numStorageTextures
+        };
     }
 }

@@ -139,8 +139,9 @@ public class ShaderBundleWriter
     static void WriteUTF8(BinaryWriter writer, string str)
     {
         var bytes = Encoding.UTF8.GetBytes(str);
-        WriteVarUInt32(writer, (uint)bytes.Length);
+        WriteVarUInt32(writer, (uint)(bytes.Length + 1));
         writer.Write(bytes);
+        writer.Write((byte)0);
     }
 
     static byte[] GetShaderBytes(GPUProgram? sh)
@@ -154,14 +155,24 @@ public class ShaderBundleWriter
         WriteVarUInt32(writer, sh.Vertex.NumSamplers);
         WriteVarUInt32(writer, sh.Vertex.NumStorageTextures);
         WriteVarUInt32(writer, sh.Vertex.NumStorageBuffers);
-        WriteVarUInt32(writer, sh.Vertex.NumUniformBuffers);
+        WriteVarUInt32(writer, (uint)sh.Vertex.UniformBuffers.Length);
+        foreach (var ub in sh.Vertex.UniformBuffers)
+        {
+            WriteVarUInt32(writer, ub.Binding);
+            WriteVarUInt32(writer, ub.SizeInBytes);
+        }
         WriteUTF8(writer, sh.Vertex.EntryPoint);
         WriteVarUInt32(writer, (uint)sh.Vertex.Code.Length);
         writer.Write(sh.Vertex.Code);
         WriteVarUInt32(writer, sh.Fragment.NumSamplers);
         WriteVarUInt32(writer, sh.Fragment.NumStorageTextures);
         WriteVarUInt32(writer, sh.Fragment.NumStorageBuffers);
-        WriteVarUInt32(writer, sh.Fragment.NumUniformBuffers);
+        WriteVarUInt32(writer, (uint)sh.Fragment.UniformBuffers.Length);
+        foreach (var ub in sh.Fragment.UniformBuffers)
+        {
+            WriteVarUInt32(writer, ub.Binding);
+            WriteVarUInt32(writer, ub.SizeInBytes);
+        }
         WriteUTF8(writer, sh.Fragment.EntryPoint);
         WriteVarUInt32(writer, (uint)sh.Fragment.Code.Length);
         writer.Write(sh.Fragment.Code);
