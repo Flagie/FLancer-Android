@@ -117,6 +117,9 @@ public static class MathHelper
                 Matrix4x4.CreateRotationZ(angles.Z);
     }
 
+    public static int Align(int value, int alignment) => (value + (alignment - 1)) & ~(alignment - 1);
+
+
     public static Quaternion QuatFromEulerDegrees(Vector3 angles) =>
         MatrixFromEulerDegrees(angles).ExtractRotation();
 

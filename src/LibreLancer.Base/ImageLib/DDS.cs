@@ -150,7 +150,7 @@ public static class DDS
         SurfaceFormat fmt;
         int w, h;
         var surface = LoadSurface(ref header, reader, out fmt, out w, out h);
-        var tex = new Texture2D(context, w, h, surface.Length > 1, fmt);
+        var tex = new Texture2D(context, w, h, surface.Length, fmt);
         for (var i = 0; i < surface.Length; i++)
             tex.SetData(i, null, surface[i]);
         return tex;
@@ -161,7 +161,7 @@ public static class DDS
         SurfaceFormat fmt;
         int w, h;
         var sfc = LoadSurface(ref header, reader, out fmt, out w, out h);
-        var tex = new TextureCube(context, w, sfc.Length > 1, fmt);
+        var tex = new TextureCube(context, w, sfc.Length, fmt);
         //Positive X
         for (var i = 0; i < sfc.Length; i++)
             tex.SetData(CubeMapFace.PositiveX, i, null, sfc[i]);

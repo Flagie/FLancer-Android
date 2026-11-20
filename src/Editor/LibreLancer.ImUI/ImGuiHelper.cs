@@ -183,7 +183,7 @@ public unsafe partial class ImGuiHelper
         SystemMonospace.AddRemapChar(ImGuiExt.ReplacementHash, '#');
 
         ImGuiShader.Compile(game.RenderContext);
-        dot = new Texture2D(game.RenderContext, 1, 1, false, SurfaceFormat.Bgra8);
+        dot = new Texture2D(game.RenderContext, 1, 1, 1, SurfaceFormat.Bgra8);
         var c = new Bgra8[] { Bgra8.White };
         dot.SetData(c);
         Theme.Apply(Scale);

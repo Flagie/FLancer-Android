@@ -46,7 +46,7 @@ public static class TGA
     private const int RGB = 2;
     private const int BW = 3;
 
-    public static Texture2D? TextureFromStream(RenderContext context, Stream stream, bool hasMipMaps = false,
+    public static Texture2D? TextureFromStream(RenderContext context, Stream stream, int levelCount = 1,
         Texture2D? target = null,
         int mipLevel = -1)
     {
@@ -64,7 +64,7 @@ public static class TGA
 
         if (target == null)
         {
-            var tex = new Texture2D(context, image.Width, image.Height, hasMipMaps, image.Format);
+            var tex = new Texture2D(context, image.Width, image.Height, levelCount, image.Format);
             tex.SetData(image.Data);
             tex.WithAlpha = image.Alpha;
             return tex;

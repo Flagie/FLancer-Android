@@ -18,16 +18,17 @@ internal interface IRenderContext : IDisposable
     IShader CreateShader(ReadOnlySpan<byte> program);
 
     IElementBuffer CreateElementBuffer(int count, bool isDynamic = false);
-    IVertexBuffer CreateVertexBuffer(Type type, int length, bool isStream = false);
     IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false);
 
     IInstanceBuffer CreateInstanceBuffer(IVertexBuffer parent, IVertexType type, int length);
 
-    ITexture2D CreateTexture2D(int width, int height, bool hasMipMaps, SurfaceFormat format);
+    ITexture2D CreateTexture2D(int width, int height, int levelCount, SurfaceFormat format);
 
-    ITextureCube CreateTextureCube(int size, bool mipMap, SurfaceFormat format);
+    ITextureCube CreateTextureCube(int size, int levelCount, SurfaceFormat format);
 
     IDepthBuffer CreateDepthBuffer(int width, int height, bool stencil);
+
+    ITexture2D CreateTextureForRenderTarget(int width, int height, int levelCount, SurfaceFormat format);
 
     IRenderTarget2D CreateRenderTarget2D(ITexture2D texture, IDepthBuffer? buffer);
 

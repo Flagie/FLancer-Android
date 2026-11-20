@@ -18,15 +18,17 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
     private WrapMode modeS = 0;
     private WrapMode modeT = 0;
 
-    public GLTextureCube (GLRenderContext ctx, int size, bool mipMap, SurfaceFormat format) : base(ctx)
+    public GLTextureCube (GLRenderContext ctx, int size, int levelCount, SurfaceFormat format) : base(ctx)
     {
         ID = GL.GenTexture();
         Size = size;
         Format = format;
         Format.GetGLFormat(out glInternalFormat, out glFormat, out glType);
-        LevelCount = mipMap ? CalculateMipLevels(size, size) : 1;
+        LevelCount = levelCount;
         //Bind the new TextureCube
         BindForModify(0);
+        // set level count
+        GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MAX_LEVEL, levelCount - 1);
         //enable filtering
         GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR);
         GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR);
@@ -78,12 +80,10 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
         }
     }
 
-    private int maxLevel = 0;
-    private int currentLevels = 0;
+
     public unsafe void SetData(CubeMapFace face, int level, Rectangle? rect, ReadOnlySpan<byte> data)
     {
         int target = face.ToGL();
-        maxLevel = Math.Max(level, maxLevel);
         BindForModify(0);
         GetMipSize (level, Size, Size, out int w, out int h);
         data = ConvertData(data, w, h); //Bgra5551 handling
@@ -149,10 +149,5 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
     {
         if(IsDisposed) throw new ObjectDisposedException("TextureCube");
         GLBind.BindTexture(unit, GL.GL_TEXTURE_CUBE_MAP, ID);
-        if(LevelCount > 1 && maxLevel != currentLevels) {
-            BindForModify(unit);
-            currentLevels = maxLevel;
-            GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MAX_LEVEL, maxLevel);
-        }
     }
 }

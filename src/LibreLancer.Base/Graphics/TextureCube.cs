@@ -12,10 +12,10 @@ public sealed class TextureCube : Texture
     private readonly ITextureCube impl;
     public int Size => impl.Size;
 
-    public TextureCube (RenderContext context, int size, bool mipMap, SurfaceFormat format) :
-        base(context, size, size, format, mipMap, 6)
+    public TextureCube (RenderContext context, int size, int levelCount, SurfaceFormat format) :
+        base(context, size, size, format, levelCount, 6)
     {
-        impl = context.Backend.CreateTextureCube(size, mipMap, RealFormat);
+        impl = context.Backend.CreateTextureCube(size, levelCount, RealFormat);
         SetBacking(impl);
     }
 

@@ -1,6 +1,5 @@
 using System;
 using System.Numerics;
-using LibreLancer.Graphics.Backends.OpenGL;
 using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics.Backends.Null;
@@ -22,14 +21,6 @@ internal class NullRenderContext : IRenderContext
     }
 
     public void SetCamera(ICamera camera)
-    {
-    }
-
-    public void Set2DState(bool cull, bool depth)
-    {
-    }
-
-    public void SetBlendMode(ushort mode)
     {
     }
 
@@ -61,23 +52,23 @@ internal class NullRenderContext : IRenderContext
     public IElementBuffer CreateElementBuffer(int count, bool isDynamic = false) =>
         new NullElementBuffer(count);
 
-    public IVertexBuffer CreateVertexBuffer(Type type, int length, bool isStream = false) =>
-        new NullVertexBuffer(type, length, isStream);
-
     public IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false) =>
         new NullVertexBuffer(type, length, isStream);
 
     public IInstanceBuffer CreateInstanceBuffer(IVertexBuffer parent, IVertexType type, int length) =>
         new NullVertexBuffer(type, length, true);
 
-    public ITexture2D CreateTexture2D(int width, int height, bool hasMipMaps, SurfaceFormat format) =>
-        new NullTexture2D(width, height, hasMipMaps, format, 1);
+    public ITexture2D CreateTexture2D(int width, int height, int levelCount, SurfaceFormat format) =>
+        new NullTexture2D(width, height, format, levelCount);
 
-    public ITextureCube CreateTextureCube(int size, bool mipMap, SurfaceFormat format) =>
+    public ITextureCube CreateTextureCube(int size, int levelCount, SurfaceFormat format) =>
         new NullTextureCube(size, format, 1, 256 * 256 * 6);
 
     public IDepthBuffer CreateDepthBuffer(int width, int height, bool stencil) =>
         new NullDepthBuffer();
+
+    public ITexture2D CreateTextureForRenderTarget(int width, int height, int levelCount, SurfaceFormat format)
+        => new NullTexture2D(width, height, format, levelCount);
 
     public IRenderTarget2D CreateRenderTarget2D(ITexture2D texture, IDepthBuffer? buffer) =>
         new NullRenderTarget2D(texture.Width, texture.Height);

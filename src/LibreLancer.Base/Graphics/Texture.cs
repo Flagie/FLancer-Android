@@ -28,7 +28,7 @@ public abstract class Texture : IDisposable
         format == SurfaceFormat.Dxt5;
 
     protected internal Texture(RenderContext ctx, int width, int height,
-        SurfaceFormat format, bool hasMipMaps, int surfaceCount)
+        SurfaceFormat format, int levelCount, int surfaceCount)
     {
         ID = Interlocked.Increment(ref _unique);
         Format = RealFormat = format;
@@ -39,7 +39,7 @@ public abstract class Texture : IDisposable
             RealFormat = SurfaceFormat.Bgra8;
         }
 
-        EstimatedTextureMemory = CalculateSize(width, height, RealFormat, hasMipMaps)
+        EstimatedTextureMemory = CalculateSize(width, height, RealFormat, levelCount)
                                  * surfaceCount;
     }
 
@@ -84,7 +84,7 @@ public abstract class Texture : IDisposable
     }
 
     static int CalculateSize(int width, int height,
-        SurfaceFormat format, bool hasMipMaps)
+        SurfaceFormat format, int levelCount)
     {
         int imageSize;
         switch (format)
@@ -100,7 +100,7 @@ public abstract class Texture : IDisposable
                 imageSize = width * height * format.GetSizeEstimate();
                 break;
         }
-        return hasMipMaps ? (int)(imageSize * 1.33f) : imageSize;
+        return levelCount > 1 ? (int)(imageSize * 1.33f) : imageSize;
     }
 
     protected void SetBacking(ITexture implementation) => Backing = implementation;

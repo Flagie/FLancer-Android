@@ -23,20 +23,20 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
     private WrapMode modeS = (WrapMode)(-1);
     private WrapMode modeT = (WrapMode)(-1);
 
-    public GLTexture2D(GLRenderContext rc, int width, int height, bool hasMipMaps, SurfaceFormat format) : base(rc)
+    public GLTexture2D(GLRenderContext rc, int width, int height, int levelCount, SurfaceFormat format) : base(rc)
     {
         this.rc = rc;
         Width = width;
         Height = height;
         Format = format;
         Format.GetGLFormat(out glInternalFormat, out glFormat, out glType);
-        LevelCount = hasMipMaps ? CalculateMipLevels(width, height) : 1;
-        currentLevels = hasMipMaps ? (LevelCount - 1) : 0;
+        LevelCount = levelCount;
         //Bind the new Texture2D
         GLBind.Trash();
         ID = GL.GenTexture();
         BindForModify(0);
         //initialise the texture data
+        GL.TexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAX_LEVEL, levelCount - 1);
         var imageSize = 0;
         Dxt1 = format == SurfaceFormat.Dxt1;
         if (glFormat == GL.GL_NUM_COMPRESSED_TEXTURE_FORMATS)
@@ -74,10 +74,6 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
                 Width, Height, 0,
                 glFormat, glType, IntPtr.Zero);
         }
-        EstimatedTextureMemory = imageSize == 0 ? Width * Height * format.GetSizeEstimate() : imageSize;
-        if (hasMipMaps) {
-            EstimatedTextureMemory = (int) (EstimatedTextureMemory * 1.33f);
-        }
         //enable filtering
         GL.TexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR);
         GL.TexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR);
@@ -108,10 +104,6 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
     {
         if(IsDisposed) throw new ObjectDisposedException("Texture2D");
         GLBind.BindTexture(unit, GL.GL_TEXTURE_2D, ID);
-        if(LevelCount > 1 && maxLevel != currentLevels) {
-            currentLevels = maxLevel;
-            GL.TexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAX_LEVEL, maxLevel);
-        }
     }
 
     public Task<byte[]> GetDataAsync()
@@ -148,10 +140,6 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
         });
         return ts.Task;
     }
-
-    private int maxLevel = 0;
-    private int currentLevels = 0;
-
 
     public void GetData<T>(T[] data) where T : struct
     {
@@ -192,7 +180,6 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
 
     public unsafe void SetData(int level, Rectangle? rect, ReadOnlySpan<byte> data)
     {
-        maxLevel = Math.Max(level, maxLevel);
         BindForModify(0);
         GetMipSize (level, Width, Height, out int w, out int h);
         data = ConvertData(data, w, h); //Bgra5551 handling

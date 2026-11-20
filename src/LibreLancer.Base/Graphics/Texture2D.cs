@@ -15,11 +15,18 @@ public class Texture2D : Texture
     public int Height => Backing.Height;
     public bool WithAlpha { get; set; }
 
-    public Texture2D(RenderContext context, int width, int height, bool hasMipMaps = false, SurfaceFormat format = SurfaceFormat.Bgra8)
-    : base(context, width, height, format, hasMipMaps, 1)
+    public Texture2D(RenderContext context, int width, int height, int levelCount = 1, SurfaceFormat format = SurfaceFormat.Bgra8)
+    : base(context, width, height, format, levelCount, 1)
     {
-        Backing = context.Backend.CreateTexture2D(width, height, hasMipMaps, RealFormat);
+        Backing = context.Backend.CreateTexture2D(width, height, levelCount, RealFormat);
         SetBacking(Backing);
+    }
+
+    internal Texture2D(ITexture2D backing, RenderContext context)
+        : base(context, backing.Width, backing.Height, backing.Format, backing.LevelCount, 1)
+    {
+        Backing = backing;
+        SetBacking(backing);
     }
 
     public Task<byte[]> GetDataAsync()

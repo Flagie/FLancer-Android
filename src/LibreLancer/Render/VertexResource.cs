@@ -89,7 +89,7 @@ namespace LibreLancer.Render
                 elementBuffer.Expand(elementBuffer.IndexCount + INITIAL_ELEMENT_BUFFER_SIZE);
             }
 
-            elementBuffer.SetData(indices, indices.Length, startIndex);
+            elementBuffer.SetData(indices, startIndex);
 
             if (!buffersByType.TryGetValue(format.FVF, out var buffer))
             {
@@ -121,7 +121,7 @@ namespace LibreLancer.Render
                 elementBuffer.Expand(elementBuffer.IndexCount + INITIAL_ELEMENT_BUFFER_SIZE);
             }
 
-            elementBuffer.SetData(indices, indices.Length, startIndex);
+            elementBuffer.SetData(indices, startIndex);
             var r = new IndexResource()
             {
                 Allocator = this,

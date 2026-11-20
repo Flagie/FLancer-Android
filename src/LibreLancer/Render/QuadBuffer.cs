@@ -117,7 +117,7 @@ namespace LibreLancer.Render
         {
             if(!uploading) throw new InvalidOperationException();
             uploading = false;
-            VertexBuffer.SetData<VertexBillboardColor2>(gpuVertices.Slice(0, vertexOffset));
+            VertexBuffer.EndStreaming(vertexOffset);
             vertexOffset = 0;
         }
 

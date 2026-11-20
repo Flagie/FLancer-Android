@@ -61,7 +61,7 @@ public static class Generic
             (image.Data[i + 2], image.Data[i]) = (image.Data[i], image.Data[i + 2]);
         }
 
-        var texture = new Texture2D(context, image.Width, image.Height, false, SurfaceFormat.Bgra8);
+        var texture = new Texture2D(context, image.Width, image.Height);
         texture.SetData(image.Data);
         return texture;
     }

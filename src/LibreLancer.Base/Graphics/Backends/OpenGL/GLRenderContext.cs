@@ -753,9 +753,6 @@ internal class GLRenderContext : IRenderContext
     public IElementBuffer CreateElementBuffer(int count, bool isDynamic = false) =>
         new GLElementBuffer(this, count, isDynamic);
 
-    public IVertexBuffer CreateVertexBuffer(Type type, int length, bool isStream = false) =>
-        new GLVertexBuffer(this, type, length, isStream);
-
     public IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false) =>
         new GLVertexBuffer(this, type, length, isStream);
 
@@ -765,11 +762,14 @@ internal class GLRenderContext : IRenderContext
     public IDepthBuffer CreateDepthBuffer(int width, int height, bool stencil) =>
         new GLDepthBuffer(width, height, stencil);
 
-    public ITexture2D CreateTexture2D(int width, int height, bool hasMipMaps, SurfaceFormat format) =>
-        new GLTexture2D(this, width, height, hasMipMaps, format);
+    public ITexture2D CreateTextureForRenderTarget(int width, int height, int levelCount, SurfaceFormat format)
+        => new GLTexture2D(this, width, height, levelCount, format);
 
-    public ITextureCube CreateTextureCube(int size, bool mipMap, SurfaceFormat format) =>
-        new GLTextureCube(this, size, mipMap, format);
+    public ITexture2D CreateTexture2D(int width, int height, int levelCount, SurfaceFormat format) =>
+        new GLTexture2D(this, width, height, levelCount, format);
+
+    public ITextureCube CreateTextureCube(int size, int levelCount, SurfaceFormat format) =>
+        new GLTextureCube(this, size, levelCount, format);
 
     public IRenderTarget2D CreateRenderTarget2D(ITexture2D texture, IDepthBuffer? buffer) =>
         new GLRenderTarget2D(this, (GLTexture2D)texture, buffer as GLDepthBuffer);

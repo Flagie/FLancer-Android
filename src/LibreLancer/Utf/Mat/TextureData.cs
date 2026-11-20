@@ -52,7 +52,8 @@ namespace LibreLancer.Utf.Mat
                     }
                     else if (type.StartsWith ("mip", StringComparison.OrdinalIgnoreCase))
                     {
-                        var tga = ImageLib.TGA.TextureFromStream(context, stream, levels != null);
+                        int levelCount = levels?.Count ?? 1;
+                        var tga = ImageLib.TGA.TextureFromStream(context, stream, levelCount);
                         if(tga == null) {
                             FLLog.Error("Mat","Texture " + texname + "\\MIP0" + " is bad");
                             Texture = null;
@@ -63,7 +64,7 @@ namespace LibreLancer.Utf.Mat
                             foreach (var lv in levels)
                             {
                                 using var s2 = new MemoryStream(lv.Value);
-                                ImageLib.TGA.TextureFromStream(context, s2, true, tga, lv.Key);
+                                ImageLib.TGA.TextureFromStream(context, s2, levels.Count, tga, lv.Key);
                             }
                         }
                         Texture = tga;

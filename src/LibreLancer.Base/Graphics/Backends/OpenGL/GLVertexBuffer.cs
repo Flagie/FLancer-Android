@@ -25,21 +25,6 @@ internal class GLVertexBuffer : IVertexBuffer
     public IVertexType VertexType => vertextype;
     private GLRenderContext ctx;
 
-    public GLVertexBuffer(GLRenderContext ctx, Type type, int length, bool isStream = false)
-    {
-        this.ctx = ctx;
-        this.type = type;
-        try
-        {
-            vertextype = (IVertexType)Activator.CreateInstance(type)!;
-        }
-        catch (Exception)
-        {
-            throw new Exception($"{type.FullName} is not a valid IVertexType");
-        }
-        Create(length, isStream);
-    }
-
     public GLVertexBuffer(GLRenderContext ctx, IVertexType type, int length, bool isStream = false)
     {
         this.ctx = ctx;
@@ -152,23 +137,16 @@ internal class GLVertexBuffer : IVertexBuffer
     public IntPtr BeginStreaming()
     {
         if (isDisposed) throw new ObjectDisposedException(nameof(VertexBuffer));
-        if (!streaming) throw new InvalidOperationException("not streaming buffer");
         return (IntPtr)(buffer ?? throw new InvalidOperationException("Buffer was not initialized"));
     }
 
     //Count is for if emulation is required
     public void EndStreaming(int count)
     {
-        if (!streaming)
-        {
-            throw new InvalidOperationException("not streaming buffer");
-        }
-
         if (count == 0)
         {
             return;
         }
-
         GL.BindBuffer(GL.GL_ARRAY_BUFFER, VBO);
         GL.BufferData(GL.GL_ARRAY_BUFFER, (IntPtr)(VertexCount * Declaration!.Stride), IntPtr.Zero, GL.GL_STREAM_DRAW);
         GL.BufferSubData(GL.GL_ARRAY_BUFFER, IntPtr.Zero, (IntPtr) (count * Declaration.Stride), (IntPtr)(buffer ?? throw new InvalidOperationException("Buffer was not initalized")));
