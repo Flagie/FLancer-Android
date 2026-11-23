@@ -24,7 +24,9 @@ class SDLRenderContext : IRenderContext
     public SDL_GPUTextureFormat DepthStencilFormat;
     public SDLElementBuffer ImmediateElements;
     //internal state
+    private bool isDebug;
     private List<IntPtr> claimedWindows = new();
+    private bool windowSupportsImmediate; // SDL_WindowSupportsGPUPresentMode is a slow query, cache.
     private HashSet<VertexInputDescription> vertexInputs = new();
     private SDL_GPUPresentMode currentPresentMode = (SDL_GPUPresentMode) (-1);
     public SDLRenderTarget2D WindowBackbuffer;
@@ -33,7 +35,6 @@ class SDLRenderContext : IRenderContext
     public SDLTexture[] VertexTextures = new SDLTexture[8];
     public SamplerState[] VertexSamplers = new SamplerState[8];
     private SDLTexture dummyTexture;
-    private bool didSomething = false;
     //uploads
     private const int MaxUploadCycleCount = 4;
     private const int TransferBufferSize = 16777216; //16MiB
@@ -121,7 +122,7 @@ class SDLRenderContext : IRenderContext
     {
         if (!vsync)
         {
-            return SDL_WindowSupportsGPUPresentMode(Device, Window, SDL_GPUPresentMode.SDL_GPU_PRESENTMODE_IMMEDIATE)
+            return windowSupportsImmediate
                 ? SDL_GPUPresentMode.SDL_GPU_PRESENTMODE_IMMEDIATE
                 : SDL_GPUPresentMode.SDL_GPU_PRESENTMODE_VSYNC;
         }
@@ -135,12 +136,13 @@ class SDLRenderContext : IRenderContext
     }
 
 
-    private SDLRenderContext(IntPtr dev, IntPtr win, SDL_GPUShaderFormat bytecodeFormat)
+    private SDLRenderContext(IntPtr dev, IntPtr win, SDL_GPUShaderFormat bytecodeFormat, bool debug)
     {
         Device = dev;
         Window = win;
         BytecodeFormat = bytecodeFormat;
         claimedWindows.Add(win);
+        isDebug = debug;
 
         string driver = SDL_GetGPUDeviceDriver(dev);
         var props = SDL_GetGPUDeviceProperties(dev);
@@ -263,6 +265,9 @@ class SDLRenderContext : IRenderContext
             clearColorShader = new SDLShader(this, bundle.GetShader(0));
             clearDepthShader = new SDLShader(this, bundle.GetShader(1));
         }
+
+        windowSupportsImmediate =
+            SDL_WindowSupportsGPUPresentMode(Device, Window, SDL_GPUPresentMode.SDL_GPU_PRESENTMODE_IMMEDIATE);
     }
 
     static int SDL_VERSIONNUM(int major, int minor, int patch) =>
@@ -276,6 +281,8 @@ class SDLRenderContext : IRenderContext
             FLLog.Info("GPU", "SDL_GetVersion() reporting < 3.4.0, SDL_GPU disabled.");
             return null;
         }
+
+        var debug = Platform.GetHintBoolean("librelancer_gpudebug", false);
         var props = SDL_CreateProperties();
         SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true);
         SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_MSL_BOOLEAN, true);
@@ -283,8 +290,7 @@ class SDLRenderContext : IRenderContext
         // If we can't get hardware accelerated vulkan (e.g. it only returns lavapipe),
         // fall back to OpenGL. SW rendering can be handled there.
         SDL_SetBooleanProperty(props, "SDL.gpu.device.create.vulkan.requirehardwareacceleration", true);
-        SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_DEBUGMODE_BOOLEAN,
-            Platform.GetHintBoolean("librelancer_gpudebug", false));
+        SDL_SetBooleanProperty(props, SDL_PROP_GPU_DEVICE_CREATE_DEBUGMODE_BOOLEAN, debug);
 
         var dev = SDL_CreateGPUDeviceWithProperties(props);
         if (dev == IntPtr.Zero)
@@ -318,7 +324,8 @@ class SDLRenderContext : IRenderContext
             SDL_DestroyGPUDevice(dev);
             return null;
         }
-        return new(dev, sdlWin, bytecodeFormat);
+
+        return new(dev, sdlWin, bytecodeFormat, debug);
     }
 
 
@@ -405,41 +412,6 @@ class SDLRenderContext : IRenderContext
         ReadOnlySpan<byte> data,
         bool cycle)
     {
-        /*if (CopyPass == IntPtr.Zero)
-            throw new InvalidOperationException("SetBufferData: copy pass is missing");
-
-        didSomething = true;
-        var createInfo = new SDL_GPUTransferBufferCreateInfo()
-        {
-            usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-            size = (uint)data.Length,
-            props = 0,
-        };
-        var transferBuffer = SDLChecked.SDL_CreateGPUTransferBuffer(Device, createInfo);
-        if (transferBuffer == IntPtr.Zero)
-            throw CreateException("SDLChecked.SDL_CreateGPUTransferBuffer (buffer upload) failed");
-
-        var bufptr = SDL_MapGPUTransferBuffer(Device, transferBuffer, false);
-        if (bufptr == IntPtr.Zero)
-            throw CreateException("SDL_MapGPUTransferBuffer (buffer upload) failed");
-
-        var dest = new Span<byte>((void*)(bufptr), data.Length);
-        data.CopyTo(dest);
-        SDL_UnmapGPUTransferBuffer(Device, transferBuffer);
-        SDL_InsertGPUDebugLabel(uploadCommandBuffer, "SetBufferData");
-        SDL_UploadToGPUBuffer(
-            CopyPass,
-            new() {
-                transfer_buffer = transferBuffer,
-                offset = 0
-            },
-            new() {
-                buffer = buffer,
-                offset = (uint)destOffset,
-                size = (uint)data.Length
-            },
-            false);
-        SDL_ReleaseGPUTransferBuffer(Device, transferBuffer);*/
         IntPtr transferBuffer = bufferUploadBuffer;
         int transferOffset = bufferUploadBufferOffset;
         bool transferCycle = bufferUploadBufferOffset == 0;
@@ -518,54 +490,6 @@ class SDLRenderContext : IRenderContext
     {
         if (w < 1 || h < 1 || d < 1)
             throw new InvalidOperationException("Bad dimensions");
-        /*if (CopyPass == IntPtr.Zero)
-            throw new InvalidOperationException("SetTextureData: copy pass is missing or belongs to another command buffer");
-
-        didSomething = true;
-        var createInfo = new SDL_GPUTransferBufferCreateInfo()
-        {
-            usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-            size = (uint)data.Length,
-            props = 0,
-        };
-        var transferBuffer = SDLChecked.SDL_CreateGPUTransferBuffer(Device, createInfo);
-        if (transferBuffer == IntPtr.Zero)
-            throw CreateException("SDLChecked.SDL_CreateGPUTransferBuffer (texture upload) failed");
-
-        var bufptr = SDL_MapGPUTransferBuffer(Device, transferBuffer, false);
-        if (bufptr == IntPtr.Zero)
-            throw CreateException("SDL_MapGPUTransferBuffer (texture upload) failed");
-
-        var dest = new Span<byte>((void*)(bufptr), data.Length);
-        data.CopyTo(dest);
-        SDL_UnmapGPUTransferBuffer(Device, transferBuffer);
-
-        SDL_InsertGPUDebugLabel(uploadCommandBuffer, "SetTextureData");
-        FLLog.Info("GPU", $"Upload texture: {texture}, CopyPass: {CopyPass}, CommandBuffer: {uploadCommandBuffer}");
-        SDL_UploadToGPUTexture(
-            CopyPass,
-            new()
-            {
-                transfer_buffer = transferBuffer,
-                offset = 0,
-                pixels_per_row = 0,
-                rows_per_layer = 0
-            },
-            new()
-            {
-                texture = texture,
-                layer = (uint)layer,
-                mip_level = (uint)mipLevel,
-                x = (uint)x,
-                y = (uint)y,
-                z = (uint)z,
-                w = (uint)w,
-                h = (uint)h,
-                d = (uint)d
-            },
-            false
-        );
-        SDL_ReleaseGPUTransferBuffer(Device, transferBuffer);*/
         var transferOffset = MathHelper.Align(textureUploadBufferOffset, (int)SDL_GPUTextureFormatTexelBlockSize(format));
         var transferBuffer = textureUploadBuffer;
         bool transferCycle = transferOffset == 0;
@@ -854,7 +778,6 @@ class SDLRenderContext : IRenderContext
             ClearScissored(clearColor, true, true);
             return;
         }
-        didSomething = true;
         nextClearColor = true;
         nextClearDepth = true;
         nextClearColorValue = clearColor;
@@ -868,7 +791,6 @@ class SDLRenderContext : IRenderContext
             ClearScissored(clearColor, true, false);
             return;
         }
-        didSomething = true;
         nextClearColor = true;
         nextClearColorValue = clearColor;
         needNewRenderPass = true;
@@ -881,7 +803,6 @@ class SDLRenderContext : IRenderContext
             ClearScissored(Color4.Black, false, true);
             return;
         }
-        didSomething = true;
         nextClearDepth = true;
         needNewRenderPass = true;
     }
@@ -1118,6 +1039,12 @@ class SDLRenderContext : IRenderContext
         needNewRenderPass = true;
     }
 
+    void GpuDebugLabel(IntPtr commandBuffer, string label)
+    {
+        if (!isDebug) return;
+        SDL_InsertGPUDebugLabel(commandBuffer, label);
+    }
+
     public unsafe void DrawGPUIndexedPrimitives(
         PrimitiveTypes primitives,
         VertexBufferBinding vertexBuffer,
@@ -1129,7 +1056,6 @@ class SDLRenderContext : IRenderContext
         int instanceCount = 1,
         int startInstance = 0)
     {
-        didSomething = true;
         if (currentShader is not SDLShader shader)
             throw new Exception("Cannot draw without a shader");
         // Set camera.
@@ -1192,9 +1118,9 @@ class SDLRenderContext : IRenderContext
 
         shader.BindStorageBuffers(this, renderPass, renderCommandBuffer, ref PassData);
         shader.PushUniforms(renderCommandBuffer, ref PassData);
-        shader.BindTextures(this, renderPass);
+        shader.BindTextures(this, renderPass, ref PassData);
 
-        SDL_InsertGPUDebugLabel(renderCommandBuffer, "Draw");
+        GpuDebugLabel(renderCommandBuffer, "Draw");
         // draw!!!
         if (elementBuffer == null)
         {
@@ -1292,6 +1218,7 @@ class SDLRenderContext : IRenderContext
         {
             currentPresentMode = (SDL_GPUPresentMode)(-1);
             Window = sdlWindow;
+            windowSupportsImmediate = SDL_WindowSupportsGPUPresentMode(Device, Window, SDL_GPUPresentMode.SDL_GPU_PRESENTMODE_IMMEDIATE);
             if (!claimedWindows.Contains(sdlWindow))
             {
                 if (!SDL_ClaimWindowForGPUDevice(Device, sdlWindow))
@@ -1334,10 +1261,6 @@ class SDLRenderContext : IRenderContext
 
     public void BeginFrame()
     {
-        if (didSomething)
-        {
-            FlushCommands();
-        }
         CreateWindowBackbuffer();
     }
 
@@ -1397,7 +1320,6 @@ class SDLRenderContext : IRenderContext
             });
         }
         FlushCommands();
-        didSomething = false;
     }
 
     public Point GetDrawableSize(IntPtr sdlWindow)

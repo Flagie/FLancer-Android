@@ -12,9 +12,6 @@ class SDLShader : IShader
 
     record struct MergedUniform(uint Binding, uint SizeInBytes, int Vertex, int Fragment);
 
-    private const int StageVertex = (1 << 0);
-    private const int StageFragment = (1 << 1);
-
     private UniformBlockStore blocks;
 
     private uint[] vtxBuffers;
@@ -160,32 +157,46 @@ class SDLShader : IShader
 
     public void BindTextures(
         SDLRenderContext ctx,
-        IntPtr renderPass)
+        IntPtr renderPass,
+        ref RenderPassData passData)
     {
         Span<SDL3.SDL_GPUTextureSamplerBinding> bindings = stackalloc SDL3.SDL_GPUTextureSamplerBinding[8];
         if (fragmentTextures > 0)
         {
+            var fragBindings = bindings.Slice(0, fragmentTextures);
             for (int i = 0; i < fragmentTextures; i++)
             {
-                bindings[i] = new SDL3.SDL_GPUTextureSamplerBinding()
+                fragBindings[i] = new SDL3.SDL_GPUTextureSamplerBinding()
                 {
                     texture = ctx.FragmentTextures[i].Texture,
                     sampler = ctx.GetSampler(ctx.FragmentSamplers[i])
                 };
             }
-            SDL3.SDL_BindGPUFragmentSamplers(renderPass, 0, bindings, (uint)fragmentTextures);
+
+            if (RenderPassData.SamplersNeedUpdate(RenderPassData.GetCurrentFragmentSamplers(ref passData), fragBindings))
+            {
+                passData.SetCurrentFragmentSamplers(fragBindings);
+                SDL3.SDL_BindGPUFragmentSamplers(renderPass, 0, fragBindings, (uint)fragmentTextures);
+            }
         }
         if (vertexTextures > 0)
         {
+            var vertBindings = bindings.Slice(0, vertexTextures);
             for (int i = 0; i < vertexTextures; i++)
             {
-                bindings[i] = new SDL3.SDL_GPUTextureSamplerBinding()
+                vertBindings[i] = new SDL3.SDL_GPUTextureSamplerBinding()
                 {
                     texture = ctx.VertexTextures[i].Texture,
                     sampler = ctx.GetSampler(ctx.VertexSamplers[i])
                 };
             }
-            SDL3.SDL_BindGPUVertexSamplers(renderPass, 0, bindings, (uint)vertexTextures);
+
+            if (RenderPassData.SamplersNeedUpdate(RenderPassData.GetCurrentVertexSamplers(ref passData),
+                    vertBindings))
+            {
+                passData.SetCurrentFragmentSamplers(vertBindings);
+                SDL3.SDL_BindGPUVertexSamplers(renderPass, 0, vertBindings, (uint)vertexTextures);
+            }
         }
     }
 
@@ -193,12 +204,13 @@ class SDLShader : IShader
         SDLRenderContext ctx,
         IntPtr renderPass,
         IntPtr commandBuffer,
-        ref RenderPassData buf)
+        ref RenderPassData data)
     {
         Span<IntPtr> buffers = stackalloc IntPtr[8];
         int* offsets = stackalloc int[8];
         if (vtxBuffers.Length > 0)
         {
+            var vtxBindings = buffers.Slice(0, vtxBuffers.Length);
             for (int i = 0; i < vtxBuffers.Length; i++)
             {
                 var b = vtxBuffers[i];
@@ -210,17 +222,24 @@ class SDLShader : IShader
                 buffers[i] = bstr.Buffer.Buffer;
                 offsets[i] = bstr.Offset;
             }
-            SDL3.SDL_BindGPUVertexStorageBuffers(renderPass, 0, buffers, (uint)vtxBuffers.Length);
+            if (RenderPassData.StorageNeedUpdate(RenderPassData.GetCurrentVertexStorage(ref data), vtxBindings))
+            {
+                data.SetCurrentVertexStorage(vtxBindings);
+                SDL3.SDL_BindGPUVertexStorageBuffers(renderPass, 0, buffers, (uint)vtxBuffers.Length);
+            }
             int start = vertCameraBuffer ? 1 : 0;
             int len = vtxBuffers.Length - start;
             if (len > 0)
             {
                 SDL3.SDL_PushGPUVertexUniformData(commandBuffer, vertStorageOffsets, (IntPtr)(&offsets[start]),
                     (uint)(4 * len));
+                data.VertexSlots[(int)vertStorageOffsets] = default;
             }
         }
         if (fragBuffers.Length > 0)
         {
+            var fragBinding = buffers.Slice(0, fragBuffers.Length);
+
             for (int i = 0; i < fragBuffers.Length; i++)
             {
                 var b = fragBuffers[i];
@@ -232,13 +251,18 @@ class SDLShader : IShader
                 buffers[i] = bstr.Buffer.Buffer;
                 offsets[i] = bstr.Offset;
             }
-            SDL3.SDL_BindGPUFragmentStorageBuffers(renderPass, 0, buffers, (uint)fragBuffers.Length);
+            if (RenderPassData.StorageNeedUpdate(RenderPassData.GetCurrentFragmentStorage(ref data), fragBinding))
+            {
+                data.SetCurrentFragmentStorage(fragBinding);
+                SDL3.SDL_BindGPUFragmentStorageBuffers(renderPass, 0, buffers, (uint)fragBuffers.Length);
+            }
             int start = fragCameraBuffer ? 1 : 0;
             int len = fragBuffers.Length - start;
             if (len > 0)
             {
                 SDL3.SDL_PushGPUFragmentUniformData(commandBuffer, fragStorageOffsets, (IntPtr)(&offsets[start]),
                     (uint)(4 * len));
+                data.FragmentSlots[(int)vertStorageOffsets] = default;
             }
         }
     }
@@ -248,8 +272,7 @@ class SDLShader : IShader
         for (int i = 0; i < blocks.Blocks.Length; i++)
         {
             ref var b = ref blocks.Blocks[i];
-            if (blocks.UpdateBlock(i, out _) ||
-                ((blocks.BlocksSet & (1 << i)) != 0))
+            if (blocks.UpdateBlock(i, out _))
             {
                 if (b.VertexBinding != -1)
                 {
@@ -267,7 +290,7 @@ class SDLShader : IShader
                     buf.FragmentSlots[b.FragmentBinding].DataSize = b.SizeInBytes;
                 }
             }
-            /*else if ((blocks.BlocksSet & (1 << i)) != 0)
+            else if ((blocks.BlocksSet & (1 << i)) != 0)
             {
                 if (b.VertexBinding != -1 &&
                     (buf.VertexSlots[b.VertexBinding].Data != b.BlockCurrent || buf.VertexSlots[b.VertexBinding].DataSize != b.SizeInBytes))
@@ -286,7 +309,7 @@ class SDLShader : IShader
                     buf.FragmentSlots[b.FragmentBinding].Data = b.BlockCurrent;
                     buf.FragmentSlots[b.FragmentBinding].DataSize = b.SizeInBytes;
                 }
-            }*/
+            }
         }
     }
 

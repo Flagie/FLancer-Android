@@ -413,9 +413,12 @@ internal class SDL3Game : IGame
         //Create Window
 
         var hiddenFlag = loop.Splash ? SDL3.SDL_WindowFlags.SDL_WINDOW_HIDDEN : 0;
-        var flags = SDL3.SDL_WindowFlags.SDL_WINDOW_OPENGL | SDL3.SDL_WindowFlags.SDL_WINDOW_RESIZABLE |
+        var flags = SDL3.SDL_WindowFlags.SDL_WINDOW_RESIZABLE |
                     SDL3.SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY |
                     hiddenFlag;
+        var ren = Platform.GetHintString("librelancer_renderer", "sdlgpu");
+        if (!ren.Equals("sdlgpu", StringComparison.OrdinalIgnoreCase))
+            flags |= SDL3.SDL_WindowFlags.SDL_WINDOW_OPENGL;
         if (IsFullScreen)
             flags |= SDL3.SDL_WindowFlags.SDL_WINDOW_FULLSCREEN;
         var sdlWin = SDL3.SDL_CreateWindow(Title, Width, height, flags);
@@ -447,10 +450,20 @@ internal class SDL3Game : IGame
         SDL3.SDL_SetEventEnabled((uint)SDL3.SDL_EventType.SDL_EVENT_DROP_FILE, true);
         windowptr = sdlWin;
         IRenderContext? renderBackend = null;
-        var ren = Platform.GetHintString("librelancer_renderer", "sdlgpu");
+        bool isGL = true;
         if (ren.Equals("sdlgpu", StringComparison.OrdinalIgnoreCase))
         {
             renderBackend = SDLRenderContext.Create(sdlWin);
+            if (renderBackend == null)
+            {
+                SDL3.SDL_DestroyWindow(sdlWin);
+                flags |= SDL3.SDL_WindowFlags.SDL_WINDOW_OPENGL;
+                sdlWin = SDL3.SDL_CreateWindow(Title, Width, height, flags);
+            }
+            else
+            {
+                isGL = false;
+            }
         }
         renderBackend ??= GLRenderContext.Create(sdlWin);
         if (renderBackend == null)
