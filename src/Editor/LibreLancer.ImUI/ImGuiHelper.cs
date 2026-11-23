@@ -715,11 +715,11 @@ public unsafe partial class ImGuiHelper
             }
 
             gibo = new ElementBuffer(game.RenderContext, lerpIndexCount, true);
-            gibo.SetData(quadIndices);
+            gibo.SetData(quadIndices, SetOption.Keep);
             gvbo.SetElementBuffer(gibo);
         }
 
-        gvbo?.SetData(lerpVerts.AsSpan());
+        gvbo?.SetData(lerpVerts.AsSpan(), SetOption.Discard);
         lerpVerts.Clear();
     }
 
@@ -823,8 +823,8 @@ public unsafe partial class ImGuiHelper
                 vbo.SetElementBuffer(ibo);
             }
 
-            vbo?.SetData(new ReadOnlySpan<DrawVert>((void*) cmd_list->VtxBuffer.Data, vtxCount));
-            ibo?.SetData(new ReadOnlySpan<ushort>((void*) cmd_list->IdxBuffer.Data, idxCount));
+            vbo?.SetData(new ReadOnlySpan<DrawVert>((void*) cmd_list->VtxBuffer.Data, vtxCount), SetOption.Discard);
+            ibo?.SetData(new ReadOnlySpan<ushort>((void*)cmd_list->IdxBuffer.Data, idxCount), SetOption.Discard);
 
             for (int cmd_i = 0; cmd_i < cmd_list->CmdBuffer.Size; cmd_i++)
             {

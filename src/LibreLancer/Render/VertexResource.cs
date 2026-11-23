@@ -89,7 +89,7 @@ namespace LibreLancer.Render
                 elementBuffer.Expand(elementBuffer.IndexCount + INITIAL_ELEMENT_BUFFER_SIZE);
             }
 
-            elementBuffer.SetData(indices, startIndex);
+            elementBuffer.SetData(indices, SetOption.Keep, startIndex);
 
             if (!buffersByType.TryGetValue(format.FVF, out var buffer))
             {
@@ -121,7 +121,7 @@ namespace LibreLancer.Render
                 elementBuffer.Expand(elementBuffer.IndexCount + INITIAL_ELEMENT_BUFFER_SIZE);
             }
 
-            elementBuffer.SetData(indices, startIndex);
+            elementBuffer.SetData(indices, SetOption.Keep, startIndex);
             var r = new IndexResource()
             {
                 Allocator = this,
@@ -276,7 +276,7 @@ namespace LibreLancer.Render
                     VertexBuffer.Expand(VertexBuffer.VertexCount + chunkSize);
                 }
 
-                VertexBuffer.SetData<byte>(vertices, baseVertex);
+                VertexBuffer.SetData<byte>(vertices, SetOption.Keep, baseVertex);
             }
 
             public void Free(VertexResource resource)

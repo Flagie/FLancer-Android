@@ -11,6 +11,7 @@ using LibreLancer.Dialogs;
 using LibreLancer.Graphics;
 using LibreLancer.Graphics.Backends;
 using LibreLancer.Graphics.Backends.OpenGL;
+using LibreLancer.Graphics.Backends.SDLGPU;
 
 namespace LibreLancer.Platforms;
 
@@ -44,6 +45,48 @@ internal class SDL3Game : IGame
         *((IntPtr*)(IntPtr)_mimeTypes) = (IntPtr)arrayMimetypeNative1;
     }
 
+    [UnmanagedCallersOnly]
+    static unsafe void LogFunction(IntPtr userdata, int category, SDL3.SDL_LogPriority priority, byte* message)
+    {
+        var msg = Marshal.PtrToStringUTF8((IntPtr)message) ?? "(null)";
+        switch (priority)
+        {
+            case SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_CRITICAL:
+            case SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_ERROR:
+                FLLog.Error("SDL", msg);
+                break;
+            case SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_WARN:
+                FLLog.Error("SDL", msg);
+                break;
+            case SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_INFO:
+                FLLog.Info("SDL", msg);
+                break;
+            case SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_DEBUG:
+            case SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_VERBOSE:
+                FLLog.Debug("SDL", msg);
+                break;
+            case SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_TRACE when logTrace:
+                FLLog.Debug("SDL", msg);
+                break;
+        }
+    }
+
+    private static bool logSet = false;
+    private static bool logTrace = false;
+    static unsafe void SetLoggingFunction()
+    {
+        if (logSet)
+            return;
+        logSet = true;
+        if (Platform.GetHintBoolean("librelancer_trace", false))
+        {
+            SDL3.SDL_SetLogPriorities(SDL3.SDL_LogPriority.SDL_LOG_PRIORITY_TRACE);
+            logTrace = true;
+        }
+
+        SDL3.SDL_SetLogOutputFunction(&LogFunction, IntPtr.Zero);
+    }
+
     public unsafe SDL3Game(int w, int h, bool allowScreensaver)
     {
         Width = w;
@@ -51,6 +94,7 @@ internal class SDL3Game : IGame
         mythread = Environment.CurrentManagedThreadId;
         this.allowScreensaver = allowScreensaver;
         windowsCb = WindowsCallback;
+        SetLoggingFunction();
     }
 
     private bool _relativeMouseMode = false;
@@ -402,11 +446,17 @@ internal class SDL3Game : IGame
 
         SDL3.SDL_SetEventEnabled((uint)SDL3.SDL_EventType.SDL_EVENT_DROP_FILE, true);
         windowptr = sdlWin;
-        IRenderContext? renderBackend = GLRenderContext.Create(sdlWin);
+        IRenderContext? renderBackend = null;
+        var ren = Platform.GetHintString("librelancer_renderer", "sdlgpu");
+        if (ren.Equals("sdlgpu", StringComparison.OrdinalIgnoreCase))
+        {
+            renderBackend = SDLRenderContext.Create(sdlWin);
+        }
+        renderBackend ??= GLRenderContext.Create(sdlWin);
         if (renderBackend == null)
         {
             CrashWindow.Run("Librelancer", "Failed to create OpenGL context",
-                "Your driver or gpu does not support at least OpenGL 3.2 or OpenGL ES 3.1\n" +
+                "Your driver or gpu does not support at least OpenGL 3.3 (or 3.1 with GL_ARB_instanced_arrays) or OpenGL ES 3.1\n" +
                 SDL3.SDL_GetError() ?? "");
             return;
         }
@@ -426,7 +476,7 @@ internal class SDL3Game : IGame
         var scaleH = (float)height / windowHeight;
         DpiScale = Platform.RunningOS != OS.Windows ? scaleH : SDL3.SDL_GetWindowDisplayScale(windowptr);
 
-        FLLog.Info("GL", $"Dpi Scale: {DpiScale:F4}");
+        FLLog.Info("Graphics", $"Dpi Scale: {DpiScale:F4}");
         Texture2D? splashTexture;
         if (loop.Splash && (splashTexture = loop.GetSplashInternal()) != null)
         {
@@ -444,6 +494,7 @@ internal class SDL3Game : IGame
             var win2 = SDL3.SDL_CreateWindowWithProperties(props);
             SDL3.SDL_DestroyProperties(props);
             RenderContext.Backend.MakeCurrent(win2);
+            RenderContext.Backend.BeginFrame();
             RenderContext.ClearColor = Color4.Black;
             var dw = RenderContext.Backend.GetDrawableSize(win2);
             RenderContext.ReplaceViewport(0, 0, dw.X, dw.Y);
@@ -612,6 +663,7 @@ internal class SDL3Game : IGame
             RenderContext.Backend.QueryFences();
             while (actions.TryDequeue(out Action? work))
                 work?.Invoke();
+            RenderContext.BeginFrame();
 
             totalTime = timer.Elapsed.TotalSeconds;
             loop.OnUpdate(elapsed);

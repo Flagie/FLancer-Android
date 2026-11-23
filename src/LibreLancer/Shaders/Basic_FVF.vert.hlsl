@@ -53,9 +53,9 @@ Output main(VSInput input)
 {
     Output output;
 
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
     output.worldPosition = mul(float4(input.position, 1.0), World).xyz;
-    output.viewPosition = mul(float4(input.position, 1.0), mul(World, View));
+    output.viewPosition = mul(float4(input.position, 1.0), mul(World, Camera.View));
 
     float3 n = mul(float4(input.normal, 0), NormalMatrix).xyz;
 
@@ -90,7 +90,7 @@ Output main(VSInput input)
     output.ambientTermBack = lightTerms.ambientTermBack;
 #endif
 #ifdef ENVMAP
-    float3 viewNormal = normalize(mul(float4(n, 0.0), View).xyz);
+    float3 viewNormal = normalize(mul(float4(n, 0.0), Camera.View).xyz);
     float3 reflection = reflect(normalize(output.viewPosition.xyz), viewNormal);
     reflection.z = -reflection.z;
     output.viewSpaceReflection = reflection;

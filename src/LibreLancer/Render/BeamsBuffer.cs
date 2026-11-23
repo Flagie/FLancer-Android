@@ -117,12 +117,12 @@ namespace LibreLancer.Render
             var idx1 = ConstructIndices(spearIndices, 12, MAX_BEAMS);
             bufferSpear = new VertexBuffer(context ,typeof(VertexPositionColorTexture), MAX_BEAMS * 12, true);
             var el1 = new ElementBuffer(context, idx1.Length);
-            el1.SetData(idx1);
+            el1.SetData(idx1, SetOption.Keep);
             bufferSpear.SetElementBuffer(el1);
             var idx2 = ConstructIndices(boltIndices, 17, MAX_BEAMS);
             bufferBolt = new VertexBuffer(context, typeof(VertexPositionColorTexture), MAX_BEAMS * 17, true);
             var el2 = new ElementBuffer(context, idx2.Length);
-            el2.SetData(idx2);
+            el2.SetData(idx2, SetOption.Keep);
             bufferBolt.SetElementBuffer(el2);
             material = new ProjectileMaterial(res);
         }

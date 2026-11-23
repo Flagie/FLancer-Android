@@ -45,6 +45,13 @@ public class Texture2D : Texture
 
     public void SetData<T>(int level, Rectangle? rect, ReadOnlySpan<T> data) where T : unmanaged
     {
+        if (data.Length == 0)
+            return;
+        if (rect != null)
+        {
+            if (rect.Value.Width < 1 || rect.Value.Height < 1)
+                return;
+        }
         Backing.SetData(level, rect, GetConverted(Width, Height, level, data));
     }
 

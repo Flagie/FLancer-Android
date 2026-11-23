@@ -20,15 +20,16 @@ struct Output
 
 Output main(VSInput input)
 {
+    float4x4 view = Camera.View;
     float3 srcRight = float3(
-        View[0][0],
-        View[1][0],
-        View[2][0]
+        view[0][0],
+        view[1][0],
+        view[2][0]
     );
     float3 srcUp = float3(
-        View[0][1],
-        View[1][1],
-        View[2][1]
+        view[0][1],
+        view[1][1],
+        view[2][1]
     );
 
     float3 worldPos = mul(float4(input.position, 1.0), World).xyz;
@@ -41,7 +42,7 @@ Output main(VSInput input)
     float3 pos = worldPos + (right * dim.x) + (up * dim.y);
 
     Output output;
-    output.position = mul(float4(pos, 1.0), ViewProjection);
+    output.position = mul(float4(pos, 1.0), Camera.ViewProjection);
     output.texCoord = input.uv;
     output.innerColor = input.color;
     output.outerColor = input.color2;

@@ -31,19 +31,6 @@ internal abstract class GLTexture : ITexture
         rc = ctx;
     }
 
-    internal static int CalculateMipLevels(int width, int height = 0)
-    {
-        var levels = 1;
-        var size = Math.Max(width, height);
-        while (size > 1)
-        {
-            size = size / 2;
-            levels++;
-        }
-
-        return levels;
-    }
-
     public override int GetHashCode()
     {
         unchecked

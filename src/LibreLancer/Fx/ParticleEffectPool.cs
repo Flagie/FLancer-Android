@@ -62,7 +62,6 @@ namespace LibreLancer.Fx
 
         public const int MaxParticles = 30_000;
 
-        private VertexBuffer beamVbo;
         private StorageBuffer beamSbo;
 
         private VertexBuffer particleVbo;
@@ -86,7 +85,6 @@ namespace LibreLancer.Fx
             cmd = commands;
             ctx = context;
             // Set up vertices
-            beamVbo = new VertexBuffer(context, typeof(VertexPositionColorTexture), 0);
             beamSbo = new StorageBuffer(context, MaxParticles * PARTICLE_SIZE, PARTICLE_SIZE);
             beamMaterial = new(beamSbo);
 
@@ -96,9 +94,9 @@ namespace LibreLancer.Fx
                 new(new(1, -1)),
                 new(new(-1, 1)),
                 new(new(1, 1))
-            ]);
+            ], SetOption.Keep);
             particleEbo = new ElementBuffer(context, 6);
-            particleEbo.SetData([0,1,2,1,3,2]);
+            particleEbo.SetData([0,1,2,1,3,2], SetOption.Keep);
             particleVbo.SetElementBuffer(particleEbo);
             particleIbo = new InstanceBuffer(context, particleVbo, new ParticleInstance(), MaxParticles);
             particleMaterial = new();
@@ -195,7 +193,7 @@ namespace LibreLancer.Fx
             cmd.AddCommand(
                 beamMaterial, null,
                 cmd.WorldBuffer.Identity, Lighting.Empty,
-                beamVbo, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
+                null, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 0,
                 beamMaterial.AddParameters(texture, blendInfo, false, start, count)
             );
@@ -203,7 +201,7 @@ namespace LibreLancer.Fx
             cmd.AddCommand(
                 beamMaterial, null,
                 cmd.WorldBuffer.Identity, Lighting.Empty,
-                beamVbo, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
+                null, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 1,
                 beamMaterial.AddParameters(texture, blendInfo, true, start, count)
             );
@@ -241,7 +239,6 @@ namespace LibreLancer.Fx
 
         public void Dispose()
         {
-            beamVbo.Dispose();
             beamSbo.Dispose();
             particleIbo.Dispose();
             particleEbo.Dispose();

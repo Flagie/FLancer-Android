@@ -4,7 +4,9 @@ public sealed class TextureSlots
 {
     private Texture?[] slots = new Texture[8];
     private RenderContext rc;
-    internal TextureSlots(RenderContext rc)
+    private bool vertex;
+
+    internal TextureSlots(RenderContext rc, bool vertex)
     {
         this.rc = rc;
     }
@@ -15,7 +17,10 @@ public sealed class TextureSlots
         set
         {
             slots[index] = value;
-            rc.Backend.SetTextureSlot(index, value);
+            if(vertex)
+                rc.Backend.SetVertexTextureSlot(index, value);
+            else
+                rc.Backend.SetTextureSlot(index, value);
         }
     }
 }

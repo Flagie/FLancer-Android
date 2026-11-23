@@ -6,8 +6,8 @@ namespace LibreLancer.Graphics.Backends;
 
 struct UniformBlock
 {
-    public int Binding;
-    public int Stages;
+    public int VertexBinding;
+    public int FragmentBinding;
     public IntPtr BlockSet;
     public IntPtr BlockCurrent;
     public int VersionSet;

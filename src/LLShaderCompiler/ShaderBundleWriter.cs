@@ -154,7 +154,12 @@ public class ShaderBundleWriter
         var writer = new BinaryWriter(ms);
         WriteVarUInt32(writer, sh.Vertex.NumSamplers);
         WriteVarUInt32(writer, sh.Vertex.NumStorageTextures);
-        WriteVarUInt32(writer, sh.Vertex.NumStorageBuffers);
+        WriteVarUInt32(writer, (uint)sh.Vertex.StorageBuffers.Length);
+        foreach (var sb in sh.Vertex.StorageBuffers)
+        {
+            WriteVarUInt32(writer, sb);
+        }
+        writer.Write((byte)(sh.Vertex.HasCameraBuffer ? 1 : 0));
         WriteVarUInt32(writer, (uint)sh.Vertex.UniformBuffers.Length);
         foreach (var ub in sh.Vertex.UniformBuffers)
         {
@@ -166,7 +171,12 @@ public class ShaderBundleWriter
         writer.Write(sh.Vertex.Code);
         WriteVarUInt32(writer, sh.Fragment.NumSamplers);
         WriteVarUInt32(writer, sh.Fragment.NumStorageTextures);
-        WriteVarUInt32(writer, sh.Fragment.NumStorageBuffers);
+        WriteVarUInt32(writer, (uint)sh.Fragment.StorageBuffers.Length);
+        foreach (var sb in sh.Fragment.StorageBuffers)
+        {
+            WriteVarUInt32(writer, sb);
+        }
+        writer.Write((byte)(sh.Fragment.HasCameraBuffer ? 1 : 0));
         WriteVarUInt32(writer, (uint)sh.Fragment.UniformBuffers.Length);
         foreach (var ub in sh.Fragment.UniformBuffers)
         {

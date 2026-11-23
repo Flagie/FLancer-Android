@@ -147,7 +147,7 @@ namespace LibreLancer.Render
             var p = new MaterialParameters() { Dc = Color4.White, Oc = 0 };
             shader.SetUniformBlock(3, ref p);
             rstate.Shader = shader;
-			linebuffer.SetData<VertexPositionColor>(lines.AsSpan().Slice(0, lineVertices));
+			linebuffer.SetData<VertexPositionColor>(lines.AsSpan().Slice(0, lineVertices), SetOption.Discard);
 			linebuffer.Draw(PrimitiveTypes.LineList, lineVertices / 2);
             rstate.PolygonOffset = Vector2.Zero;
             rstate.DepthWrite = true;

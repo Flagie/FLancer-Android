@@ -12,8 +12,9 @@ namespace LibreLancer.Graphics;
 
 public enum DepthFunction
 {
-    Less = 0x201,
-    LessEqual = 0x203
+    Less,
+    LessEqual,
+    Always
 }
 
 //OpenGL Render States
@@ -190,13 +191,19 @@ public class RenderContext
     public TextureSlots Textures { get; private set; }
     public SamplerSlots Samplers { get; private set; }
 
+    public TextureSlots VertexTextures { get; private set; }
+
+    public SamplerSlots VertexSamplers { get; private set; }
+
     internal RenderContext (IRenderContext impl)
     {
         this.impl = impl;
         PreferredFilterLevel = TextureFiltering.Trilinear;
         Renderer2D = new Renderer2D(this);
-        Textures = new(this);
-        Samplers = new(this);
+        Textures = new(this, false);
+        Samplers = new(this, false);
+        VertexTextures = new(this, true);
+        VertexSamplers = new(this, true);
         SetIdentityCamera();
         tintShader = ShaderBundle.FromResource<RenderContext>(this, "FSTint.bin").Get(0);
         SMAAEdgeDetection = ShaderBundle.FromResource<RenderContext>(this, "SMAAEdgeDetection.bin");
@@ -217,7 +224,7 @@ public class RenderContext
             new(new(-1f, -1f, 0f), new(0f, 0f)),
             new(new(-1f, 3f, 0f), new(0f, 2f)),
             new(new(3f, -1f, 0f), new(2f, 0f))
-        });
+        }, SetOption.Keep);
     }
 
     public Rectangle CurrentViewport => impl.Viewport;
@@ -332,6 +339,11 @@ public class RenderContext
 
     private bool viewportErrorTriggered;
 
+    internal void BeginFrame()
+    {
+        impl.BeginFrame();
+    }
+
     internal void EndFrame()
     {
         if (viewports.Count != 1)
@@ -349,6 +361,10 @@ public class RenderContext
         }
     }
 
+    public void DrawNoVertexBuffer(PrimitiveTypes types, int primitiveCount)
+    {
+        impl.DrawNoVertexBuffer(types, primitiveCount);
+    }
 
     public void TintViewport(Color4 color)
     {

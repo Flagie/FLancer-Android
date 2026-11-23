@@ -31,6 +31,11 @@ struct VSInput
 
 StructuredBuffer<float4x4> Bones : register(t9, TEXTURE_SPACE);
 
+cbuffer StorageOffset : register(STORAGE_OFFSET, UNIFORM_SPACE)
+{
+    int BonesOffset;
+}
+
 cbuffer MaterialAnim : register(b4, UNIFORM_SPACE)
 {
     float4 MaterialAnim;
@@ -43,17 +48,17 @@ Output main(VSInput input)
     Output output;
 
     float4x4 boneTransform =
-       Bones[input.boneIds[0]] * input.boneWeights[0] +
-       Bones[input.boneIds[1]] * input.boneWeights[1] +
-       Bones[input.boneIds[2]] * input.boneWeights[2] +
-       Bones[input.boneIds[3]] * input.boneWeights[3];
+       Bones[BonesOffset + input.boneIds[0]] * input.boneWeights[0] +
+       Bones[BonesOffset + input.boneIds[1]] * input.boneWeights[1] +
+       Bones[BonesOffset + input.boneIds[2]] * input.boneWeights[2] +
+       Bones[BonesOffset + input.boneIds[3]] * input.boneWeights[3];
 
     float3 skinnedPos = mul(float4(input.position, 1.0), boneTransform).xyz;
     float3 skinnedNormal = mul(float4(input.normal, 1.0), boneTransform).xyz;
 
-    output.position = mul(float4(skinnedPos, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(skinnedPos, 1.0), mul(World, Camera.ViewProjection));
     output.worldPosition = mul(float4(skinnedPos, 1.0), World).xyz;
-    output.viewPosition = mul(float4(skinnedPos, 1.0), mul(World, View));
+    output.viewPosition = mul(float4(skinnedPos, 1.0), mul(World, Camera.View));
 
     float3 n = mul(float4(skinnedNormal, 0.0), NormalMatrix).xyz;
 

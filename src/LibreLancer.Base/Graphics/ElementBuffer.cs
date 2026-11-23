@@ -15,7 +15,7 @@ public unsafe class ElementBuffer : IDisposable
     {
         Backend = context.Backend.CreateElementBuffer(count, isDynamic);
     }
-    public void SetData(ReadOnlySpan<ushort> data, int start = 0) => Backend.SetData(data, start);
+    public void SetData(ReadOnlySpan<ushort> data, SetOption discard, int start = 0) => Backend.SetData(data, discard, start);
 
     public void Expand(int newSize) => Backend.Expand(newSize);
     public void Dispose() => Backend.Dispose();

@@ -93,9 +93,9 @@ public class QuadSphere
 
         //Upload
         VertexBuffer = new VertexBuffer(context, typeof(VertexPositionNormalTexture), vertices.Length);
-        VertexBuffer.SetData<VertexPositionNormalTexture>(vertices);
+        VertexBuffer.SetData<VertexPositionNormalTexture>(vertices, SetOption.Keep);
         elementBuffer = new ElementBuffer(context, indices.Length);
-        elementBuffer.SetData(indices);
+        elementBuffer.SetData(indices, SetOption.Keep);
         VertexBuffer.SetElementBuffer(elementBuffer);
     }
 

@@ -196,9 +196,12 @@ static class DXC
             StageDefine(stage),
             UniformSpaceDefine(stage),
             TextureSpaceDefine(stage),
+            "-DSTORAGE_OFFSET=b128",
             "-O3",
             "-fvk-use-gl-layout", //use std430
             "-fspv-flatten-resource-arrays",
+            "-fspv-preserve-interface",
+            "-fspv-preserve-bindings",
             "-ffinite-math-only", //stops horrific GLSL codegen
             "-spirv",
             "-Zpr", //float4x4 match GL

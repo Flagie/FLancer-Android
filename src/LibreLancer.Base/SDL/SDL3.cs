@@ -7341,7 +7341,7 @@ internal static unsafe partial class SDL3
 		SDL_LOG_PRIORITY_CRITICAL = 7,
 		SDL_LOG_PRIORITY_COUNT = 8,
 	}
-    /*
+
 	[LibraryImport(nativeLibName)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial void SDL_SetLogPriorities(SDL_LogPriority priority);
@@ -7362,7 +7362,7 @@ internal static unsafe partial class SDL3
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial SDLBool SDL_SetLogPriorityPrefix(SDL_LogPriority priority, string prefix);
 
-	[LibraryImport(nativeLibName, StringMarshalling = StringMarshalling.Utf8)]
+	/*[LibraryImport(nativeLibName, StringMarshalling = StringMarshalling.Utf8)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static partial void SDL_Log(string fmt);
 

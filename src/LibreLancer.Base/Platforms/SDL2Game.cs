@@ -383,7 +383,7 @@ internal class SDL2Game : IGame
         if (renderBackend == null)
         {
             CrashWindow.Run("Librelancer", "Failed to create OpenGL context",
-                "Your driver or gpu does not support at least OpenGL 3.2 or OpenGL ES 3.1\n" + SDL2.SDL_GetError() ?? "");
+                "Your driver or gpu does not support at least OpenGL 3.3 (or 3.1 with GL_ARB_instanced_arrays) or OpenGL ES 3.1\n" + SDL2.SDL_GetError() ?? "");
             return;
         }
 

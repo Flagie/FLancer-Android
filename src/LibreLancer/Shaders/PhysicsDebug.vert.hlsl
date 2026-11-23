@@ -22,7 +22,7 @@ cbuffer PhysicsDebugParam : register(b3, UNIFORM_SPACE)
 Output main(VSInput input)
 {
     Output output;
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
     output.color = Oc == 0.0 ? input.color : Dc;
     return output;
 }

@@ -1,5 +1,3 @@
-SamplerState LinearSampler : register(s0, TEXTURE_SPACE);
-SamplerState PointSampler : register(s1, TEXTURE_SPACE);
 cbuffer Parameters : register(b3, UNIFORM_SPACE)
 {
     float4 RenderTargetMetrics;
@@ -23,17 +21,17 @@ cbuffer Parameters : register(b3, UNIFORM_SPACE)
     #endif
 #endif
 
-#define SMAATexture2D(tex) Texture2D tex
-#define SMAATexturePass2D(tex) tex
-#define SMAASampleLevelZero(tex, coord) tex.SampleLevel(LinearSampler, coord, 0)
-#define SMAASampleLevelZeroPoint(tex, coord) tex.SampleLevel(PointSampler, coord, 0)
-#define SMAASampleLevelZeroOffset(tex, coord, offset) tex.SampleLevel(LinearSampler, coord, 0, offset)
-#define SMAASample(tex, coord) tex.Sample(LinearSampler, coord)
-#define SMAASamplePoint(tex, coord) tex.Sample(PointSampler, coord)
-#define SMAASampleOffset(tex, coord, offset) tex.Sample(LinearSampler, coord, offset)
+#define SMAATexture2D(tex) Texture2D tex, SamplerState tex##Sampler
+#define SMAATexturePass2D(tex) tex, tex##Sampler
+#define SMAASampleLevelZero(tex, coord) tex.SampleLevel(tex##Sampler, coord, 0)
+#define SMAASampleLevelZeroPoint(tex, coord) tex.SampleLevel(tex##Sampler, coord, 0)
+#define SMAASampleLevelZeroOffset(tex, coord, offset) tex.SampleLevel(tex##Sampler, coord, 0, offset)
+#define SMAASample(tex, coord) tex.Sample(tex##Sampler, coord)
+#define SMAASamplePoint(tex, coord) tex.Sample(tex##Sampler, coord)
+#define SMAASampleOffset(tex, coord, offset) tex.Sample(tex##Sampler, coord, offset)
 #define SMAA_FLATTEN [flatten]
 #define SMAA_BRANCH [branch]
 #define SMAATexture2DMS2(tex) Texture2DMS<float4, 2> tex
 #define SMAALoad(tex, pos, sample) tex.Load(pos, sample)
-#define SMAAGather(tex, coord) tex.Gather(LinearSampler, coord, 0)
+#define SMAAGather(tex, coord) tex.Gather(tex##Sampler, coord, 0)
 #include "SMAA.hlsl"

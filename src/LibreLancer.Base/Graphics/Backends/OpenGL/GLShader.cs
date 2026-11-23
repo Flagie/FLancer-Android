@@ -160,7 +160,7 @@ internal class GLShader : IShader
                     break;
                 }
             }
-            blocks.Blocks[uniform.Location].Binding =  GetLocation(uniform.Identifier);
+            blocks.Blocks[uniform.Location].VertexBinding =  GetLocation(uniform.Identifier);
             blocks.Blocks[uniform.Location].SizeInBytes = length * 16;
             if (uniform.Integer)
             {
@@ -228,11 +228,11 @@ internal class GLShader : IShader
             ref var b = ref blocks.Blocks[i];
             if ((blocksInteger & (1 << i)) != 0)
             {
-                GL.Uniform4iv(b.Binding, size / 16, b.BlockSet);
+                GL.Uniform4iv(b.VertexBinding, size / 16, b.BlockSet);
             }
             else
             {
-                GL.Uniform4fv(b.Binding, size / 16, b.BlockSet);
+                GL.Uniform4fv(b.VertexBinding, size / 16, b.BlockSet);
             }
         }
     }

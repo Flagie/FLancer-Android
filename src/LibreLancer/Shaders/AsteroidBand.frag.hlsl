@@ -25,7 +25,7 @@ cbuffer BandParameters : register(b3, UNIFORM_SPACE)
 
 float4 main(Input input) : SV_Target0
 {
-    float dist = distance(CameraPosition, input.worldPosition);
+    float dist = distance(Camera.CameraPosition, input.worldPosition);
     float delta = max(FADE_DISTANCE - dist, 0.0);
     float alpha = (FADE_DISTANCE - delta) / FADE_DISTANCE;
     float4 tex = Texture.Sample(Sampler, input.texCoord * float2(TextureAspect, 1.0));

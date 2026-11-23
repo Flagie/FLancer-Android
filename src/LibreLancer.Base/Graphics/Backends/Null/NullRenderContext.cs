@@ -24,6 +24,10 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
+    public void BeginFrame()
+    {
+    }
+
     public void ClearAll(Color4 clearColor)
     {
     }
@@ -155,6 +159,14 @@ internal class NullRenderContext : IRenderContext
     }
 
     public void SetSamplerState(int slot, SamplerState state)
+    {
+    }
+
+    public void SetVertexTextureSlot(int slot, Texture? texture)
+    {
+    }
+
+    public void SetVertexSamplerState(int slot, SamplerState state)
     {
     }
 

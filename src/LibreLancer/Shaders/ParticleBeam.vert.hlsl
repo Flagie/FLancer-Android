@@ -21,6 +21,12 @@ cbuffer ParticleParameters : register(b3, UNIFORM_SPACE)
 // Technically an SSBO, but we use UBOs to emulate this for GL3.0
 StructuredBuffer<BeamPoint> BeamPoints : register(t9, TEXTURE_SPACE);
 
+cbuffer StorageOffset : register(STORAGE_OFFSET, UNIFORM_SPACE)
+{
+    int BeamsOffset;
+}
+
+
 struct Output
 {
     float2 texCoord : TEXCOORD0;
@@ -31,14 +37,14 @@ struct Output
 Output main(int vertexID: SV_VertexID)
 {
     const int index = vertexID / 2;
-    const BeamPoint particle = BeamPoints[index];
+    const BeamPoint particle = BeamPoints[BeamsOffset + index];
     const int vertex = vertexID % 2;
     const int uvIndex = vertexID % 4;
 
     float3 p = particle.position;
     float3 fwd = particle.forward;
 
-    float3 toCamera = normalize(CameraPosition - p);
+    float3 toCamera = normalize(Camera.CameraPosition - p);
     float3 up = cross(toCamera, fwd);
     float3 n = RotateNormal ? cross(up, fwd) : up;
 
@@ -57,7 +63,7 @@ Output main(int vertexID: SV_VertexID)
     };
 
     Output output;
-    output.position = mul(float4(position, 1.0), ViewProjection);
+    output.position = mul(float4(position, 1.0), Camera.ViewProjection);
     output.texCoord = uvs[uvIndex];
     output.color = particle.color;
     return output;

@@ -2,6 +2,7 @@
 // This file is subject to the terms and conditions defined in
 // LICENSE, which is part of this source code package
 
+using System;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using LibreLancer.Graphics;
@@ -305,7 +306,7 @@ namespace LibreLancer.Render
 		{
             if (!_iboFilled)
             {
-                iboBasic.SetData(indicesBasic, fillCountBasic);
+                iboBasic.SetData(indicesBasic.AsSpan(0, fillCountBasic), SetOption.Discard);
                 _iboFilled = true;
                 fillCountBasic = 0;
             }

@@ -6,6 +6,7 @@ using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using LibreLancer.Graphics;
+using LibreLancer.Graphics.Vertices;
 using LibreLancer.Utf.Cmp;
 
 namespace LibreLancer.Render
@@ -105,7 +106,7 @@ namespace LibreLancer.Render
             MaterialAnim? anim,
             WorldMatrixHandle world,
             Lighting lights,
-            VertexBuffer buffer,
+            VertexBuffer? buffer,
             float opacity,
             PrimitiveTypes primitive,
             int baseVertex,
@@ -179,7 +180,7 @@ namespace LibreLancer.Render
             RenderMaterial material,
             WorldMatrixHandle world,
             Lighting lights,
-            VertexBuffer buffer,
+            VertexBuffer? buffer,
             PrimitiveTypes primitive,
             int baseVertex,
             int start,
@@ -299,7 +300,7 @@ namespace LibreLancer.Render
         public byte Type;
         public RenderMaterial Material;
         public WorldMatrixHandle World;
-        public object Buffer;
+        public object? Buffer;
         public int BaseVertex;
         public int Start;
         public int Count;
@@ -332,14 +333,18 @@ namespace LibreLancer.Render
                 Material.Use(context, ib.Parent.VertexType, ref Lights, UserData);
                 ib.Draw(Primitive, Start, Count, BaseVertex, InstanceCount);
             }
-            else
+            else if (Buffer is VertexBuffer vb)
             {
-                var vb = (VertexBuffer)Buffer;
                 Material.Use(context, vb.VertexType, ref Lights, UserData);
                 if (BaseVertex != -1)
                     vb.Draw(Primitive, BaseVertex, Start, Count);
                 else
                     vb.Draw(Primitive, Start, Count);
+            }
+            else
+            {
+                Material.Use(context, new VertexPositionColorTexture(), ref Lights, UserData);
+                context.DrawNoVertexBuffer(Primitive, Count);
             }
             if (Material.DisableCull || Material.DoubleSided) context.Cull = true;
         }

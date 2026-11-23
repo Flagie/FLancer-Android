@@ -195,9 +195,9 @@ namespace LancerEdit.ModelEditor
                 indices.AddRange(m.Indices.Select(x => (ushort)x));
             }
             mdl.Vertices = new VertexBuffer(_window.RenderContext,typeof(VertexPositionColor), verts.Count);
-            mdl.Vertices.SetData<VertexPositionColor>(verts.ToArray());
+            mdl.Vertices.SetData<VertexPositionColor>(verts.ToArray(), SetOption.Keep);
             mdl.Elements = new ElementBuffer(_window.RenderContext, indices.Count);
-            mdl.Elements.SetData(indices.ToArray());
+            mdl.Elements.SetData(indices.ToArray(), SetOption.Keep);
             mdl.Vertices.SetElementBuffer(mdl.Elements);
             return mdl;
         }

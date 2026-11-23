@@ -66,7 +66,7 @@ public class SunImmediateRenderer : IDisposable
             }
 
             var eb = new ElementBuffer(context, indices.Length);
-            eb.SetData(indices);
+            eb.SetData(indices, SetOption.Keep);
             vertexBuffer.SetElementBuffer(eb);
         }
     }
@@ -135,7 +135,7 @@ public class SunImmediateRenderer : IDisposable
         var count = SunRenderer.GetVertexCount(sun);
         EnsureCapacity(render, count);
         SunRenderer.CreateVertices(vertices, Vector3.Zero, sun);
-        vertexBuffer.SetData<VertexBillboardColor2>(vertices.AsSpan().Slice(0, count));
+        vertexBuffer.SetData<VertexBillboardColor2>(vertices.AsSpan().Slice(0, count), SetOption.Discard);
         spineMaterial.Texture = sun.SpinesSprite;
         centerMaterial.Texture = sun.CenterSprite;
         glowMaterial.Texture = sun.GlowSprite;

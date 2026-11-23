@@ -4,9 +4,11 @@ public sealed class SamplerSlots
 {
     private SamplerState[] slots = new SamplerState[8];
     private RenderContext rc;
-    internal SamplerSlots(RenderContext rc)
+    private bool vertex;
+    internal SamplerSlots(RenderContext rc, bool vertex)
     {
         this.rc = rc;
+        this.vertex = vertex;
         for (int i = 0; i < slots.Length; i++)
             slots[i] = SamplerState.LinearRepeat;
     }
@@ -17,7 +19,10 @@ public sealed class SamplerSlots
         set
         {
             slots[index] = value;
-            rc.Backend.SetSamplerState(index, value);
+            if(vertex)
+                rc.Backend.SetVertexSamplerState(index, value);
+            else
+                rc.Backend.SetSamplerState(index, value);
         }
     }
 }

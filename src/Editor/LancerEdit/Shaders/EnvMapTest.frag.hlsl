@@ -11,7 +11,7 @@ struct Input
 
 float4 main(Input input) : SV_Target0
 {
-    float3 I = normalize(input.worldPosition - CameraPosition);
+    float3 I = normalize(input.worldPosition - Camera.CameraPosition);
     float3 R = reflect(I, normalize(input.normal));
 
     return float4(Texture.Sample(Sampler, R).rgb, 1.0);

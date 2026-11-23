@@ -49,7 +49,7 @@ internal class GLVertexBuffer : IVertexBuffer
         VertexCount = length;
     }
 
-    public unsafe void SetData<T>(ReadOnlySpan<T> data, int offset = 0) where T : unmanaged
+    public unsafe void SetData<T>(ReadOnlySpan<T> data, SetOption discard, int offset) where T : unmanaged
     {
         if (typeof(T) != type && typeof(T) != typeof(byte))
             throw new Exception("Data must be of type " + type.FullName);

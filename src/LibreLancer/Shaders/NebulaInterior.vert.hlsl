@@ -17,6 +17,6 @@ Output main(VSInput input)
 {
     Output output;
     output.texCoord = input.uv;
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
     return output;
 }

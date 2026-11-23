@@ -30,7 +30,7 @@ internal unsafe class GLElementBuffer : IElementBuffer
 
     private int maxSet;
 
-    public void SetData(ReadOnlySpan<ushort> data, int start)
+    public void SetData(ReadOnlySpan<ushort> data, SetOption discard, int start)
     {
         maxSet = Math.Max(maxSet, (start * 2) + data.Length * 2);
         GLBind.VertexArray(context.NullVAO);

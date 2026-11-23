@@ -26,6 +26,14 @@ internal static class EnumConversions
         }
     }
 
+    public static int ToGL(this WrapMode wrap) => wrap switch
+    {
+        WrapMode.ClampToEdge => GL.GL_CLAMP_TO_EDGE,
+        WrapMode.MirroredRepeat => GL.GL_MIRRORED_REPEAT,
+        WrapMode.Repeat => GL.GL_REPEAT,
+        _ => throw new ArgumentOutOfRangeException(nameof(wrap), wrap, null)
+    };
+
     public static int ToGL(this DepthFunction depth) => depth switch
     {
         DepthFunction.Less => GL.GL_LESS,

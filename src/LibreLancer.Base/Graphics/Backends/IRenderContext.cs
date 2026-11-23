@@ -11,6 +11,8 @@ internal interface IRenderContext : IDisposable
     int AnisotropyLevel { get; set; }
     bool SupportsWireframe { get; }
 
+    void BeginFrame();
+
     void ClearAll(Color4 clearColor);
     void ClearColorOnly(Color4 clearColor);
     void ClearDepth();
@@ -88,5 +90,7 @@ internal interface IRenderContext : IDisposable
 
     void SetTextureSlot(int slot, Texture? texture);
     void SetSamplerState(int slot, SamplerState state);
+    void SetVertexTextureSlot(int slot, Texture? texture);
+    void SetVertexSamplerState(int slot, SamplerState state);
     void DrawNoVertexBuffer(PrimitiveTypes type, int primitiveCount);
 }

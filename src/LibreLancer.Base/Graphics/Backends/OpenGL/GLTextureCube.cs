@@ -133,13 +133,13 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
         if (samplerState.WrapS != modeS)
         {
             BindForModify(unit);
-            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_S, (int)samplerState.WrapS);
+            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_S, samplerState.WrapS.ToGL());
             modeS = samplerState.WrapS;
         }
         if (samplerState.WrapT != modeT)
         {
             BindForModify(unit);
-            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_T, (int)samplerState.WrapT);
+            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_T, samplerState.WrapT.ToGL());
             modeT = samplerState.WrapT;
         }
         SetTargetFiltering(unit, GL.GL_TEXTURE_CUBE_MAP, samplerState.Filtering);

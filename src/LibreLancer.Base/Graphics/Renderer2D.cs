@@ -153,7 +153,7 @@ public unsafe class Renderer2D : IDisposable
             vertexCounts[index] * Vertex2D.Size,
             vertexCount * Vertex2D.Size);
         vbos[index]!.EndStreaming(vertexCount);
-        ebos[index]!.SetData(new ReadOnlySpan<ushort>(indices, indexCount));
+        ebos[index]!.SetData(new ReadOnlySpan<ushort>(indices, indexCount), SetOption.Discard);
         return new(index, vbos[index]);
     }
 

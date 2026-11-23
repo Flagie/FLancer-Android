@@ -52,7 +52,7 @@ namespace LibreLancer.Utf.Mat
                     }
                     else if (type.StartsWith ("mip", StringComparison.OrdinalIgnoreCase))
                     {
-                        int levelCount = levels?.Count ?? 1;
+                        int levelCount = (levels?.Count ?? 0) + 1;
                         var tga = ImageLib.TGA.TextureFromStream(context, stream, levelCount);
                         if(tga == null) {
                             FLLog.Error("Mat","Texture " + texname + "\\MIP0" + " is bad");

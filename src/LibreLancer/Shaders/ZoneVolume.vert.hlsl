@@ -29,7 +29,7 @@ Output main(Input input)
             ? float3(input.position.x / 2., input.position.y, input.position.z / 2.)
             : float3(input.position.x * SizeRatio, input.position.y, input.position.z * SizeRatio);
     }
-    output.position = mul(float4(p, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(p, 1.0), mul(World, Camera.ViewProjection));
     output.worldPosition = mul(float4(p, 1.0), World).xyz;
     output.normal = mul(float4(input.normal, 0.0), NormalMatrix).xyz;
 

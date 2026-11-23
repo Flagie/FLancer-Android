@@ -76,7 +76,7 @@ namespace LibreLancer.Render
                 indices[iptr++] = (ushort)(i + 3);
                 indices[iptr++] = (ushort)(i + 2);
             }
-            ibo.SetData(indices);
+            ibo.SetData(indices, SetOption.Keep);
             VertexBuffer.SetElementBuffer(ibo);
         }
 

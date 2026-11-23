@@ -47,11 +47,11 @@ public class VertexBuffer : IDisposable
         stream = isStream;
     }
 
-    public void SetData<T>(ReadOnlySpan<T> data, int offset = 0) where T : unmanaged
+    public void SetData<T>(ReadOnlySpan<T> data, SetOption discard, int offset = 0) where T : unmanaged
     {
         if (mapped)
             throw new InvalidOperationException("Cannot call SetData while mapped");
-        Backing.SetData(data, offset);
+        Backing.SetData(data, discard, offset);
     }
 
     public void Expand(int newSize)

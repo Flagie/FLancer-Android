@@ -249,7 +249,7 @@ namespace LibreLancer.Utf.Dfm
             }
 
             vertexBuffer = new VertexBuffer(rstate, typeof(DfmVertex), vertices.Count);
-            vertexBuffer.SetData<DfmVertex>(vertices.ToArray());
+            vertexBuffer.SetData<DfmVertex>(vertices.ToArray(), SetOption.Keep);
 
             int indexCount = 0;
 
@@ -284,7 +284,7 @@ namespace LibreLancer.Utf.Dfm
                 }
             }
 
-            elementBuffer.SetData(indices);
+            elementBuffer.SetData(indices, SetOption.Keep);
             vertexBuffer.SetElementBuffer(elementBuffer);
             ready = true;
         }

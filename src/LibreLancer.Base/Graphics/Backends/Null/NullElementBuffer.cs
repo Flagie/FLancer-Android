@@ -12,7 +12,7 @@ internal class NullElementBuffer : IElementBuffer
 
     public int IndexCount { get; set; }
 
-    public void SetData(ReadOnlySpan<ushort> data, int start)
+    public void SetData(ReadOnlySpan<ushort> data, SetOption discard, int start)
     {
     }
 

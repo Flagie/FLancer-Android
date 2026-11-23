@@ -72,6 +72,10 @@ internal class GLRenderContext : IRenderContext
     private GLTexture?[] textures = new GLTexture?[8];
     private SamplerState[] samplers = new SamplerState[8];
     private int lastTextureApply = 0;
+    private GLTexture?[] vertexTextures = new GLTexture?[8];
+    private SamplerState[] vertexSamplers = new SamplerState[8];
+    private int lastVertexTextureApply = 0;
+    private IStorageBuffer cameraBuffer;
 
     private static int[] stencilFuncs =
     [
@@ -273,6 +277,17 @@ internal class GLRenderContext : IRenderContext
         applied.StencilEnabled = false;
         applied.Stencil = StencilTest.Default;
         requested = applied;
+
+        SetIdentityCamera();
+        unsafe
+        {
+            cameraBuffer = CreateStorageBuffer(1, sizeof(CameraMatrices));
+            cameraBuffer.BeginStreaming();
+            cameraBuffer.Data<CameraMatrices>(0) = matrices;
+            cameraBuffer.EndStreaming(1);
+            uploadCameraTag = cameraTag;
+            cameraBuffer.BindTo(8,0,1);
+        }
     }
 
 
@@ -304,6 +319,17 @@ internal class GLRenderContext : IRenderContext
     public void SetSamplerState(int slot, SamplerState state)
     {
         samplers[slot] = state;
+    }
+
+    public void SetVertexTextureSlot(int slot, Texture? texture)
+    {
+        vertexTextures[slot] = texture?.Backing as GLTexture;
+        lastVertexTextureApply = slot;
+    }
+
+    public void SetVertexSamplerState(int slot, SamplerState state)
+    {
+        vertexSamplers[slot] = state;
     }
 
     internal void BindToIndex(int target, int binding, IntPtr startPtr, IntPtr length, GLCycledBuffer storageBuffer)
@@ -347,6 +373,7 @@ internal class GLRenderContext : IRenderContext
     }
     private ulong cameraTag;
     private ulong setCameraTag = 0;
+    private ulong uploadCameraTag = 0;
     private CameraMatrices matrices;
 
     public IShader? Shader
@@ -381,10 +408,14 @@ internal class GLRenderContext : IRenderContext
 
     public void ApplyShader(IShader shader)
     {
-        if(shader.HasUniformBlock(1) && shader.UniformBlockTag(1) != cameraTag)
+        // Set camera.
+        if (cameraTag != uploadCameraTag)
         {
-            shader.UniformBlockTag(1) = cameraTag;
-            shader.SetUniformBlock(1, ref matrices);
+            cameraBuffer.BeginStreaming();
+            cameraBuffer.Data<CameraMatrices>(0) = matrices;
+            cameraBuffer.EndStreaming(1);
+            uploadCameraTag = cameraTag;
+            cameraBuffer.BindTo(8, 0, 1);
         }
 
         var gShader = (GLShader)shader;
@@ -393,9 +424,19 @@ internal class GLRenderContext : IRenderContext
         {
             var unit = gShader.Textures[i].Unit;
             var sampler = gShader.Textures[i].Sampler;
-            var t = textures[unit];
-            if (t != null && !t.IsDisposed)
-                t.SetSamplerState(unit, samplers[sampler]);
+            if (unit >= 8)
+            {
+                unit -= 8;
+                var t = vertexTextures[unit];
+                if(t != null && !t.IsDisposed)
+                    t.SetSamplerState(unit, vertexSamplers[sampler]);
+            }
+            else
+            {
+                var t = textures[unit];
+                if (t != null && !t.IsDisposed)
+                    t.SetSamplerState(unit, samplers[sampler]);
+            }
         }
         applied.Shader = shader;
     }
@@ -417,6 +458,12 @@ internal class GLRenderContext : IRenderContext
         {
             applied.DepthRange = requested.DepthRange;
             GL.DepthRange(requested.DepthRange.X, requested.DepthRange.Y);
+        }
+
+        if (requested.DepthFunction != applied.DepthFunction)
+        {
+            applied.DepthFunction = requested.DepthFunction;
+            GL.DepthFunc(applied.DepthFunction.ToGL());
         }
 
         if (requested.DepthEnabled != applied.DepthEnabled)
@@ -505,6 +552,19 @@ internal class GLRenderContext : IRenderContext
             else
             {
                 GLBind.BindTexture(i, GL.GL_TEXTURE_2D, 0);
+            }
+        }
+        // Don't check index 0 vertex texture (unit 8) if not needed.
+        for (int i = 0; i < lastVertexTextureApply; i++)
+        {
+            var t = vertexTextures[i];
+            if (t != null && !t.IsDisposed)
+            {
+                t.BindTo(i + 8);
+            }
+            else
+            {
+                GLBind.BindTexture(i + 8, GL.GL_TEXTURE_2D, 0);
             }
         }
         lastTextureApply = 0;
@@ -632,6 +692,11 @@ internal class GLRenderContext : IRenderContext
         ? GL.GL_DEPTH_BUFFER_BIT | GL.GL_STENCIL_BUFFER_BIT
         : GL.GL_DEPTH_BUFFER_BIT;
 
+    public void BeginFrame()
+    {
+        // no-op
+    }
+
     public void ClearAll(Color4 clearColor)
     {
         if (applied.ClearColor != clearColor)
@@ -641,6 +706,7 @@ internal class GLRenderContext : IRenderContext
         }
         ApplyRenderTarget();
         ApplyViewport();
+        ApplyScissor();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT | DepthBit);
     }
 
@@ -653,6 +719,7 @@ internal class GLRenderContext : IRenderContext
         }
         ApplyRenderTarget();
         ApplyViewport();
+        ApplyScissor();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT);
     }
 
