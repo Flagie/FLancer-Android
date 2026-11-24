@@ -9,6 +9,7 @@ class SDLShader : IShader
     public uint ID { get; }
     public IntPtr VertexShader;
     public IntPtr FragmentShader;
+    public uint InputMask;
 
     record struct MergedUniform(uint Binding, uint SizeInBytes, int Vertex, int Fragment);
 
@@ -33,6 +34,7 @@ class SDLShader : IShader
         MergedUniform[] fragUniforms;
 
         var reader = new SpanReader(ShaderBytecodes.GetBytecode(program, context.BytecodeFormat));
+        InputMask = reader.ReadVarUInt32();
         var vtxCreate = new SDL3.SDL_GPUShaderCreateInfo();
         vtxCreate.stage = SDL3.SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX;
         vtxCreate.format = context.BytecodeFormat;

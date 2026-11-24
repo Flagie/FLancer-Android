@@ -7,12 +7,12 @@ public record struct UniformBuffer(uint Binding, uint SizeInBytes);
 public class ReflectedShader
 {
     public string SourceFile;
+    public uint InputsPresent;
     public uint NumSamplers;
     public uint NumStorageTextures;
     public uint[] StorageBuffers;
     public bool HasCameraBuffer;
     public UniformBuffer[] UniformBuffers;
-
     public string EntryPoint;
     public byte[] Code;
 
@@ -34,6 +34,7 @@ public class ReflectedShader
     public string Describe()
     {
         var str = new StringBuilder();
+        str.AppendLine($"InputMask: {InputsPresent:X8}");
         str.AppendLine($"NumSamplers: {NumSamplers}");
         str.AppendLine($"NumStorageTextures: {NumStorageTextures}");
         foreach (var u in StorageBuffers)

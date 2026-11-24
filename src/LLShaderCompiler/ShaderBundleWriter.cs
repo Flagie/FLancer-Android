@@ -152,6 +152,7 @@ public class ShaderBundleWriter
         }
         var ms = new MemoryStream();
         var writer = new BinaryWriter(ms);
+        WriteVarUInt32(writer, sh.Vertex.InputsPresent);
         WriteVarUInt32(writer, sh.Vertex.NumSamplers);
         WriteVarUInt32(writer, sh.Vertex.NumStorageTextures);
         WriteVarUInt32(writer, (uint)sh.Vertex.StorageBuffers.Length);

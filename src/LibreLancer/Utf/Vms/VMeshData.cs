@@ -75,7 +75,8 @@ namespace LibreLancer.Utf.Vms
             reader.Skip(8); // MeshType = 0x1, SurfaceType = 0x4
             var meshCount = reader.ReadUInt16();
             var indexCount = reader.ReadUInt16();
-            VertexFormat = new FVFVertex((D3DFVF) reader.ReadUInt16());
+            var fvf = (D3DFVF)reader.ReadUInt16();
+            VertexFormat = new FVFVertex(fvf);
             VertexCount = reader.ReadUInt16();
 
             // Read the mesh headers.
@@ -98,8 +99,41 @@ namespace LibreLancer.Utf.Vms
             // Read the triangle data
             Indices = new ushort[indexCount];
             for (int i = 0; i < indexCount; i++) Indices[i] = reader.ReadUInt16();
-            VertexBuffer = reader.ReadBytes(VertexCount * VertexFormat.Stride);
 
+            // Build vertex buffer manually as we always reserve an empty TEX1 as needed.
+            VertexBuffer = new byte[VertexCount * VertexFormat.Stride];
+            for (int i = 0; i < VertexCount; i++)
+            {
+                var vert = VertexBuffer.AsSpan(i * VertexFormat.Stride, VertexFormat.Stride);
+                ReadFloats(vert, 0, reader, 3);
+                int p = 12;
+                if ((fvf & D3DFVF.NORMAL) == D3DFVF.NORMAL)
+                {
+                    ReadFloats(vert, p, reader, 3);
+                    p += 12;
+                }
+                if ((fvf & D3DFVF.DIFFUSE) == D3DFVF.DIFFUSE)
+                {
+                    MemoryMarshal.Write(vert.Slice(p), reader.ReadUInt32());
+                    p += 4;
+                }
+                if ((fvf & D3DFVF.TEX4) == D3DFVF.TEX4)
+                    ReadFloats(vert, p, reader, 8);
+                else if ((fvf & D3DFVF.TEX3) == D3DFVF.TEX3)
+                    ReadFloats(vert, p, reader, 6);
+                else if ((fvf & D3DFVF.TEX2) == D3DFVF.TEX2)
+                   ReadFloats(vert, p, reader, 4);
+                else if((fvf & D3DFVF.TEX1) == D3DFVF.TEX1)
+                    ReadFloats(vert, p, reader, 2);
+            }
+        }
+
+        static void ReadFloats(Span<byte> vert, int p, BinaryReader reader, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                MemoryMarshal.Write(vert.Slice(p + 4 * i), reader.ReadSingle());
+            }
         }
 
         public void Initialize(ResourceManager cache)

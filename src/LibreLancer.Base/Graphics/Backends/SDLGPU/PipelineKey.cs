@@ -2,7 +2,7 @@ using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-
+using System.Text;
 using static LibreLancer.SDL3.SDL_GPUBlendFactor;
 using static LibreLancer.SDL3.SDL_GPUCullMode;
 namespace LibreLancer.Graphics.Backends.SDLGPU;
@@ -127,6 +127,27 @@ struct PipelineKey : IEquatable<PipelineKey>
         {
             info.vertex_input_state = vertexInput.VertexInputState;
         }
+
+        if (ctx.IsDebug)
+        {
+            uint providedMask = 0;
+            for (int i = 0; i < info.vertex_input_state.num_vertex_attributes; i++)
+            {
+                providedMask |= (1U << (int)info.vertex_input_state.vertex_attributes[i].location);
+            }
+            uint missingBits = shader.InputMask & ~providedMask;
+            if (missingBits != 0)
+            {
+                var builder = new StringBuilder();
+                for (int i = 0; i < 31; i++)
+                {
+                    if ((missingBits & (1U << i)) != 0)
+                        builder.Append(i).Append(".");
+                }
+                throw new Exception($"Shader missing expected inputs: {builder}");
+            }
+        }
+
         info.primitive_type = ((PrimitiveTypes)PrimitiveType).ToSDL();
         var stencil = new SDL3.SDL_GPUStencilOpState()
         {

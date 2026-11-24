@@ -322,6 +322,25 @@ public static class SpvcReflection
                 : "Shader references more than 4 uniform blocks");
         }
 
+        uint inputsPresent = 0;
+
+        if (stage == ShaderStage.Vertex)
+        {
+            spvc_reflected_resource* inputs;
+            nuint numInputs;
+            RC(ctx,Spvc.resources_get_resource_list_for_type(resources, spvc_resource_type.StageInput, &inputs, &numInputs));
+            for (nuint i = 0; i < numInputs; i++)
+            {
+                var name = Spvc.compiler_get_name(compiler, inputs[i].id).Replace(".", "_");
+                if (!Spvc.compiler_has_decoration(compiler, inputs[i].id, SpvDecoration.SpvDecorationLocation))
+                {
+                    throw new Exception($"{name} does not have binding information");
+                }
+                var binding = Spvc.compiler_get_decoration(compiler, inputs[i].id, SpvDecoration.SpvDecorationLocation);
+                inputsPresent |= (1U << (int)binding);
+            }
+        }
+
         var processed = descriptorRemap.Count > 0
             ? RemapDescriptors(spirv, descriptorRemap)
             : spirv;
@@ -329,7 +348,8 @@ public static class SpvcReflection
         return new ReflectedShader(file, "main", uniformBuffers.ToArray(), storageBuffers, cameraBuffer, processed)
         {
             NumSamplers = numSamplers,
-            NumStorageTextures = (uint)numStorageTextures
+            NumStorageTextures = (uint)numStorageTextures,
+            InputsPresent = inputsPresent
         };
     }
 }

@@ -23,8 +23,8 @@ class SDLRenderContext : IRenderContext
     public SDL_GPUTextureFormat DepthFormat;
     public SDL_GPUTextureFormat DepthStencilFormat;
     public SDLElementBuffer ImmediateElements;
+    public bool IsDebug;
     //internal state
-    private bool isDebug;
     private List<IntPtr> claimedWindows = new();
     private bool windowSupportsImmediate; // SDL_WindowSupportsGPUPresentMode is a slow query, cache.
     private HashSet<VertexInputDescription> vertexInputs = new();
@@ -142,7 +142,7 @@ class SDLRenderContext : IRenderContext
         Window = win;
         BytecodeFormat = bytecodeFormat;
         claimedWindows.Add(win);
-        isDebug = debug;
+        IsDebug = debug;
 
         string driver = SDL_GetGPUDeviceDriver(dev);
         var props = SDL_GetGPUDeviceProperties(dev);
@@ -1090,7 +1090,7 @@ class SDLRenderContext : IRenderContext
 
     void GpuDebugLabel(IntPtr commandBuffer, string label)
     {
-        if (!isDebug) return;
+        if (!IsDebug) return;
         SDL_InsertGPUDebugLabel(commandBuffer, label);
     }
 

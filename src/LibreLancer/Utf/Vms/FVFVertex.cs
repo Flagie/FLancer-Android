@@ -35,13 +35,15 @@ public struct FVFVertex : IVertexType
             coordCount = 3;
         else if ((FVF & D3DFVF.TEX2) == D3DFVF.TEX2)
             coordCount = 2;
-        else if ((FVF & D3DFVF.TEX1) == D3DFVF.TEX1)
-            coordCount = 1;
+        else
+            coordCount = 1; // We unconditionally enable TEX1 to avoid shader variants
         for (int i = 0; i < coordCount; i++) {
             elems.Add(new VertexElement(VertexSlots.Texture1 + i, VertexElementType.Float2,
                 stride + i * 8));
         }
         stride += coordCount * 8;
+        if (coordCount == 1 && ((FVF & D3DFVF.TEX1) == 0))
+            coordCount = 0; //
         declaration = new VertexDeclaration(stride, elems.ToArray());
     }
 
