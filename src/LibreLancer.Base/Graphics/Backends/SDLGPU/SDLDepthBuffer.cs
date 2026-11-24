@@ -11,7 +11,8 @@ class SDLDepthBuffer : IDepthBuffer
 
     private SDLRenderContext ctx;
 
-    public SDLDepthBuffer(SDLRenderContext ctx, int width, int height, bool stencil)
+    public SDLDepthBuffer(SDLRenderContext ctx, int width, int height, bool stencil,
+        SDL3.SDL_GPUSampleCount sampleCount)
     {
         HasStencil = stencil;
         Format = stencil ? ctx.DepthStencilFormat : ctx.DepthFormat;
@@ -24,7 +25,7 @@ class SDLDepthBuffer : IDepthBuffer
             layer_count_or_depth = 1,
             num_levels = 1,
             props = 0,
-            sample_count = SDL3.SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1,
+            sample_count = sampleCount,
             usage = SDL3.SDL_GPUTextureUsageFlags.SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET
         });
         this.ctx = ctx;

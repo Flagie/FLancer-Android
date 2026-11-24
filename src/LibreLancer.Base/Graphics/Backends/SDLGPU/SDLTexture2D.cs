@@ -15,7 +15,7 @@ class SDLTexture2D : SDLTexture, ITexture2D
     public SDL3.SDL_GPUTextureFormat SDLFormat;
 
     public SDLTexture2D(SDLRenderContext rc, int width, int height, int levelCount, SurfaceFormat format,
-        SDL3.SDL_GPUTextureUsageFlags usage)
+        SDL3.SDL_GPUTextureUsageFlags usage, SDL3.SDL_GPUSampleCount samples = SDL3.SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1)
     {
         Width = width;
         Height = height;
@@ -32,7 +32,7 @@ class SDLTexture2D : SDLTexture, ITexture2D
             layer_count_or_depth = 1,
             num_levels = (uint)levelCount,
             props = 0,
-            sample_count = SDL3.SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1,
+            sample_count = samples,
             usage = usage
         };
         Texture = SDL3.SDL_CreateGPUTexture(rc.Device, info);

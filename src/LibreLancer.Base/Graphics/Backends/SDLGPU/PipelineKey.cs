@@ -18,7 +18,7 @@ struct PipelineKey : IEquatable<PipelineKey>
     // Blend/Cull/Stencil etc.
     public StencilTest Stencil;
     public Vector2 PolygonOffset;
-    public uint Reserved; // Align to 32 bytes
+    public uint MSAAMode; // 0/1/2/3
 
     // Bits 0-2
     public PrimitiveTypes PrimitiveType
@@ -194,6 +194,10 @@ struct PipelineKey : IEquatable<PipelineKey>
                 DepthStencilType.DepthStencil => ctx.DepthStencilFormat,
                 _ => throw new ArgumentOutOfRangeException()
             },
+        };
+        info.multisample_state = new()
+        {
+            sample_count = (SDL3.SDL_GPUSampleCount)MSAAMode
         };
         info.props = 0;
         var pipeline = SDL3.SDL_CreateGPUGraphicsPipeline(ctx.Device, info);

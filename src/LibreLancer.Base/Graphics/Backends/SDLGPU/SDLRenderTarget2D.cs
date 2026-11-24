@@ -5,8 +5,8 @@ namespace LibreLancer.Graphics.Backends.SDLGPU;
 
 class SDLRenderTarget2D : SDLRenderTarget, IRenderTarget2D
 {
-    public int Width => ColorTarget.Width;
-    public int Height => ColorTarget.Height;
+    public override int Width => ColorTarget.Width;
+    public override int Height => ColorTarget.Height;
 
     public SDLTexture2D ColorTarget;
     public SDLDepthBuffer? DepthTarget;
@@ -54,6 +54,7 @@ class SDLRenderTarget2D : SDLRenderTarget, IRenderTarget2D
             key.DepthStencil = DepthTarget.HasStencil ? DepthStencilType.DepthStencil : DepthStencilType.Depth;
         }
         key.TargetFormat = ColorTarget.SDLFormat;
+        key.MSAAMode = 0;
     }
 
     public override bool HasStencil => DepthTarget?.HasStencil ?? false;

@@ -191,7 +191,6 @@ class SDLRenderContext : IRenderContext
             FLLog.Info("GPU", "D32F Depth Buffer");
             DepthFormat = SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
         }
-
         if (SDL_GPUTextureSupportsFormat(Device,
                 SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT,
                 SDL_GPU_TEXTURETYPE_2D,
@@ -203,7 +202,7 @@ class SDLRenderContext : IRenderContext
         else
         {
             FLLog.Info("GPU", "D32FS8 DepthStencil Buffer");
-            DepthFormat = SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT;
+            DepthStencilFormat = SDL_GPU_TEXTUREFORMAT_D32_FLOAT_S8_UINT;
         }
         CreateWindowBackbuffer(true);
         WindowBackbuffer!.UpdatePipelineKey(ref pipelineKey);
@@ -268,6 +267,26 @@ class SDLRenderContext : IRenderContext
 
         windowSupportsImmediate =
             SDL_WindowSupportsGPUPresentMode(Device, Window, SDL_GPUPresentMode.SDL_GPU_PRESENTMODE_IMMEDIATE);
+
+        if (SDL_GPUTextureSupportsSampleCount(Device, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM,
+                SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_8))
+        {
+            MaxAntialias = AntialiasMode.MSAA8x;
+        }
+        else if (SDL_GPUTextureSupportsSampleCount(Device, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM,
+                     SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4))
+        {
+            MaxAntialias = AntialiasMode.MSAA4x;
+        }
+        else if (SDL_GPUTextureSupportsSampleCount(Device, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM,
+                     SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_2))
+        {
+            MaxAntialias = AntialiasMode.MSAA2x;
+        }
+        else
+        {
+            MaxAntialias = AntialiasMode.SMAAUltra;
+        }
     }
 
     static int SDL_VERSIONNUM(int major, int minor, int patch) =>
@@ -652,7 +671,9 @@ class SDLRenderContext : IRenderContext
         target.GetTargetInfo(out colorInfo[0], out var depthStencil);
         colorInfo[0].load_op =
             nextClearColor ? SDL_GPULoadOp.SDL_GPU_LOADOP_CLEAR : SDL_GPULoadOp.SDL_GPU_LOADOP_LOAD;
-        colorInfo[0].store_op = SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE;
+        colorInfo[0].store_op = colorInfo[0].resolve_texture != IntPtr.Zero
+            ? SDL_GPUStoreOp.SDL_GPU_STOREOP_RESOLVE_AND_STORE :
+              SDL_GPUStoreOp.SDL_GPU_STOREOP_STORE;
         if (nextClearColor)
         {
             colorInfo[0].clear_color = new()
@@ -763,7 +784,7 @@ class SDLRenderContext : IRenderContext
     {
     }
 
-    public AntialiasMode MaxAntialias => AntialiasMode.SMAAUltra;
+    public AntialiasMode MaxAntialias { get; set; }
 
     public int MaxAnisotropy => 16;
 
@@ -816,14 +837,19 @@ class SDLRenderContext : IRenderContext
         clearPipeline.CullEnabled = false;
         clearPipeline.DepthFunction = DepthFunction.Always;
         clearPipeline.DepthEnabled = depth;
+        clearPipeline.DepthWrite = depth;
         if (tgt.HasStencil)
         {
             clearPipeline.StencilEnabled = true;
             clearPipeline.Stencil = new(StencilFunction.Always, StencilOperation.Replace, StencilOperation.Replace,
                 StencilOperation.Replace, 0xFF);
         }
+        else
+        {
+            clearPipeline.StencilEnabled = false;
+        }
         clearPipeline.VertexInput = 0;
-        var shader = depth ? clearColorShader : clearDepthShader;
+        var shader = depth ? clearDepthShader : clearColorShader;
         clearPipeline.Shader = shader.ID;
         if (!compiledPipelines.TryGetValue(clearPipeline, out var p))
         {
@@ -842,6 +868,7 @@ class SDLRenderContext : IRenderContext
         SDL_DrawGPUPrimitives(renderPass, 3, 1, 0, 0);
         PassData = RenderPassData.WithPipelineAndViewport(p,
             PassData.Viewport, PassData.DepthRange, PassData.Scissor);
+        needNewGraphicsPipeline = true;
     }
 
     public IShader CreateShader(ReadOnlySpan<byte> program) =>
@@ -866,15 +893,19 @@ class SDLRenderContext : IRenderContext
         new SDLTextureCube(this, size, levelCount, format);
 
     public IDepthBuffer CreateDepthBuffer(int width, int height, bool stencil) =>
-        new SDLDepthBuffer(this, width, height, stencil);
+        new SDLDepthBuffer(this, width, height, stencil, SDL3.SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1);
 
     public IRenderTarget2D CreateRenderTarget2D(ITexture2D texture, IDepthBuffer? buffer) =>
         new SDLRenderTarget2D(this, (SDLTexture2D)texture, buffer as SDLDepthBuffer);
 
-    public IMultisampleTarget CreateMultisampleTarget(int width, int height, int samples)
-    {
-        throw new NotImplementedException();
-    }
+    public IMultisampleTarget CreateMultisampleTarget(int width, int height, int samples) =>
+        new SDLMultisampleTarget(this, width, height, samples switch
+        {
+            2 => SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_2,
+            4 => SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_4,
+            8 => SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_8,
+            _ => throw new ArgumentOutOfRangeException(nameof(samples))
+        });
 
     public IStorageBuffer CreateStorageBuffer(int size, int stride) =>
         new SDLStorageBuffer(size, stride, this);
@@ -1027,13 +1058,16 @@ class SDLRenderContext : IRenderContext
         }
     }
 
-    void SetRenderTarget()
+    void SetRenderTarget(SDLRenderTarget? newTarget)
     {
         if (nextClearColor ||
             nextClearDepth)
         {
+            if (!needNewRenderPass)
+                throw new InvalidOperationException("State out of sync");
             BeginRenderPass();
         }
+        currentRenderTarget = newTarget;
         var tgt = (SDLRenderTarget)(currentRenderTarget ?? WindowBackbuffer);
         tgt.UpdatePipelineKey(ref pipelineKey);
         needNewRenderPass = true;
@@ -1156,8 +1190,7 @@ class SDLRenderContext : IRenderContext
         {
             if (currentRenderTarget != value)
             {
-                currentRenderTarget = value;
-                SetRenderTarget();
+                SetRenderTarget(value as SDLRenderTarget);
             }
         }
     }
@@ -1254,7 +1287,8 @@ class SDLRenderContext : IRenderContext
             var ctarget = new SDLTexture2D(this, windowSize.X, windowSize.Y, 1,
                 SurfaceFormat.Bgra8, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET |
                                      SDL_GPU_TEXTUREUSAGE_SAMPLER);
-            var dtarget = new SDLDepthBuffer(this, windowSize.X, windowSize.Y, false);
+            var dtarget = new SDLDepthBuffer(this, windowSize.X, windowSize.Y, false,
+                SDL3.SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1);
             WindowBackbuffer = new SDLRenderTarget2D(this, ctarget, dtarget);
         }
     }
@@ -1266,7 +1300,6 @@ class SDLRenderContext : IRenderContext
 
     public void Blit(in SDL_GPUBlitInfo blit)
     {
-        EndCopyPass();
         EndRenderPass();
         SDL_BlitGPUTexture(renderCommandBuffer, blit);
     }
