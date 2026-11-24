@@ -292,9 +292,19 @@ class SDLRenderContext : IRenderContext
     static int SDL_VERSIONNUM(int major, int minor, int patch) =>
         (major) * 1000000 + (minor) * 1000 + (patch);
 
+    static int SDL_VERSIONNUM_MAJOR(int version) =>
+        ((version) / 1000000);
+
+    static int SDL_VERSIONNUM_MINOR(int version) =>
+        (((version) / 1000) % 1000);
+
+    static int SDL_VERSIONNUM_MICRO(int version) =>
+        ((version) % 1000);
+
     public static SDLRenderContext? Create(IntPtr sdlWin)
     {
         var v = SDL_GetVersion();
+        FLLog.Info("SDL", $"Version: {SDL_VERSIONNUM_MAJOR(v)}.{SDL_VERSIONNUM_MINOR(v)}.{SDL_VERSIONNUM_MICRO(v)}");
         if (v < SDL_VERSIONNUM(3, 4, 0))
         {
             FLLog.Info("GPU", "SDL_GetVersion() reporting < 3.4.0, SDL_GPU disabled.");
