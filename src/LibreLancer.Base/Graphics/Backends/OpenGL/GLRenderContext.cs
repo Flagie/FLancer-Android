@@ -697,6 +697,23 @@ internal class GLRenderContext : IRenderContext
         // no-op
     }
 
+    void ApplyClearState()
+    {
+        ApplyRenderTarget();
+        ApplyViewport();
+        ApplyScissor();
+        if (applied.DepthWrite != true)
+        {
+            GL.DepthMask(true);
+            applied.DepthWrite = true;
+        }
+        if (applied.ColorWrite != true)
+        {
+            GL.ColorMask(true,true,true,true);
+            applied.ColorWrite = true;
+        }
+    }
+
     public void ClearAll(Color4 clearColor)
     {
         if (applied.ClearColor != clearColor)
@@ -704,9 +721,7 @@ internal class GLRenderContext : IRenderContext
             GL.ClearColor(clearColor.R, clearColor.G, clearColor.B, clearColor.A);
             applied.ClearColor = clearColor;
         }
-        ApplyRenderTarget();
-        ApplyViewport();
-        ApplyScissor();
+        ApplyClearState();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT | DepthBit);
     }
 
@@ -717,16 +732,13 @@ internal class GLRenderContext : IRenderContext
             GL.ClearColor(clearColor.R, clearColor.G, clearColor.B, clearColor.A);
             applied.ClearColor = clearColor;
         }
-        ApplyRenderTarget();
-        ApplyViewport();
-        ApplyScissor();
+        ApplyClearState();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT);
     }
 
     public void ClearDepth()
     {
-        ApplyRenderTarget();
-        ApplyViewport();
+        ApplyClearState();
         GL.Clear(DepthBit);
     }
 
