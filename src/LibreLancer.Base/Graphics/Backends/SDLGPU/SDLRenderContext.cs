@@ -732,7 +732,14 @@ class SDLRenderContext : IRenderContext
 
     void UpdateViewport()
     {
+        var tgt = (SDLRenderTarget)(currentRenderTarget ?? WindowBackbuffer);
         var vp = Viewport;
+        var maxW = tgt.Width - vp.X;
+        var maxH = tgt.Height - vp.Y;
+        if (vp.Width > maxW)
+            vp.Width = maxW;
+        if (vp.Height > maxH)
+            vp.Height = maxH;
         var dr = DepthRange;
         var sc = ScissorEnabled ? ScissorRect : vp;
         Rectangle.Clip(vp, sc, out sc);
@@ -792,9 +799,17 @@ class SDLRenderContext : IRenderContext
 
     public bool SupportsWireframe => true;
 
+    bool IsScissorClear()
+    {
+        if (!ScissorEnabled)
+            return false;
+        var vp = (SDLRenderTarget)(currentRenderTarget ?? WindowBackbuffer);
+        return ScissorRect != new Rectangle(0, 0, vp.Width, vp.Height);
+    }
+
     public void ClearAll(Color4 clearColor)
     {
-        if (ScissorEnabled)
+        if (IsScissorClear())
         {
             ClearScissored(clearColor, true, true);
             return;
@@ -807,7 +822,7 @@ class SDLRenderContext : IRenderContext
 
     public void ClearColorOnly(Color4 clearColor)
     {
-        if (ScissorEnabled)
+        if (IsScissorClear())
         {
             ClearScissored(clearColor, true, false);
             return;
@@ -819,7 +834,7 @@ class SDLRenderContext : IRenderContext
 
     public void ClearDepth()
     {
-        if (ScissorEnabled)
+        if (IsScissorClear())
         {
             ClearScissored(Color4.Black, false, true);
             return;
@@ -1275,11 +1290,10 @@ class SDLRenderContext : IRenderContext
             WindowBackbuffer.Width != windowSize.X ||
             WindowBackbuffer.Height != windowSize.Y)
         {
-            FLLog.Info("SDL", $"CREATE BACKBUFFER {windowSize.X}, {windowSize.Y}");
             // flush everything
             if(!initial)
                 FlushCommands();
-            if (((SDLRenderTarget2D?)WindowBackbuffer) != null)
+            if (WindowBackbuffer != null)
             {
                 WindowBackbuffer.ColorTarget.Dispose();
                 WindowBackbuffer.DepthTarget!.Dispose();
@@ -1288,7 +1302,7 @@ class SDLRenderContext : IRenderContext
                 SurfaceFormat.Bgra8, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET |
                                      SDL_GPU_TEXTUREUSAGE_SAMPLER);
             var dtarget = new SDLDepthBuffer(this, windowSize.X, windowSize.Y, false,
-                SDL3.SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1);
+                SDL_GPUSampleCount.SDL_GPU_SAMPLECOUNT_1);
             WindowBackbuffer = new SDLRenderTarget2D(this, ctarget, dtarget);
         }
     }
