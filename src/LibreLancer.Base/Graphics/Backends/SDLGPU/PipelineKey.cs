@@ -224,7 +224,10 @@ struct PipelineKey : IEquatable<PipelineKey>
         var pipeline = SDL3.SDL_CreateGPUGraphicsPipeline(ctx.Device, info);
         if (pipeline == IntPtr.Zero)
         {
-            throw SDLRenderContext.CreateException("SDL_CreateGPUGraphicsPipeline failed");
+            if (ctx.IsDebug)
+                SDLRenderContext.WarnSDL("SDL_CreateGPUGraphicsPipeline failed.");
+            else
+                throw SDLRenderContext.CreateException("SDL_CreateGPUGraphicsPipeline failed. Use env var librelancer_debuggpu=1 to diagnose.");
         }
         return pipeline;
     }

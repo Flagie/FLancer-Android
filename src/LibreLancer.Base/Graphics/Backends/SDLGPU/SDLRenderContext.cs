@@ -353,7 +353,7 @@ class SDLRenderContext : IRenderContext
     public static Exception CreateException(string message) =>
         new Exception($"{message} ({SDL_GetError()})");
 
-    static void WarnSDL(string message) =>
+    public static void WarnSDL(string message) =>
         FLLog.Warning("GPU", $"{message} ({SDL_GetError()})");
 
     void ResetRenderCommandBufferState()

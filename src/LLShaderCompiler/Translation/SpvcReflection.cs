@@ -15,9 +15,18 @@ public static class SpvcReflection
             $"Expected {stage.ToString().ToLower()} descriptor set {expected} for '{Spvc.compiler_get_name(compiler, id)}', got {actual}.");
     }
 
-    public static GPUProgram ReflectProgram(byte[] vertex, byte[] fragment, string vtxFile, string fragFile)
+    public static GPUProgram ReflectProgram(byte[] vertex, byte[] fragment, string progFile, string vtxFile, string fragFile)
     {
-        return new GPUProgram(ReflectShader(vertex, ShaderStage.Vertex, vtxFile), ReflectShader(fragment, ShaderStage.Fragment, fragFile));
+        var vertShader = ReflectShader(vertex, ShaderStage.Vertex, vtxFile, out _, out var vertexOutputs);
+        var fragShader = ReflectShader(fragment, ShaderStage.Fragment, fragFile, out var fragmentInputs, out _);
+        vertexOutputs.Sort();
+        fragmentInputs.Sort();
+        if (!vertexOutputs.AsSpan().SequenceEqual(fragmentInputs.AsSpan()))
+        {
+            throw new ShaderCompilerException(ShaderError.UnknownError, progFile, 0, 0,
+                "Vertex and Fragment shaders do not have matching interface");
+        }
+        return new GPUProgram(vertShader, fragShader);
     }
 
     static unsafe void CheckImageSamplers(byte[] spirv, string file)
@@ -134,7 +143,9 @@ public static class SpvcReflection
         return newSpirv;
     }
 
-    static unsafe ReflectedShader ReflectShader(byte[] spirv, ShaderStage stage, string file)
+    static unsafe ReflectedShader ReflectShader(byte[] spirv, ShaderStage stage, string file,
+        out uint[] inputs, out uint[] outputs)
+
     {
         CheckImageSamplers(spirv, file);
 
@@ -324,26 +335,40 @@ public static class SpvcReflection
 
         uint inputsPresent = 0;
 
-        if (stage == ShaderStage.Vertex)
+        List<uint> shaderInputs = new();
+        List<uint> shaderOutputs = new();
+        nuint numVaryings;
+        RC(ctx,Spvc.resources_get_resource_list_for_type(resources, spvc_resource_type.StageInput, &reflectedResources, &numVaryings));
+        for (nuint i = 0; i < numVaryings; i++)
         {
-            spvc_reflected_resource* inputs;
-            nuint numInputs;
-            RC(ctx,Spvc.resources_get_resource_list_for_type(resources, spvc_resource_type.StageInput, &inputs, &numInputs));
-            for (nuint i = 0; i < numInputs; i++)
+            var name = Spvc.compiler_get_name(compiler, reflectedResources[i].id).Replace(".", "_");
+            if (!Spvc.compiler_has_decoration(compiler, reflectedResources[i].id, SpvDecoration.SpvDecorationLocation))
             {
-                var name = Spvc.compiler_get_name(compiler, inputs[i].id).Replace(".", "_");
-                if (!Spvc.compiler_has_decoration(compiler, inputs[i].id, SpvDecoration.SpvDecorationLocation))
-                {
-                    throw new Exception($"{name} does not have binding information");
-                }
-                var binding = Spvc.compiler_get_decoration(compiler, inputs[i].id, SpvDecoration.SpvDecorationLocation);
-                inputsPresent |= (1U << (int)binding);
+                throw new Exception($"{name} does not have binding information");
             }
+            var binding = Spvc.compiler_get_decoration(compiler, reflectedResources[i].id, SpvDecoration.SpvDecorationLocation);
+            inputsPresent |= (1U << (int)binding);
+            shaderInputs.Add(binding);
         }
+        RC(ctx,Spvc.resources_get_resource_list_for_type(resources, spvc_resource_type.StageOutput, &reflectedResources, &numVaryings));
+        for (nuint i = 0; i < numVaryings; i++)
+        {
+            var name = Spvc.compiler_get_name(compiler, reflectedResources[i].id).Replace(".", "_");
+            if (!Spvc.compiler_has_decoration(compiler, reflectedResources[i].id, SpvDecoration.SpvDecorationLocation))
+            {
+                throw new Exception($"{name} does not have binding information");
+            }
+            var binding = Spvc.compiler_get_decoration(compiler, reflectedResources[i].id, SpvDecoration.SpvDecorationLocation);
+            shaderOutputs.Add(binding);
+        }
+
 
         var processed = descriptorRemap.Count > 0
             ? RemapDescriptors(spirv, descriptorRemap)
             : spirv;
+
+        inputs = shaderInputs.ToArray();
+        outputs = shaderOutputs.ToArray();
 
         return new ReflectedShader(file, "main", uniformBuffers.ToArray(), storageBuffers, cameraBuffer, processed)
         {

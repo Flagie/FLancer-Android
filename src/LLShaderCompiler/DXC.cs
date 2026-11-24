@@ -199,7 +199,7 @@ static class DXC
             "-DSTORAGE_OFFSET=b128",
             "-O3",
             "-fvk-use-gl-layout", //use std430
-            "-fspv-flatten-resource-arrays",
+            stage == ShaderStage.Fragment ? "-fspv-preserve-interface" : "-fspv-flatten-resource-arrays",
             "-ffinite-math-only", //stops horrific GLSL codegen
             "-spirv",
             "-Zpr", //float4x4 match GL
