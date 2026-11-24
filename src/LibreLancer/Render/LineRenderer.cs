@@ -21,7 +21,8 @@ namespace LibreLancer.Render
         private int lineVertices = 0;
         public string SkeletonHighlight = "";
 
-        private Shader shader;
+        private Shader wireShader;
+        private Shader lineShader;
         private RenderContext rstate;
 
 		public LineRenderer(RenderContext rstate)
@@ -29,7 +30,8 @@ namespace LibreLancer.Render
             this.rstate = rstate;
 
             AllShaders.CompilePhysicsDebug(rstate);
-            shader = AllShaders.PhysicsDebug.Get(0);
+            wireShader = AllShaders.PhysicsDebug.Get(0);
+            lineShader = AllShaders.PhysicsDebug.Get(1);
 			linebuffer = new VertexBuffer(rstate, typeof(VertexPositionColor), MAX_LINES * 2, true);
 		}
 
@@ -110,7 +112,6 @@ namespace LibreLancer.Render
         private struct MaterialParameters
         {
             public Color4 Dc;
-            public float Oc;
         }
 
         public void DrawVWire(VMeshWire wire, VertexResource resource, Matrix4x4 world, Color4 color)
@@ -119,10 +120,10 @@ namespace LibreLancer.Render
             rstate.Cull = false;
             rstate.DepthWrite = false;
             rstate.PolygonOffset = Vector2.One;
-            shader.SetUniformBlock(0, ref world);
-            var p = new MaterialParameters() { Dc = color, Oc = 1 };
-            shader.SetUniformBlock(3, ref p);
-            rstate.Shader = shader;
+            wireShader.SetUniformBlock(0, ref world);
+            var p = new MaterialParameters() { Dc = color };
+            wireShader.SetUniformBlock(3, ref p);
+            rstate.Shader = wireShader;
             resource.VertexBuffer!.DrawImmediateElements(
                 PrimitiveTypes.LineList,
                 wire.VertexOffset + resource.BaseVertex,
@@ -143,10 +144,8 @@ namespace LibreLancer.Render
             var bm = rstate.BlendMode;
             rstate.BlendMode = BlendMode.Normal;
             var w = Matrix4x4.Identity;
-            shader.SetUniformBlock(0, ref w);
-            var p = new MaterialParameters() { Dc = Color4.White, Oc = 0 };
-            shader.SetUniformBlock(3, ref p);
-            rstate.Shader = shader;
+            lineShader.SetUniformBlock(0, ref w);
+            rstate.Shader = lineShader;
 			linebuffer.SetData<VertexPositionColor>(lines.AsSpan().Slice(0, lineVertices), SetOption.Discard);
 			linebuffer.Draw(PrimitiveTypes.LineList, lineVertices / 2);
             rstate.PolygonOffset = Vector2.Zero;
