@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using LibreLancer.Graphics.Vertices;
+using LibreLancer.ImageLib;
 
 namespace LibreLancer.Graphics.Backends;
 
@@ -83,6 +84,8 @@ internal interface IRenderContext : IDisposable
 
     void MakeCurrent(IntPtr sdlWindow);
     void SwapWindow(IntPtr sdlWindow, bool vsync, bool fullscreen);
+
+    Image SwapAndTakeScreenshot(IntPtr sdlWindow, bool vsync, bool fullscreen);
 
     Point GetDrawableSize(IntPtr sdlWindow);
 

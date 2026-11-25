@@ -1,5 +1,5 @@
 Texture2D<float4> ColorTex : register(t0, TEXTURE_SPACE);
-SamplerState ColorTexSampler : register(s0, TEXTURE_SPACE);
+SamplerState ColorTexSampler : register(s0, TEXTURE_SPACE); // Nearest Filtering
 
 #define SMAA_INCLUDE_VS 0
 #define SMAA_INCLUDE_PS 1

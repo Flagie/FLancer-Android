@@ -110,7 +110,7 @@ namespace LancerEdit.GameContent
             NavButton("nav_knownbases", "Known Bases", false);
             */
             var cpos = ImGui.GetCursorPos();
-            ImGui.Image(rt, new Vector2(width, height), new Vector2(0, 1), new Vector2(1, 0));
+            ImGui.Image(rt, new Vector2(width, height));
             ImGui.SetCursorPos(cpos);
             ImGui.InvisibleButton("##navmap", new Vector2(width, height));
         }

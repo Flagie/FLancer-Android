@@ -290,20 +290,6 @@ internal class SDL3Game : IGame
         _screenshot = true;
     }
 
-    private unsafe void TakeScreenshot()
-    {
-        GL.ReadBuffer(GL.GL_BACK);
-        var colordata = new Bgra8[Width * height];
-        fixed (Bgra8* ptr = colordata)
-            GL.ReadPixels(0, 0, Width, height, GL.GL_BGRA, GL.GL_UNSIGNED_BYTE, (IntPtr)ptr);
-        for (int i = 0; i < colordata.Length; i++)
-        {
-            colordata[i].A = 0xFF;
-        }
-
-        OnScreenshotSave?.Invoke(_screenShotPath, Width, height, colordata);
-    }
-
     private bool isVsync = false;
 
     public void SetVSync(bool vsync)
@@ -689,11 +675,14 @@ internal class SDL3Game : IGame
             frameTime = CalcAverageTime(tk);
             if (_screenshot)
             {
-                TakeScreenshot();
+                var scr = RenderContext.Backend.SwapAndTakeScreenshot(sdlWin, isVsync, IsFullScreen);
+                OnScreenshotSave?.Invoke(_screenShotPath, scr.Width, scr.Height, scr.Data);
                 _screenshot = false;
             }
-
-            RenderContext.Backend.SwapWindow(sdlWin, isVsync, IsFullScreen);
+            else
+            {
+                RenderContext.Backend.SwapWindow(sdlWin, isVsync, IsFullScreen);
+            }
 
             elapsed = timer.Elapsed.TotalSeconds - last;
             renderFrequency = (1.0 / CalcAverageTick(elapsed));

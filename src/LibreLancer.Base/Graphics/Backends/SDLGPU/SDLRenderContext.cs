@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using LibreLancer.Graphics.Vertices;
+using LibreLancer.ImageLib;
 using static LibreLancer.SDL3;
 using static LibreLancer.SDL3.SDL_GPUTextureFormat;
 using static LibreLancer.SDL3.SDL_GPUTextureType;
@@ -1322,10 +1323,109 @@ class SDLRenderContext : IRenderContext
         CreateWindowBackbuffer();
     }
 
+    void ToExtents(int x, int y, int w, int h,
+        out int left, out int right, out int top, out int bottom)
+    {
+        left = x;
+        right = x + w;
+        top = y;
+        bottom = y + h;
+    }
+
     public void Blit(in SDL_GPUBlitInfo blit)
     {
+        if(blit.destination.w == 0 || blit.destination.h == 0)
+        {
+            return;
+        }
         EndRenderPass();
-        SDL_BlitGPUTexture(renderCommandBuffer, blit);
+        if (IsScissorClear()) // Apply scissor state
+        {
+            var dest = new Rectangle(
+                (int)blit.destination.x,
+                (int)blit.destination.y,
+                (int)blit.destination.w,
+                (int)blit.destination.h);
+            if (!ScissorRect.Intersects(dest))
+            {
+                return;
+            }
+            var clipped = blit;
+            ToExtents(dest.X, dest.Y, dest.Width, dest.Height,
+                out var destLeft, out var destRight, out var destTop, out var destBottom);
+            ToExtents(ScissorRect.X, ScissorRect.Y, ScissorRect.Width, ScissorRect.Height,
+                out var scLeft, out var scRight, out var scTop, out var scBottom);
+            var clippedLeft = Math.Max(destLeft, scLeft);
+            var clippedTop = Math.Max(destTop, scTop);
+            var clippedRight = Math.Min(destRight, scRight);
+            var clippedBottom = Math.Min(destBottom, scBottom);
+
+            var clipDest = new Rectangle(clippedLeft, clippedTop, clippedRight - clippedLeft, clippedBottom - clippedTop);
+            if (clipDest.Width <= 0 || clipDest.Height <= 0)
+                return;
+
+            Rectangle source;
+            int srcX = (int)clipped.source.x;
+            int srcY = (int)clipped.source.y;
+            int srcW = (int)clipped.source.w;
+            int srcH = (int)clipped.source.h;
+            int leftTrim = clippedLeft - destLeft;
+            int topTrim = clippedTop - destTop;
+            if (dest.Width == (int)clipped.source.w && dest.Height == (int)clipped.source.h)
+            {
+                // pixel-exact clipping
+                source = new Rectangle(
+                    srcX + leftTrim,
+                    srcY + topTrim,
+                    clipDest.Width,
+                    clipDest.Height);
+            }
+            else
+            {
+                // scaled, so might be a bit tricky
+                float leftFrac = (float)leftTrim / dest.Width;
+                float topFrac = (float)topTrim / dest.Height;
+                float widthFrac = (float)clipDest.Width / dest.Width;
+                float heightFrac = (float)clipDest.Height / dest.Height;
+                source = new Rectangle(
+                    srcX + (int)MathF.Round(srcW * leftFrac),
+                    srcY + (int)MathF.Round(srcH * topFrac),
+                    (int)MathF.Round(srcW * widthFrac),
+                    (int)MathF.Round(srcH * heightFrac));
+            }
+
+            clipped.source.x = (uint)source.X;
+            clipped.source.y = (uint)source.Y;
+            clipped.source.w = (uint)source.Width;
+            clipped.source.h = (uint)source.Height;
+            clipped.destination.x = (uint)clipDest.X;
+            clipped.destination.y = (uint)clipDest.Y;
+            clipped.destination.w = (uint)clipDest.Width;
+            clipped.destination.h = (uint)clipDest.Height;
+            SDL_BlitGPUTexture(renderCommandBuffer, clipped);
+        }
+        else
+        {
+            SDL_BlitGPUTexture(renderCommandBuffer, blit);
+        }
+    }
+
+    public Image SwapAndTakeScreenshot(IntPtr sdlWindow, bool vsync, bool fullscreen)
+    {
+        var w = WindowBackbuffer.ColorTarget.Width;
+        var h = WindowBackbuffer.ColorTarget.Height;
+        var buf = new byte[w * h * 4];
+        WindowBackbuffer.ColorTarget.GetData(buf);
+        for (int i = 0; i < buf.Length; i += 4)
+        {
+            buf[i + 3] = 0xFF;
+        }
+        SwapWindow(sdlWindow, vsync, fullscreen);
+        return new Image()
+        {
+            Width = w, Height = h, Alpha = false, Format = SurfaceFormat.Bgra8,
+            Data = buf
+        };
     }
 
 
@@ -1378,6 +1478,8 @@ class SDLRenderContext : IRenderContext
         }
         FlushCommands();
     }
+
+
 
     public Point GetDrawableSize(IntPtr sdlWindow)
     {

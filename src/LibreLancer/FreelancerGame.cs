@@ -212,7 +212,7 @@ namespace LibreLancer
 			VertexBuffer.TotalDrawcalls = 0;
         }
 
-        private void FreelancerGame_ScreenshotSave(string? filename, int width, int height, Bgra8[] data)
+        private void FreelancerGame_ScreenshotSave(string? filename, int width, int height, byte[] data)
 		{
             if (filename is null)
             {

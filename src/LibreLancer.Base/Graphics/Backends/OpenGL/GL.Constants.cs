@@ -187,6 +187,8 @@ internal static partial class GL
 
     public const int GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS = 0x90d6;
 
+    public const int GL_CW = 0x900;
+    public const int GL_CCW = 0x901;
     //Stencil Ops
     public const int GL_KEEP = 0x1e00;
     public const int GL_REPLACE = 0x1e01;

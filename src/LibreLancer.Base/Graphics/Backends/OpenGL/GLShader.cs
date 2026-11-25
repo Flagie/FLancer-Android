@@ -43,6 +43,9 @@ internal class GLShader : IShader
 #define USE_SSBO 1
 ";
 
+    private int flipLocation;
+    private float flipUniform;
+
     public unsafe GLShader(GLRenderContext context, ReadOnlySpan<byte> program)
     {
         this.context = context;
@@ -126,6 +129,7 @@ internal class GLShader : IShader
         GL.DeleteShader(vertexHandle);
         GL.DeleteShader(fragmentHandle);
         // Set up uniforms
+        flipLocation = GetLocation("__spv_vertex_flip");
         int blockMax = 0;
         int bSet = 0;
         foreach (var uniform in uniforms)
@@ -218,9 +222,16 @@ internal class GLShader : IShader
         return GL.GetUniformLocation(programID, name);
     }
 
-    public unsafe void UseProgram()
+    public void UseProgram(bool flipY)
     {
         GLBind.UseProgram(programID);
+        float flipValue = flipY ? -1f : 1f;
+        // ReSharper disable once CompareOfFloatsByEqualityOperator
+        if (flipLocation != -1 && flipUniform != flipValue)
+        {
+            flipUniform = flipValue;
+            GL.Uniform1f(flipLocation, flipUniform);
+        }
         for (int i = 0; i < blocks.Blocks.Length; i++)
         {
             if (!blocks.UpdateBlock(i, out var size))

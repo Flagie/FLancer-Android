@@ -17,6 +17,7 @@ public abstract class Texture : IDisposable
     /// </summary>
     public uint ID { get; private set; }
     private static uint _unique = 0;
+    private RenderContext ctx;
 
     internal ITexture Backing = null!;
 
@@ -30,6 +31,7 @@ public abstract class Texture : IDisposable
     protected internal Texture(RenderContext ctx, int width, int height,
         SurfaceFormat format, int levelCount, int surfaceCount)
     {
+        this.ctx = ctx;
         ID = Interlocked.Increment(ref _unique);
         Format = RealFormat = format;
 
@@ -112,5 +114,9 @@ public abstract class Texture : IDisposable
 
     public bool IsDisposed => Backing.IsDisposed;
 
-    public virtual void Dispose() => Backing.Dispose();
+    public void Dispose()
+    {
+        ctx.TextureFreed(this);
+        Backing.Dispose();
+    }
 }

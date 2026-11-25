@@ -44,6 +44,10 @@
         "name": "BlendFuncSeparate"
     },
     {
+        "function": "void glFrontFace(int mode)",
+        "name": "FrontFace"
+    },
+    {
         "function": "void glDepthRangef(float near, float far)",
         "name": "DepthRange"
     },

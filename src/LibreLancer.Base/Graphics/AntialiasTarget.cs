@@ -59,6 +59,7 @@ public class AntialiasTarget : RenderTarget
         var t2 = renderContext.Textures[2];
         var s0 = renderContext.Samplers[0];
         var s1 = renderContext.Samplers[1];
+        var s2 = renderContext.Samplers[2];
         var sTgt = renderContext.RenderTarget;
         var shdr = renderContext.Shader;
         var srcBlend = renderContext.BlendMode;
@@ -79,11 +80,10 @@ public class AntialiasTarget : RenderTarget
         neighborhoodBlending.SetUniformBlock(3, ref rtMetrics);
         // SMAA global samplers
         renderContext.Cull = false;
-        renderContext.Samplers[0] = new(TextureFiltering.Linear, WrapMode.ClampToEdge, WrapMode.ClampToEdge);
-        renderContext.Samplers[1] = new (TextureFiltering.Nearest, WrapMode.ClampToEdge, WrapMode.ClampToEdge);
         // Edge detection pass
         renderContext.RenderTarget = smaaEdges;
         renderContext.Textures[0] = smaa.Texture;
+        renderContext.Samplers[0] = new(TextureFiltering.Nearest, WrapMode.ClampToEdge, WrapMode.ClampToEdge);
         renderContext.BlendMode = BlendMode.Opaque;
         renderContext.DepthEnabled = false;
         renderContext.Shader = edgeDetection;
@@ -98,6 +98,9 @@ public class AntialiasTarget : RenderTarget
         renderContext.Textures[0] = smaaEdges.Texture;
         renderContext.Textures[1] = renderContext.SMAAAreaTex;
         renderContext.Textures[2] = renderContext.SMAASearchTex;
+        renderContext.Samplers[0] = new(TextureFiltering.Linear, WrapMode.ClampToEdge, WrapMode.ClampToEdge);
+        renderContext.Samplers[1] = new(TextureFiltering.Linear, WrapMode.ClampToEdge, WrapMode.ClampToEdge);
+        renderContext.Samplers[2] = new(TextureFiltering.Linear, WrapMode.ClampToEdge, WrapMode.ClampToEdge);
         renderContext.Stencil = new(StencilFunction.Equal, StencilOperation.Keep, StencilOperation.Keep,
             StencilOperation.Keep, 0xFF);
         renderContext.StencilReference = 1;
@@ -109,6 +112,7 @@ public class AntialiasTarget : RenderTarget
         renderContext.RenderTarget = tgt;
         renderContext.Textures[0] = smaa.Texture;
         renderContext.Textures[1] = smaaBlend.Texture;
+
         renderContext.Shader = neighborhoodBlending;
         if (offset != Point.Zero)
         {
@@ -127,6 +131,7 @@ public class AntialiasTarget : RenderTarget
         renderContext.Textures[2] = t2;
         renderContext.Samplers[0] = s0;
         renderContext.Samplers[1] = s1;
+        renderContext.Samplers[2] = s2;
         renderContext.BlendMode = srcBlend;
         renderContext.RenderTarget = sTgt;
         renderContext.Shader = shdr;

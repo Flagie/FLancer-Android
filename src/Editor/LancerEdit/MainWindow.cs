@@ -866,7 +866,7 @@ namespace LancerEdit
             if (ImGui.BeginPopupModal("About", ref pOpen, ImGuiWindowFlags.AlwaysAutoResize))
             {
                 ImGui.SameLine(ImGui.GetWindowWidth() / 2 - 64);
-                ImGui.Image(logoTexture, new Vector2(128), new Vector2(0, 1), new Vector2(1, 0));
+                ImGui.Image(logoTexture, new Vector2(128));
                 CenterText(Version);
                 CenterText($"ImGui version: {ImGuiExt.Version}");
                 CenterText("Callum McGing");

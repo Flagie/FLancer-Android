@@ -6,6 +6,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -35,10 +36,10 @@ namespace LibreLancer
 			g.Screenshot(Path.Combine(screenshotdir, name + ".png"));
 		}
 
-        public void Save(string filename, int width, int height, Bgra8[] data) => Task.Run(() =>
+        public void Save(string filename, int width, int height, byte[] data) => Task.Run(() =>
         {
             using var output = File.Create(filename);
-            ImageLib.PNG.Save(output, width, height, data, true);
+            ImageLib.PNG.Save(output, width, height, MemoryMarshal.Cast<byte,Bgra8>(data));
         });
 	}
 }

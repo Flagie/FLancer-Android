@@ -244,7 +244,7 @@ namespace LancerEdit
                 ImGui.SameLine((wsz - sz) / 2);
 
             // Preview
-            ImGui.Image(importTextureId, new Vector2(sz), new Vector2(0, 1), new Vector2(1, 0));
+            ImGui.Image(importTextureId, new Vector2(sz));
             ImGui.Text($"Size: {importSource.Texture.Width}x{importSource.Texture.Height}");
 
             // Source type info

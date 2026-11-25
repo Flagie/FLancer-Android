@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -153,7 +154,6 @@ public static class GLTranslator
     static int Align16(int value) => (value + 15) & ~0x0F;
 
     static int VerifyStructLayoutStd140(string fileName, spvc_compiler compiler, spvc_type_id structTypeId)
-
     {
         int sz = 0;
         var structType = Spvc.compiler_get_type_handle(compiler, structTypeId);
@@ -339,6 +339,7 @@ public static class GLTranslator
         RC(ctx, Spvc.compiler_create_compiler_options(compiler, &options));
         RC(ctx, Spvc.compiler_options_set_bool(options, spvc_compiler_option.GlslEnable420packExtension, false));
         RC(ctx, Spvc.compiler_options_set_uint(options, spvc_compiler_option.GlslVersion, 140));
+        RC(ctx, Spvc.compiler_options_set_bool(options, spvc_compiler_option.FlipVertexY, true));
 
         spvc_resources res;
         RC(ctx,Spvc.compiler_create_shader_resources(compiler, &res));
@@ -481,6 +482,11 @@ public static class GLTranslator
 
         source = Regex.Replace(source, @"uniform ivec4 _STORAGE_OFFSET_\[[^\]]+\];", "");
         source = Regex.Replace(source, @"_STORAGE_OFFSET_\[[^\]]+\]\.[xyzwrgba]", "0");
+
+        if (source.Contains("gl_Position.y = -gl_Position.y;"))
+        {
+            source = "uniform float __spv_vertex_flip;\n" + source.Replace("gl_Position.y = -gl_Position.y;", "gl_Position.y = gl_Position.y * __spv_vertex_flip;");
+        }
 
         return (source, varyingResults);
     }

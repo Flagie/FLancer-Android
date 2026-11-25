@@ -288,7 +288,7 @@ namespace LancerEdit.ModelEditor
             var data = new Bgra8[imageWidth * imageHeight];
             imageViewport.RenderTarget.Texture.GetData(data);
             using var of = File.Create(output);
-            LibreLancer.ImageLib.PNG.Save(of, imageWidth, imageHeight, data, true);
+            LibreLancer.ImageLib.PNG.Save(of, imageWidth, imageHeight, data);
         }
 
         private LookAtCamera lookAtCam = new LookAtCamera();

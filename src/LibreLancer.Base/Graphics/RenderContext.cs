@@ -195,6 +195,18 @@ public class RenderContext
 
     public SamplerSlots VertexSamplers { get; private set; }
 
+    internal void TextureFreed(Texture texture)
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            if (Textures[i] == texture)
+                Textures[i] = null;
+            if (VertexTextures[i] == texture)
+                VertexTextures[i] = null;
+        }
+    }
+
+
     internal RenderContext (IRenderContext impl)
     {
         this.impl = impl;
@@ -221,9 +233,9 @@ public class RenderContext
         FullScreenTriangle = new VertexBuffer(this, typeof(VertexPositionTexture), 3);
         FullScreenTriangle.SetData(new VertexPositionTexture[]
         {
-            new(new(-1f, -1f, 0f), new(0f, 0f)),
-            new(new(-1f, 3f, 0f), new(0f, 2f)),
-            new(new(3f, -1f, 0f), new(2f, 0f))
+            new(new(-1f, -1f, 0f), new(0f, 1f)),
+            new(new(-1f, 3f, 0f), new(0f, -1f)),
+            new(new(3f, -1f, 0f), new(2f, 1f))
         }, SetOption.Keep);
     }
 

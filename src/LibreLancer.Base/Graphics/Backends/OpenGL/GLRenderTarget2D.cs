@@ -15,7 +15,7 @@ internal class GLRenderTarget2D : GLRenderTarget, IRenderTarget2D
     private GLTexture2D texture;
 
     public int Width => texture.Width;
-    public int Height => texture.Height;
+    public override int Height => texture.Height;
 
     private bool isDisposed = false;
     private bool stencil = false;
@@ -81,10 +81,10 @@ internal class GLRenderTarget2D : GLRenderTarget, IRenderTarget2D
         context.ApplyScissor();
         context.PrepareBlit(true);
 
-        var Y = ((GLRenderTarget2D)other.Backing).texture.Height;
         GL.BindFramebuffer(GL.GL_READ_FRAMEBUFFER, FBO);
         GL.BindFramebuffer(GL.GL_DRAW_FRAMEBUFFER, ((GLRenderTarget2D)other.Backing).FBO);
-        GL.BlitFramebuffer(0, 0, texture.Width, texture.Height, offset.X, Y - offset.Y, offset.X + texture.Width, Y - (offset.Y + texture.Height),
+        GL.BlitFramebuffer(0, 0, texture.Width, texture.Height,
+            offset.X, offset.Y, offset.X + texture.Width, offset.Y + texture.Height,
             GL.GL_COLOR_BUFFER_BIT, GL.GL_NEAREST);
         GL.BindFramebuffer(GL.GL_READ_FRAMEBUFFER, 0);
     }

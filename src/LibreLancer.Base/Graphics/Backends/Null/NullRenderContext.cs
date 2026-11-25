@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using LibreLancer.Graphics.Vertices;
+using LibreLancer.ImageLib;
 
 namespace LibreLancer.Graphics.Backends.Null;
 
@@ -135,6 +136,8 @@ internal class NullRenderContext : IRenderContext
         }
 
     }
+
+    public Image SwapAndTakeScreenshot(IntPtr sdlWindow, bool vsync, bool fullscreen) => new();
 
     public Point GetDrawableSize(IntPtr sdlWindow)
     {

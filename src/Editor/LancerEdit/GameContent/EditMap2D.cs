@@ -441,8 +441,8 @@ public class EditMap2D
                 drawList.AddText(textPos, _colourWhite, cluster.Objects[0].Nickname);
 
                 drawList.AddImage(icon,min,max,
-                    new Vector2(0, 1), // UV top-left
-                    new Vector2(1, 0)  // UV bottom-right (flipped V)
+                    new Vector2(0, 0), // UV top-left
+                    new Vector2(1, 1)  // UV bottom-right
                 );
 
                 drawList.AddRect(min,max,_colourWhite,2);

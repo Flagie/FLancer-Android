@@ -53,8 +53,7 @@ public class AsteroidSelection : PopupWindow
     static bool SelectableImageButton(ImTextureRef image, Vector2 size, bool selected)
     {
         if(selected) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-        var retval = ImGui.ImageButton(image.ToString(), image, size, new Vector2(0, 1),
-            new Vector2(1, 0));
+        var retval = ImGui.ImageButton(image.ToString(), image, size);
         if(selected) ImGui.PopStyleColor();
         return retval;
     }

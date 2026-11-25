@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using LibreLancer.Graphics.Vertices;
+using LibreLancer.ImageLib;
+using Microsoft.Win32.SafeHandles;
 
 namespace LibreLancer.Graphics.Backends.OpenGL;
 
@@ -49,10 +51,9 @@ internal class GLRenderContext : IRenderContext
         public IShader? Shader;
     }
 
-
-
     private GraphicsState requested;
     private GraphicsState applied;
+    private int frontFace = GL.GL_CCW;
 
     // Used by the backend
     private string glVersion;
@@ -419,7 +420,7 @@ internal class GLRenderContext : IRenderContext
         }
 
         var gShader = (GLShader)shader;
-        gShader.UseProgram();
+        gShader.UseProgram(RenderTarget != null);
         for (int i = 0; i < gShader.Textures.Length; i++)
         {
             var unit = gShader.Textures[i].Unit;
@@ -445,6 +446,13 @@ internal class GLRenderContext : IRenderContext
     public void Apply()
     {
         ApplyRenderTarget();
+
+        var frontFaceReq = RenderTarget != null ? GL.GL_CW : GL.GL_CCW;
+        if (frontFace != frontFaceReq)
+        {
+            GL.FrontFace(frontFaceReq);
+            frontFace = frontFaceReq;
+        }
 
         if (requested.Wireframe != applied.Wireframe && !GL.GLES)
         {
@@ -584,7 +592,6 @@ internal class GLRenderContext : IRenderContext
         {
             convVp.Y = ScreenHeight - convVp.Y - convVp.Height;
         }
-
         if (convVp == applied.Viewport)
         {
             return;
@@ -618,8 +625,6 @@ internal class GLRenderContext : IRenderContext
             GL.Disable(GL.GL_CULL_FACE);
     }
 
-    private Rectangle appliedConvertedScissor = new Rectangle();
-
     public void ApplyScissor()
     {
         if (requested.ScissorEnabled != applied.ScissorEnabled)
@@ -635,10 +640,6 @@ internal class GLRenderContext : IRenderContext
             if (requested.RenderTarget == null)
             {
                 convVp.Y = ScreenHeight - convVp.Y - convVp.Height;
-            }
-            else if (requested.RenderTarget is GLRenderTarget2D r2d)
-            {
-                convVp.Y = r2d.Height - convVp.Y - convVp.Height;
             }
             if (convVp != applied.ScissorRect)
             {
@@ -759,10 +760,14 @@ internal class GLRenderContext : IRenderContext
         if (applied.RenderTarget != requested.RenderTarget)
         {
             applied.RenderTarget = requested.RenderTarget;
-            if(requested.RenderTarget != null)
+            if (requested.RenderTarget != null)
+            {
                 ((GLRenderTarget)requested.RenderTarget).BindFramebuffer();
+            }
             else
+            {
                 GL.BindFramebuffer(GL.GL_FRAMEBUFFER, 0);
+            }
         }
     }
 
@@ -786,6 +791,31 @@ internal class GLRenderContext : IRenderContext
         else
             SDL2.SDL_GL_MakeCurrent(sdlWindow, glContext);
         ScreenHeight = GetDrawableSize(sdlWindow).Y;
+    }
+
+    public unsafe Image SwapAndTakeScreenshot(IntPtr sdlWindow, bool vsync, bool fullscreen)
+    {
+        var sz = GetDrawableSize(sdlWindow);
+        GL.ReadBuffer(GL.GL_BACK);
+        var colordata = new Bgra8[sz.X * sz.Y];
+        fixed (Bgra8* ptr = colordata)
+            GL.ReadPixels(0, 0, sz.X, sz.Y, GL.GL_BGRA, GL.GL_UNSIGNED_BYTE, (IntPtr)ptr);
+        for (int i = 0; i < colordata.Length; i++)
+        {
+            colordata[i].A = 0xFF;
+        }
+
+        var buffer = new byte[sz.X * sz.Y * 4];
+        var flipped = MemoryMarshal.Cast<byte, Bgra8>(buffer.AsSpan());
+        for (var i = 0; i < sz.Y; i++)
+        {
+            var dst = flipped.Slice(i * sz.X, sz.X);
+            var src = colordata.AsSpan((sz.Y - 1 - i) * sz.X, sz.X);
+            src.CopyTo(dst);
+        }
+        SwapWindow(sdlWindow, vsync, fullscreen);
+        return new Image()
+            { Alpha = false, Data = buffer, Format = SurfaceFormat.Bgra8, Width = sz.X, Height = sz.Y };
     }
 
     public void SwapWindow(IntPtr sdlWindow, bool vsync, bool fullscreen)
