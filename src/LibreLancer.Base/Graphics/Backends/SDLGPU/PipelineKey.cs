@@ -266,8 +266,10 @@ struct PipelineKey : IEquatable<PipelineKey>
         return lower ^ upper;
     }
 
-    public override int GetHashCode()
+    public override unsafe int GetHashCode()
     {
+        if (sizeof(PipelineKey) != 32)
+            throw new Exception("Sizeof gone wrong");
         var spanA = MemoryMarshal.Cast<PipelineKey, ulong>(
             MemoryMarshal.CreateSpan(ref this, 1));
         ulong hash = unchecked(32U * Prime64_1);

@@ -4,7 +4,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using LibreLancer.Graphics.Backends;
 using LibreLancer.Graphics.Vertices;
 
@@ -262,6 +265,29 @@ public class RenderContext
             ScissorEnabled = true;
         }
         return true;
+    }
+
+    public void EnablePipelineCaching() => Backend.EnablePipelineCaching(CachePath());
+    static string CachePath()
+    {
+        string? directory;
+
+        if (Platform.RunningOS == OS.Linux)
+        {
+            if (string.IsNullOrWhiteSpace(directory = Environment.GetEnvironmentVariable("XDG_CACHE_HOME")))
+            {
+                directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".cache");
+            }
+        }
+        else
+        {
+            directory = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        }
+
+        Directory.CreateDirectory(directory);
+        return Path.Combine(directory,
+            "librelancer." + Assembly.GetEntryAssembly()!.GetName().Name + ".pipelinecache.bin");
     }
 
     public bool ReplaceScissor(Rectangle newRect, bool parentClip = true)

@@ -51,7 +51,6 @@ public class Game : IUIThread, IGLWindow
     }
 
     public void Yield() => impl.Yield();
-
     protected string GetCacheDirectory(string gameName)
     {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ||
@@ -84,6 +83,7 @@ public class Game : IUIThread, IGLWindow
             return Path.Combine(osConfigDir, gameName);
         }
     }
+
 
     protected string GetSaveDirectory(string gameName)
     {

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 
 namespace LLShaderCompiler;
@@ -87,7 +88,19 @@ public static class ShaderCompiler
         if(verbose)
             Console.WriteLine($"Packing output to {outputFile}");
         using var bundle = File.Create(outputFile);
-        ShaderBundleWriter.Write(bundle, new ShaderBundle() { Shaders = allShaders });
+
+        var sb = new StringBuilder();
+        sb.Append(shader.VertexSource);
+        sb.Append(shader.FragmentSource);
+        sb.Append(shader.FriendlyName.ToUpperInvariant());
+        foreach (var feature in shader.Features)
+        {
+            sb.Append($"F{feature.Feature}:{feature.Mask:X8}");
+        }
+        foreach (var def in shader.Defines)
+            sb.Append($"D{def}");
+        var identifier = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+        ShaderBundleWriter.Write(bundle, new ShaderBundle(identifier, allShaders));
     }
 
     static async Task<(byte[] Vertex, byte[] Fragment)> CompileVariantSPIRV(ShaderInfo shader, List<string> defines)

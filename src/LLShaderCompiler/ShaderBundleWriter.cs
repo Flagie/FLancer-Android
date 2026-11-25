@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace LLShaderCompiler;
@@ -10,9 +12,10 @@ public record BundledShader(
     GPUProgram MSL,
     GLShader? GL);
 
-public class ShaderBundle
+public class ShaderBundle(byte[] ident, BundledShader[] shaders)
 {
-    public BundledShader[] Shaders = null!;
+    public byte[] Identifier = ident;
+    public BundledShader[] Shaders = shaders;
 }
 
 public class ShaderBundleWriter
@@ -32,9 +35,9 @@ public class ShaderBundleWriter
         {
             var shader = bundle.Shaders[i];
             written[i] = new ShaderBytes(
-                spirv: GetShaderBytes(shader.SPIRV),
-                dxil: GetShaderBytes(shader.DXIL),
-                msl: GetShaderBytes(shader.MSL),
+                spirv: GetShaderBytes(shader.SPIRV, bundle.Identifier, shader.Features),
+                dxil: GetShaderBytes(shader.DXIL, bundle.Identifier, shader.Features),
+                msl: GetShaderBytes(shader.MSL, bundle.Identifier, shader.Features),
                 gl: shader.GL == null ? null : GetGLBytes(shader.GL));
         }
 
@@ -144,7 +147,7 @@ public class ShaderBundleWriter
         writer.Write((byte)0);
     }
 
-    static byte[] GetShaderBytes(GPUProgram? sh)
+    static byte[] GetShaderBytes(GPUProgram? sh, ReadOnlySpan<byte> identifier, uint features)
     {
         if (sh == null)
         {
@@ -152,6 +155,11 @@ public class ShaderBundleWriter
         }
         var ms = new MemoryStream();
         var writer = new BinaryWriter(ms);
+        const int hashSize = 32;
+        writer.Write(0UL);
+        writer.Write(0UL);
+        writer.Write(0UL);
+        writer.Write(0UL);
         WriteVarUInt32(writer, sh.Vertex.InputsPresent);
         WriteVarUInt32(writer, sh.Vertex.NumSamplers);
         WriteVarUInt32(writer, sh.Vertex.NumStorageTextures);
@@ -187,7 +195,15 @@ public class ShaderBundleWriter
         WriteUTF8(writer, sh.Fragment.EntryPoint);
         WriteVarUInt32(writer, (uint)sh.Fragment.Code.Length);
         writer.Write(sh.Fragment.Code);
-        return ms.ToArray();
+        var buffer = ms.ToArray();
+        SHA256.HashData(buffer.AsSpan(hashSize), buffer.AsSpan(0, hashSize));
+        var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hasher.AppendData(identifier);
+        Span<byte> seedBytes = stackalloc byte[sizeof(uint)];
+        BinaryPrimitives.WriteUInt32LittleEndian(seedBytes, features);
+        hasher.AppendData(seedBytes);
+        hasher.GetHashAndReset(buffer.AsSpan(0, hashSize));
+        return buffer;
     }
 
     static byte[] GetGLBytes(GLShader gl)

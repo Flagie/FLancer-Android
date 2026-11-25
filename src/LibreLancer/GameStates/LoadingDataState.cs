@@ -30,6 +30,7 @@ namespace LibreLancer
             if (!shadersCompiled && (xCnt >= 3))
             {
                 Shaders.AllShaders.Compile(Game.RenderContext);
+                Game.RenderContext.EnablePipelineCaching();
                 shadersCompiled = true;
             }
 

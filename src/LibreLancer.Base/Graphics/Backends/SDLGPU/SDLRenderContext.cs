@@ -37,6 +37,7 @@ class SDLRenderContext : IRenderContext
     public SDLTexture[] VertexTextures = new SDLTexture[8];
     public SamplerState[] VertexSamplers = new SamplerState[8];
     private SDLTexture dummyTexture;
+    private string? cacheFile;
     //uploads
     private const int MaxUploadCycleCount = 4;
     private const int TransferBufferSize = 16777216; //16MiB
@@ -72,6 +73,7 @@ class SDLRenderContext : IRenderContext
     private IShader? currentShader;
     private PipelineKey pipelineKey;
     private Dictionary<PipelineKey, IntPtr> compiledPipelines = new();
+    private List<SDLShader> allShaders = new();
     //camera
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct CameraMatrices
@@ -266,7 +268,9 @@ class SDLRenderContext : IRenderContext
         {
             var bundle = BytecodesBundle.FromStream(stream!);
             clearColorShader = new SDLShader(this, bundle.GetShader(0));
+            allShaders.Add(clearColorShader);
             clearDepthShader = new SDLShader(this, bundle.GetShader(1));
+            allShaders.Add(clearDepthShader);
         }
 
         windowSupportsImmediate =
@@ -846,10 +850,6 @@ class SDLRenderContext : IRenderContext
         return created;
     }
 
-    public void Dispose()
-    {
-    }
-
     public AntialiasMode MaxAntialias { get; set; }
 
     public int MaxAnisotropy => 16;
@@ -945,8 +945,12 @@ class SDLRenderContext : IRenderContext
         needNewGraphicsPipeline = true;
     }
 
-    public IShader CreateShader(ReadOnlySpan<byte> program) =>
-        new SDLShader(this, program);
+    public IShader CreateShader(ReadOnlySpan<byte> program)
+    {
+        var sh = new SDLShader(this, program);
+        allShaders.Add(sh);
+        return sh;
+    }
 
     public IElementBuffer CreateElementBuffer(int count, bool isDynamic = false) =>
         new SDLElementBuffer(this, count);
@@ -1638,5 +1642,106 @@ class SDLRenderContext : IRenderContext
             0,
             type.GetArrayLength(primitiveCount)
             );
+    }
+
+    public void EnablePipelineCaching(string cachePath)
+    {
+        cacheFile = cachePath;
+        if (!PipelineCacheFile.TryRead(cachePath, out var cache))
+        {
+            FLLog.Warning("GPU", "Could not load pipeline cache");
+            return;
+        }
+        for (int i = 0; i < cache.InputDescriptions.Count; i++)
+        {
+            if (vertexInputs.TryGetValue(cache.InputDescriptions[i], out var instance))
+            {
+                cache.InputDescriptions[i].Dispose();
+                cache.InputDescriptions[i] = instance;
+            }
+            else
+            {
+                vertexInputs.Add(cache.InputDescriptions[i]);
+                cache.InputDescriptions[i].AssignID();
+            }
+        }
+        Dictionary<ShaderHash, SDLShader> shadersByHash = new();
+        foreach(var sh in allShaders)
+            shadersByHash.Add(sh.Hash, sh);
+
+        SDLShader?[] shaders = new SDLShader?[cache.Shaders.Count];
+        for (int i = 0; i < shaders.Length; i++)
+        {
+            if (!shadersByHash.TryGetValue(cache.Shaders[i], out shaders[i]))
+            {
+                FLLog.Warning("GPU", $"Missing cache shader {cache.Shaders[i]}");
+            }
+        }
+
+        int cached = 0;
+        foreach (var p in cache.Pipelines)
+        {
+            var k = p;
+            var description = k.VertexInput != 0
+                ? cache.InputDescriptions[(int)(k.VertexInput - 1)]
+                : null;
+            var shader = shaders[k.Shader];
+            if (shader == null)
+                continue;
+            k.VertexInput = (description?.ID) ?? 0;
+            k.Shader = shader.ID;
+            if (!compiledPipelines.ContainsKey(k))
+            {
+                var pipeline = k.CreatePipeline(this, description, shader);
+                compiledPipelines[k] = pipeline;
+                cached++;
+            }
+        }
+        FLLog.Info("GPU", $"Created {cached} pipelines from cache");
+    }
+
+    public void Dispose()
+    {
+        if (cacheFile == null)
+            return;
+
+        var cache = new PipelineCacheFile();
+        Dictionary<uint, VertexInputDescription> keyToDescription = new();
+        foreach(var input in vertexInputs)
+            keyToDescription.Add(input.ID, input);
+        Dictionary<uint, SDLShader> keyToShader = new();
+        foreach (var sh in allShaders)
+            keyToShader.Add(sh.ID, sh);
+
+        Dictionary<VertexInputDescription, uint> descIndex = new();
+        Dictionary<SDLShader, uint> shaderIndex = new();
+
+        foreach (var k in compiledPipelines.Keys)
+        {
+            var toWrite = k;
+            VertexInputDescription? desc = keyToDescription.GetValueOrDefault(k.VertexInput);
+            if (desc != null)
+            {
+                if (!descIndex.TryGetValue(desc, out var value))
+                {
+                    cache.InputDescriptions.Add(desc);
+                    value = (uint)descIndex.Count;
+                    descIndex.Add(desc, value);
+                }
+                toWrite.VertexInput = value + 1;
+            }
+            else
+                toWrite.VertexInput = 0;
+            SDLShader sh = keyToShader[k.Shader];
+            if (!shaderIndex.TryGetValue(sh, out toWrite.Shader))
+            {
+                toWrite.Shader = (uint)shaderIndex.Count;
+                cache.Shaders.Add(sh.Hash);
+                shaderIndex.Add(sh, toWrite.Shader);
+            }
+            cache.Pipelines.Add(toWrite);
+        }
+        cache.WriteCache(cacheFile);
+        FLLog.Info("GPU", "Wrote pipeline cache file");
     }
 }

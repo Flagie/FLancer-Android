@@ -96,4 +96,6 @@ internal interface IRenderContext : IDisposable
     void SetVertexTextureSlot(int slot, Texture? texture);
     void SetVertexSamplerState(int slot, SamplerState state);
     void DrawNoVertexBuffer(PrimitiveTypes type, int primitiveCount);
+
+    void EnablePipelineCaching(string cachePath);
 }

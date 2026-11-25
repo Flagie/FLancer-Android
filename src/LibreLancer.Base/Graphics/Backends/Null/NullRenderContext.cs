@@ -177,6 +177,10 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
+    public void EnablePipelineCaching(string cachePath)
+    {
+    }
+
     public void Dispose()
     {
     }

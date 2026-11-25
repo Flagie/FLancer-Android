@@ -25,6 +25,12 @@ internal ref struct SpanReader
         return slice;
     }
 
+    public ulong ReadUInt64()
+    {
+        var b = ReadBytes(8);
+        return BitConverter.ToUInt64(b);
+    }
+
     public uint ReadVarUInt32()
     {
         uint a = 0;

@@ -823,6 +823,11 @@ internal class GLRenderContext : IRenderContext
         GL.DrawArrays(type.GLType(), 0, type.GetArrayLength(primitiveCount));
     }
 
+    public void EnablePipelineCaching(string cachePath)
+    {
+        // Does nothing
+    }
+
     public IShader CreateShader(ReadOnlySpan<byte> program) =>
         new GLShader(this, program);
 

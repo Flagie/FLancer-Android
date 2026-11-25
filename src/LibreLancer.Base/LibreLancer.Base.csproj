@@ -46,6 +46,7 @@
 
   <ItemGroup>
     <PackageReference Include="StbImageSharp" Version="2.30.15" />
+    <PackageReference Include="System.IO.Hashing" Version="10.0.15" />
     <PackageReference Include="ZstdSharp.Port" Version="0.8.6" />
   </ItemGroup>
 

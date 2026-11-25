@@ -614,6 +614,7 @@ internal class SDL2Game : IGame
             }
         }
         loop.OnCleanup();
+        RenderContext.Backend.Dispose();
         Platform.Shutdown();
         NFD.NFD_Quit();
         SDL2.SDL_Quit();

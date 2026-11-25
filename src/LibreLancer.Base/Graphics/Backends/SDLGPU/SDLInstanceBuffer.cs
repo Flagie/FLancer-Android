@@ -50,7 +50,7 @@ class SDLInstanceBuffer : IInstanceBuffer
                 offset = (uint)e.Offset
             };
         }
-        Input = new VertexInputDescription(Parent.Declaration.Stride, Declaration.Stride, attributes);
+        Input = ctx.GetVertexInputDescription(Parent.Declaration.Stride, Declaration.Stride, attributes);
         uint sizeInBytes = (uint)(Declaration.Stride * size);
         Buffer = SDLChecked.SDL_CreateGPUBuffer(ctx.Device, new()
         {

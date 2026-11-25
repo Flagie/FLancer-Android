@@ -25,6 +25,8 @@ class SDLShader : IShader
     private int vertexTextures;
     private int fragmentTextures;
 
+    public ShaderHash Hash;
+
 
     public unsafe SDLShader(SDLRenderContext context, ReadOnlySpan<byte> program)
     {
@@ -34,6 +36,13 @@ class SDLShader : IShader
         MergedUniform[] fragUniforms;
 
         var reader = new SpanReader(ShaderBytecodes.GetBytecode(program, context.BytecodeFormat));
+        Hash = new ShaderHash()
+        {
+            A = reader.ReadUInt64(),
+            B = reader.ReadUInt64(),
+            C = reader.ReadUInt64(),
+            D = reader.ReadUInt64()
+        };
         InputMask = reader.ReadVarUInt32();
         var vtxCreate = new SDL3.SDL_GPUShaderCreateInfo();
         vtxCreate.stage = SDL3.SDL_GPUShaderStage.SDL_GPU_SHADERSTAGE_VERTEX;

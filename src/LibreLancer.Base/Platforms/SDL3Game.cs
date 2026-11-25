@@ -699,6 +699,7 @@ internal class SDL3Game : IGame
         events = null;
         FileDialog.Sdl3Handle = IntPtr.Zero;
         loop.OnCleanup();
+        RenderContext.Backend.Dispose();
         Platform.Shutdown();
         SDL3.SDL_Quit();
     }

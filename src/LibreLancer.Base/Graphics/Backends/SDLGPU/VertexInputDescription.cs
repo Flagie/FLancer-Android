@@ -17,11 +17,32 @@ unsafe class VertexInputDescription : IDisposable, IEquatable<VertexInputDescrip
         ref Unsafe.AsRef<SDL3.SDL_GPUVertexInputState>((void*)Handle);
 
     public VertexInputDescription(
+        ReadOnlySpan<SDL3.SDL_GPUVertexAttribute> attributes,
+        ReadOnlySpan<SDL3.SDL_GPUVertexBufferDescription> descriptions)
+    {
+        var sz = sizeof(SDL3.SDL_GPUVertexInputState) +
+                 sizeof(SDL3.SDL_GPUVertexAttribute) * attributes.Length +
+                 sizeof(SDL3.SDL_GPUVertexBufferDescription) * descriptions.Length;
+        Size = sz;
+        IntPtr buffer = Marshal.AllocHGlobal(sz);
+        Handle = buffer;
+        buffer += sizeof(SDL3.SDL_GPUVertexInputState);
+        VertexInputState.vertex_buffer_descriptions = (SDL3.SDL_GPUVertexBufferDescription*)buffer;
+        VertexInputState.num_vertex_buffers = (uint)descriptions.Length;
+        var descSpan = new Span<SDL3.SDL_GPUVertexBufferDescription>((void*)buffer, descriptions.Length);
+        descriptions.CopyTo(descSpan);
+        buffer += (int)VertexInputState.num_vertex_buffers * sizeof(SDL3.SDL_GPUVertexBufferDescription);
+        VertexInputState.vertex_attributes = (SDL3.SDL_GPUVertexAttribute*)buffer;
+        VertexInputState.num_vertex_attributes = (uint)attributes.Length;
+        var attrSpan = new Span<SDL3.SDL_GPUVertexAttribute>((void*)buffer, attributes.Length);
+        attributes.CopyTo(attrSpan);
+    }
+
+    public VertexInputDescription(
         int vertexStride,
         int? instanceStride,
         ReadOnlySpan<SDL3.SDL_GPUVertexAttribute> attributes)
     {
-        ID = Interlocked.Increment(ref _idCounter);
         var sz = sizeof(SDL3.SDL_GPUVertexInputState)
             + (instanceStride != null ? 2 : 1) * sizeof(SDL3.SDL_GPUVertexBufferDescription)
             + attributes.Length * sizeof(SDL3.SDL_GPUVertexAttribute);
@@ -72,7 +93,7 @@ unsafe class VertexInputDescription : IDisposable, IEquatable<VertexInputDescrip
             return false;
         var mySpan = new Span<byte>((void*)Handle, Size)
             .Slice(sizeof(SDL3.SDL_GPUVertexInputState));
-        var otherSpan = new Span<byte>((void*)other.Handle, Size)
+        var otherSpan = new Span<byte>((void*)other.Handle, other.Size)
             .Slice(sizeof(SDL3.SDL_GPUVertexInputState));
         return VertexInputState.num_vertex_buffers ==
                other.VertexInputState.num_vertex_buffers &&
@@ -95,7 +116,7 @@ unsafe class VertexInputDescription : IDisposable, IEquatable<VertexInputDescrip
         var mySpan = new Span<byte>((void*)Handle, Size)
             .Slice(sizeof(SDL3.SDL_GPUVertexInputState));
         return HashCode.Combine((int)VertexInputState.num_vertex_buffers,
-            (int)VertexInputState.num_vertex_buffers, FNV1A.Hash(mySpan));
+            (int)VertexInputState.num_vertex_attributes, FNV1A.Hash(mySpan));
     }
 
     public static bool operator ==(VertexInputDescription? left, VertexInputDescription? right)

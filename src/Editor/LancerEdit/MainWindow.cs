@@ -164,6 +164,7 @@ namespace LancerEdit
             EditorShaders.Compile(RenderContext);
             DefaultMaterialMap.Init();
             DisplayMesh.LoadAll(RenderContext);
+            RenderContext.EnablePipelineCaching();
 #if DEBUG
             Title = "LancerEdit DEBUG";
 #else
