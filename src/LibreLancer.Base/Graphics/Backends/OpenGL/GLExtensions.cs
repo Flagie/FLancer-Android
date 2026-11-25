@@ -67,7 +67,7 @@ internal class GLExtensions
         {
             FLLog.Info("GL", "GL version is not at least 3.3 and GL_ARB_instanced_arrays not supported.");
         }
-        
+
         FLLog.Info("GL", RGTC ? "RGTC extension supported" : "RGTC extension not supported");
     }
 

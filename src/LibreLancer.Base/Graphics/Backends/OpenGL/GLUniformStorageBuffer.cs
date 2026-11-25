@@ -6,7 +6,7 @@ using System;
 
 namespace LibreLancer.Graphics.Backends.OpenGL;
 
-internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
+internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
 {
     private int stride;
     private int size;
@@ -14,13 +14,17 @@ internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
     private IntPtr mapping;
     private GLRenderContext ctx;
 
+    public uint ID;
+
     public GLUniformStorageBuffer(int size, int stride, GLRenderContext ctx) : base(ctx)
     {
         this.stride = stride;
         this.size = size;
         this.ctx = ctx;
 
-        AllocateBufferIndex(0);
+        ID = GL.GenBuffer();
+        GLBind.UniformBuffer(ID);
+        GL.BufferData(GL.GL_UNIFORM_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
 
         GL.GetIntegerv(GL.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, out int align);
 
@@ -30,14 +34,6 @@ internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
         if (align < 256 && 256 % align != 0)
             gAlignment = 256; //Set larger alignment on debug for testing
 #endif
-    }
-
-    protected override uint GenerateBuffer()
-    {
-        var id = GL.GenBuffer();
-        GLBind.UniformBuffer(id);
-        GL.BufferData(GL.GL_UNIFORM_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
-        return id;
     }
 
     public int GetAlignedIndex(int input)
@@ -52,6 +48,11 @@ internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
         return aOffset / stride;
     }
 
+    public override void BindCurrent(int index, IntPtr start, IntPtr length)
+    {
+        GL.BindBufferRange(GL.GL_UNIFORM_BUFFER, (uint) index,ID, start, length);
+    }
+
     public void BindTo(int binding, int start = 0, int count = 0)
     {
         if (GetAlignedIndex(start) != start)
@@ -63,8 +64,7 @@ internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
         var length = (IntPtr)((count <= 0 ? size : count) * stride);
         if ((long)startPtr + (long)length > (size * stride))
             throw new IndexOutOfRangeException();
-
-        ctx.BindToIndex(GL.GL_UNIFORM_BUFFER, binding, startPtr, length, this);
+        ctx.RequestedStores[binding] = new(this, startPtr, length);
     }
 
     public unsafe ref T Data<T>(int i) where T : unmanaged
@@ -84,24 +84,12 @@ internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
 
 
     // GL_MAP_INVALIDATE_BUFFER_BIT causes slowdowns on intel hardware.
-    // Use buffer cycling when possible, GL_ARB_sync not guaranteed to be supported.
     public IntPtr BeginStreaming()
     {
         if (mapping != IntPtr.Zero) throw new InvalidOperationException("Already mapped!");
-        if (ctx.FencedUBO)
-        {
-            ActiveIdx = GetNextBuffer();
-            GLBind.UniformBuffer(IDs[ActiveIdx]);
-            mapping = GL.MapBufferRange(GL.GL_UNIFORM_BUFFER, 0, size * stride,
-                GL.GL_MAP_WRITE_BIT | GL.GL_MAP_UNSYNCHRONIZED_BIT);
-        }
-        else
-        {
-            GLBind.UniformBuffer(IDs[ActiveIdx]);
-            mapping = GL.MapBufferRange(GL.GL_UNIFORM_BUFFER, 0, size * stride,
-                GL.GL_MAP_WRITE_BIT);
-        }
-
+        GLBind.UniformBuffer(ID);
+        mapping = GL.MapBufferRange(GL.GL_UNIFORM_BUFFER, 0, size * stride,
+            GL.GL_MAP_WRITE_BIT);
         return mapping;
     }
 
@@ -109,7 +97,18 @@ internal sealed class GLUniformStorageBuffer : GLCycledBuffer, IStorageBuffer
     {
         if (mapping == IntPtr.Zero) throw new InvalidOperationException("Not mapped!");
         mapping = IntPtr.Zero;
-        GLBind.UniformBuffer(IDs[ActiveIdx]);
+        GLBind.UniformBuffer(ID);
         GL.UnmapBuffer(GL.GL_UNIFORM_BUFFER);
+        for (int i = 0; i < ctx.BoundStores.Length; i++)
+        {
+            if (ctx.BoundStores[i].Binding == this)
+                ctx.BoundStores[i] = default;
+        }
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        GL.DeleteBuffer(ID);
     }
 }

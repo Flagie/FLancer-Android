@@ -89,7 +89,6 @@ class GLInstanceBuffer : IInstanceBuffer
                 );
             }
         }
-        ctx.ShaderResourcesUsed();
     }
 
     public IntPtr BeginStreaming()

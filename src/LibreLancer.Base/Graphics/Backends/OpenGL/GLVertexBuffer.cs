@@ -103,7 +103,6 @@ internal class GLVertexBuffer : IVertexBuffer
                 GL.GL_UNSIGNED_SHORT,
                 (IntPtr)(startIndex * 2));
         }
-        ctx.ShaderResourcesUsed();
     }
 
     public unsafe void DrawImmediateElements(PrimitiveTypes primitiveTypes, int baseVertex, ReadOnlySpan<ushort> elements)
@@ -129,7 +128,6 @@ internal class GLVertexBuffer : IVertexBuffer
         }
         GL.DeleteBuffer(eb);
         GL.BindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, ElementBuffer?.Handle ?? 0);
-        ctx.ShaderResourcesUsed();
     }
 
     private const int STREAM_FLAGS = GL.GL_MAP_WRITE_BIT | GL.GL_MAP_INVALIDATE_BUFFER_BIT;
@@ -173,7 +171,6 @@ internal class GLVertexBuffer : IVertexBuffer
                 indexElementCount
             );
         }
-        ctx.ShaderResourcesUsed();
     }
 
 
@@ -210,7 +207,6 @@ internal class GLVertexBuffer : IVertexBuffer
                 indexElementCount
             );
         }
-        ctx.ShaderResourcesUsed();
     }
 
     private int _activeBaseVertex = 0;

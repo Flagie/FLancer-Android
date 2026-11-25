@@ -51,6 +51,11 @@ internal class GLRenderContext : IRenderContext
         public IShader? Shader;
     }
 
+    public record struct StorageBinding(GLAbstractStorage? Binding, IntPtr Start, IntPtr Length);
+
+    internal StorageBinding[] RequestedStores = new StorageBinding[16];
+    internal StorageBinding[] BoundStores = new StorageBinding[16];
+
     private GraphicsState requested;
     private GraphicsState applied;
     private int frontFace = GL.GL_CCW;
@@ -60,15 +65,10 @@ internal class GLRenderContext : IRenderContext
     private string glRenderer;
     private string renderName;
     private IntPtr glContext;
-    internal GLCycledBuffer?[] BoundBuffers = new GLCycledBuffer?[32];
-    internal int[] BoundBufferIndex = new int[32];
     public uint NullVAO;
 
-    public bool FencedUBO;
     public bool SSBO;
 
-    Queue<SyncPoint> frameSyncs = new();
-    SyncPoint currentFrame = new();
     private List<(IntPtr Fence, Action Callback)> Fences = new();
     private GLTexture?[] textures = new GLTexture?[8];
     private SamplerState[] samplers = new SamplerState[8];
@@ -109,11 +109,6 @@ internal class GLRenderContext : IRenderContext
         glRenderer = GL.GetString(GL.GL_RENDERER);
         renderName = $"OpenGL Renderer - {glVersion} ({glRenderer})";
 
-        FencedUBO = GL.Extensions.Sync;
-        if (!Platform.GetHintBoolean("librelancer_fencedubo", true))
-        {
-            FencedUBO = false;
-        }
         SSBO = false;
         if (GL.GL430)
         {
@@ -127,7 +122,7 @@ internal class GLRenderContext : IRenderContext
             SSBO = false;
         }
 
-        string storageTarget = SSBO ? "SSBOs" : FencedUBO ? "Fenced UBOs" : "UBOs";
+        string storageTarget = SSBO ? "SSBOs" : "UBOs";
         FLLog.Info("GL", $"Storage target: {storageTarget}");
         InitState();
     }
@@ -331,36 +326,6 @@ internal class GLRenderContext : IRenderContext
     public void SetVertexSamplerState(int slot, SamplerState state)
     {
         vertexSamplers[slot] = state;
-    }
-
-    internal void BindToIndex(int target, int binding, IntPtr startPtr, IntPtr length, GLCycledBuffer storageBuffer)
-    {
-        GL.BindBufferRange(target, (uint) binding,
-            storageBuffer.IDs[storageBuffer.ActiveIdx], startPtr, length);
-        BoundBuffers[binding] = storageBuffer;
-        BoundBufferIndex[binding] = storageBuffer.ActiveIdx;
-    }
-
-    void SyncBoundBuffer(int binding)
-    {
-        var buf = BoundBuffers[binding];
-        var index = BoundBufferIndex[binding];
-        if (buf == null)
-            return;
-        buf.Fences[index] = currentFrame;
-    }
-
-    internal void ShaderResourcesUsed()
-    {
-        if (!FencedUBO)
-            return;
-        var a = applied.Shader as GLShader;
-        if (a == null)
-            return;
-        for (int i = 0; i < a.UsedStorageBindings.Count; i++)
-        {
-            SyncBoundBuffer(a.UsedStorageBindings[i]);
-        }
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -577,10 +542,21 @@ internal class GLRenderContext : IRenderContext
         }
         lastTextureApply = 0;
 
-        if (requested.Shader is not null)
+        if (requested.Shader is GLShader sh)
         {
             ApplyShader(requested.Shader);
+            foreach (var unit in sh.UsedStorageBindings)
+            {
+                var st = RequestedStores[unit];
+                if (st != BoundStores[unit] &&
+                    st.Binding != null)
+                {
+                    st.Binding.BindCurrent(unit, st.Start, st.Length);
+                    BoundStores[unit] = st;
+                }
+            }
         }
+
     }
 
     public int ScreenHeight = 768;
@@ -820,20 +796,10 @@ internal class GLRenderContext : IRenderContext
 
     public void SwapWindow(IntPtr sdlWindow, bool vsync, bool fullscreen)
     {
-        currentFrame.Set();
         ScreenHeight = GetDrawableSize(sdlWindow).Y;
         GLSwap.SwapWindow(sdlWindow, vsync, fullscreen);
         if (GL.FrameHadErrors()) //If there was a GL error, track it down.
             GL.ErrorChecking = true;
-        while(frameSyncs.TryPeek(out var sp))
-        {
-            if(sp.Passed())
-                frameSyncs.Dequeue();
-            else
-                break;
-        }
-        frameSyncs.Enqueue(currentFrame);
-        currentFrame = new();
     }
 
     public Point GetDrawableSize(IntPtr sdlWindow)
@@ -852,6 +818,7 @@ internal class GLRenderContext : IRenderContext
 
     public void DrawNoVertexBuffer(PrimitiveTypes type, int primitiveCount)
     {
+        Apply();
         GLBind.VertexArray(NullVAO);
         GL.DrawArrays(type.GLType(), 0, type.GetArrayLength(primitiveCount));
     }
