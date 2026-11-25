@@ -22,7 +22,10 @@ internal class GLExtensions
     public GLExtensions()
     {
         var v = GL.GetString(GL.GL_VERSION);
-        GL.VersionInteger =  int.Parse(v[0].ToString()) * 100 + int.Parse(v[2].ToString()) * 10;
+        if (GL.GLES)
+            GL.VersionInteger = 310;
+        else
+            GL.VersionInteger =  int.Parse(v[0].ToString()) * 100 + int.Parse(v[2].ToString()) * 10;
         GL.GetIntegerv (GL.GL_NUM_EXTENSIONS, out var n);
         ExtensionList = new List<string> (n);
 
@@ -64,12 +67,7 @@ internal class GLExtensions
         {
             FLLog.Info("GL", "GL version is not at least 3.3 and GL_ARB_instanced_arrays not supported.");
         }
-
-        if (!GL.GLES)
-        {
-            return;
-        }
-
+        
         FLLog.Info("GL", RGTC ? "RGTC extension supported" : "RGTC extension not supported");
     }
 
