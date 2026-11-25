@@ -206,6 +206,9 @@ public static class GLTranslator
                 case GLType.Float4:
                     sz = Align16(sz) + (16 * elemCount);
                     break;
+                case GLType.Float4x4:
+                    sz = Align16(sz) + (64 * elemCount);
+                    break;
                 case GLType.Struct:
                     if (sz != Align16(sz))
                     {
@@ -214,6 +217,8 @@ public static class GLTranslator
                     }
                     sz = Align16(sz) + (VerifyStructLayoutStd140(fileName, compiler, memberTypeId) * elemCount);
                     break;
+                default:
+                    throw new InvalidOperationException();
             }
         }
 
@@ -468,7 +473,10 @@ public static class GLTranslator
             };
 
             var maxElems = 16384 / bSize;
-            bufferSizes[name] = maxElems;
+            if (binding == 8) // Fixed size camera buffer
+                bufferSizes[name] = 1;
+            else
+                bufferSizes[name] = maxElems;
             compiled.Buffers.Add(new((int)binding, name, maxElems));
         }
 
