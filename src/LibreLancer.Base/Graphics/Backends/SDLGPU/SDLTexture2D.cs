@@ -42,9 +42,7 @@ class SDLTexture2D : SDLTexture, ITexture2D
     {
         // TODO : Make this asynchronous with its own transfer buffer
         var sz = Width * Height * Format.GetSizeEstimate();
-        var data = new byte[sz];
-        GetData(data);
-        return Task.FromResult(data);
+        return ctx.GetTextureDataAsync(Texture, 0, 0, Width, Height, 0, 0, sz);
     }
 
     public void GetData<T>(T[] data) where T : struct

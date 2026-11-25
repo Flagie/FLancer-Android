@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using LibreLancer.Graphics.Vertices;
 using LibreLancer.ImageLib;
 using static LibreLancer.SDL3;
@@ -52,6 +53,8 @@ class SDLRenderContext : IRenderContext
     private int textureDownloadBufferSize;
     private IntPtr[] nonAnisotropicSamplers = new IntPtr[64];
     private IntPtr[] anisotropicSamplers = new IntPtr[64];
+
+    private List<(IntPtr Fence, Action Callback)> Fences = new();
     //renders
     private IRenderTarget? currentRenderTarget;
     private IntPtr renderPass;
@@ -591,6 +594,51 @@ class SDLRenderContext : IRenderContext
         {
             textureUploadBufferOffset = transferOffset + data.Length;
         }
+    }
+
+    public unsafe Task<byte[]> GetTextureDataAsync(IntPtr texture, int x, int y, int w, int h, int layer, int mipLevel,
+        int dataSize)
+    {
+        var asyncDownloadBuffer = SDLChecked.SDL_CreateGPUTransferBuffer(Device, new()
+        {
+            usage = SDL_GPUTransferBufferUsage.SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD,
+            size = (uint)dataSize,
+            props = 0
+        });
+        FlushCommands();
+        SDL_DownloadFromGPUTexture(CopyPass, new()
+            {
+                texture = texture,
+                x = (uint)x,
+                y = (uint)y,
+                z = (uint)0,
+                w = (uint)w,
+                h = (uint)h,
+                d = (uint)0,
+                layer = (uint)layer,
+                mip_level = (uint)mipLevel
+            },
+            new()
+            {
+                transfer_buffer = asyncDownloadBuffer,
+                offset = 0,
+                pixels_per_row = 0,
+                rows_per_layer = 0
+            }
+        );
+        var ts = new TaskCompletionSource<byte[]>();
+        FlushUploadCommandsAndAcquireFence(out var fence);
+        AddFence(fence, () =>
+        {
+            var data = new byte[dataSize];
+            var srcptr = SDL_MapGPUTransferBuffer(Device, asyncDownloadBuffer, false);
+            var src = new Span<byte>((void*)srcptr, data.Length);
+            src.CopyTo(data);
+            SDL_UnmapGPUTransferBuffer(Device, asyncDownloadBuffer);
+            SDL_ReleaseGPUTransferBuffer(Device, asyncDownloadBuffer);
+            ts.SetResult(data);
+        });
+        return ts.Task;
     }
 
     public unsafe void GetTextureData(
@@ -1487,8 +1535,21 @@ class SDLRenderContext : IRenderContext
         return new Point(width, height);
     }
 
+    public void AddFence(IntPtr fence, Action callback) => Fences.Add((fence, callback));
+
     public void QueryFences()
     {
+        for (int i = 0; i < Fences.Count; i++)
+        {
+            if (SDL_QueryGPUFence(Device, Fences[i].Fence))
+            {
+                SDL_ReleaseGPUFence(Device, Fences[i].Fence);
+                var cb = Fences[i].Callback;
+                Fences.RemoveAt(i);
+                i--;
+                cb();
+            }
+        }
     }
 
     void CreateSampler(ref IntPtr sampler, SamplerState state, int maxAnisotropy)
