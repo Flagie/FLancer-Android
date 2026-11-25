@@ -20,13 +20,13 @@ Output main(VSInput input)
 {
     Output output;
 
-    float4x4 modelView = mul(World, View);
+    float4x4 modelView = mul(World, Camera.View);
     float3x3 mvNormal = (float3x3)modelView;
 
     output.N = normalize(mul(input.normal, mvNormal));
     output.V = -(mul(float4(input.position, 1.0), modelView).xyz);
     output.texCoord = input.uv;
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
 
     return output;
 }

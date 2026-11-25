@@ -18,16 +18,17 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
     private WrapMode modeS = 0;
     private WrapMode modeT = 0;
 
-    public GLTextureCube (GLRenderContext ctx, int size, bool mipMap, SurfaceFormat format) : base(ctx)
+    public GLTextureCube (GLRenderContext ctx, int size, int levelCount, SurfaceFormat format) : base(ctx)
     {
         ID = GL.GenTexture();
         Size = size;
         Format = format;
         Format.GetGLFormat(out glInternalFormat, out glFormat, out glType);
-        LevelCount = mipMap ? CalculateMipLevels(size, size) : 1;
-
+        LevelCount = levelCount;
         //Bind the new TextureCube
         BindForModify(0);
+        // set level count
+        GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MAX_LEVEL, levelCount - 1);
         //enable filtering
         GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR);
         GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR);
@@ -79,57 +80,49 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
         }
     }
 
-    private int maxLevel = 0;
-    private int currentLevels = 0;
-    public void SetData<T>(CubeMapFace face, int level, Rectangle? rect, T[] data, int start, int count) where T : unmanaged
+
+    public unsafe void SetData(CubeMapFace face, int level, Rectangle? rect, ReadOnlySpan<byte> data)
     {
         int target = face.ToGL();
-        maxLevel = Math.Max(level, maxLevel);
         BindForModify(0);
+        GetMipSize (level, Size, Size, out int w, out int h);
+        data = ConvertData(data, w, h); //Bgra5551 handling
+        if(Format == SurfaceFormat.R8)
+            GL.PixelStorei(GL.GL_UNPACK_ALIGNMENT, 1);
         if (glFormat == GL.GL_NUM_COMPRESSED_TEXTURE_FORMATS)
         {
-            int w, h;
-            GetMipSize (level, Size, Size, out w, out h);
-            var handle = GCHandle.Alloc (data, GCHandleType.Pinned);
-            S3TC.CompressedTexImage2D (target, level, glInternalFormat,
-                w, h, 0,
-                count, handle.AddrOfPinnedObject());
-            handle.Free ();
+            fixed (byte* ptr = data)
+            {
+                GL.CompressedTexImage2D(target, level, glInternalFormat,
+                    w, h, 0, data.Length, (IntPtr)ptr);
+            }
         }
-        else {
-            int w = Size;
-            int h = Size;
+        else
+        {
             int x = 0;
             int y = 0;
             if (rect.HasValue)
             {
-                w = rect.Value.Width;
-                h = rect.Value.Height;
                 x = rect.Value.X;
                 y = rect.Value.Y;
-                var conv = ConvertData(data, w, h);
-                GCHandle handle;
-                if(conv != null) handle = GCHandle.Alloc (conv, GCHandleType.Pinned);
-                else handle = GCHandle.Alloc (data, GCHandleType.Pinned);
-                GL.TexSubImage2D (target, level, x, y, w, h, glFormat, glType, handle.AddrOfPinnedObject());
-                handle.Free ();
+                w = rect.Value.Width;
+                h = rect.Value.Height;
+                fixed (byte* ptr = data)
+                {
+                    GL.TexSubImage2D (target, level, x, y, w, h, glFormat, glType,
+                        (IntPtr)ptr);
+                }
             }
-            else {
-                w = Math.Max(Size >> level, 1);
-                h = Math.Max(Size >> level, 1);
-                var conv = ConvertData(data, w, h);
-                GCHandle handle;
-                if(conv != null) handle = GCHandle.Alloc (conv, GCHandleType.Pinned);
-                else handle = GCHandle.Alloc (data, GCHandleType.Pinned);
-                GL.TexImage2D (target, level, glInternalFormat, w, h, 0, glFormat, glType, handle.AddrOfPinnedObject());
-                handle.Free ();
+            else
+            {
+                fixed (byte* ptr = data)
+                {
+                    GL.TexImage2D(target, level, glInternalFormat, w, h, 0, glFormat, glType, (IntPtr)ptr);
+                }
             }
         }
-    }
-
-    public void SetData<T>(CubeMapFace face, T[] data) where T : unmanaged
-    {
-        SetData<T>(face, 0, null, data, 0, data.Length);
+        if(Format == SurfaceFormat.R8)
+            GL.PixelStorei(GL.GL_UNPACK_ALIGNMENT, 4);
     }
 
     protected override void BindForModify(int unit)
@@ -140,13 +133,13 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
         if (samplerState.WrapS != modeS)
         {
             BindForModify(unit);
-            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_S, (int)samplerState.WrapS);
+            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_S, samplerState.WrapS.ToGL());
             modeS = samplerState.WrapS;
         }
         if (samplerState.WrapT != modeT)
         {
             BindForModify(unit);
-            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_T, (int)samplerState.WrapT);
+            GL.TexParameteri (GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_WRAP_T, samplerState.WrapT.ToGL());
             modeT = samplerState.WrapT;
         }
         SetTargetFiltering(unit, GL.GL_TEXTURE_CUBE_MAP, samplerState.Filtering);
@@ -156,10 +149,5 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
     {
         if(IsDisposed) throw new ObjectDisposedException("TextureCube");
         GLBind.BindTexture(unit, GL.GL_TEXTURE_CUBE_MAP, ID);
-        if(LevelCount > 1 && maxLevel != currentLevels) {
-            BindForModify(unit);
-            currentLevels = maxLevel;
-            GL.TexParameteri(GL.GL_TEXTURE_CUBE_MAP, GL.GL_TEXTURE_MAX_LEVEL, maxLevel);
-        }
     }
 }

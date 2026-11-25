@@ -81,7 +81,7 @@ public unsafe class Renderer2D : IDisposable
     {
         RenderContext = rstate;
         ImgShader = ShaderBundle.FromResource<Renderer2D>(rstate, "Shader2D.bin").Get(0);
-        Dot = new Texture2D(rstate, 1, 1, false, SurfaceFormat.R8);
+        Dot = new Texture2D(rstate, 1, 1, 1, SurfaceFormat.R8);
         Dot.SetData(new byte[] { 255 });
         pool = new();
         RichText = new RichTextEngine(RenderContext, this);
@@ -153,7 +153,7 @@ public unsafe class Renderer2D : IDisposable
             vertexCounts[index] * Vertex2D.Size,
             vertexCount * Vertex2D.Size);
         vbos[index]!.EndStreaming(vertexCount);
-        ebos[index]!.SetData(new ReadOnlySpan<ushort>(indices, indexCount));
+        ebos[index]!.SetData(new ReadOnlySpan<ushort>(indices, indexCount), SetOption.Discard);
         return new(index, vbos[index]);
     }
 

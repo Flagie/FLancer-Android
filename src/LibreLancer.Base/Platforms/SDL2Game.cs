@@ -205,23 +205,6 @@ internal class SDL2Game : IGame
         _screenshot = true;
     }
 
-    private unsafe void TakeScreenshot()
-    {
-        GL.ReadBuffer(GL.GL_BACK);
-        var colorData = new Bgra8[width * height];
-        fixed (Bgra8* ptr = colorData)
-        {
-            GL.ReadPixels(0, 0, width, height, GL.GL_BGRA, GL.GL_UNSIGNED_BYTE, (IntPtr)ptr);
-        }
-
-        for (int i = 0; i < colorData.Length; i++)
-        {
-            colorData[i].A = 0xFF;
-        }
-
-        OnScreenshotSave?.Invoke(_screenShotPath, width, height, colorData);
-    }
-
     private bool isVsync = false;
 
     public void SetVSync(bool vsync)
@@ -383,7 +366,7 @@ internal class SDL2Game : IGame
         if (renderBackend == null)
         {
             CrashWindow.Run("Librelancer", "Failed to create OpenGL context",
-                "Your driver or gpu does not support at least OpenGL 3.2 or OpenGL ES 3.1\n" + SDL2.SDL_GetError() ?? "");
+                "Your driver or gpu does not support at least OpenGL 3.3 (or 3.1 with GL_ARB_instanced_arrays) or OpenGL ES 3.1\n" + SDL2.SDL_GetError() ?? "");
             return;
         }
 
@@ -396,7 +379,6 @@ internal class SDL2Game : IGame
         FLLog.Info("Graphics", $"Max AA: {RenderContext.MaxAntialias}");
         SDL2.SDL_GetWindowSize(sdlWin, out int windowWidth, out int windowHeight);
         var drawable = RenderContext.Backend.GetDrawableSize(sdlWin);
-        RenderContext.SetDrawableSize(drawable);
         width = drawable.X;
         height = drawable.Y;
         var scaleW = (float) width / windowWidth;
@@ -467,7 +449,6 @@ internal class SDL2Game : IGame
             //Get Size
             SDL2.SDL_GetWindowSize(sdlWin, out  windowWidth, out  windowHeight);
             var dw = RenderContext.Backend.GetDrawableSize(sdlWin);
-            RenderContext.SetDrawableSize(dw);
             width = dw.X;
             height = dw.Y;
             scaleW = (float) width / windowWidth;
@@ -613,10 +594,14 @@ internal class SDL2Game : IGame
             frameTime = CalcAverageTime(tk);
             if (_screenshot)
             {
-                TakeScreenshot();
+                var scr = RenderContext.Backend.SwapAndTakeScreenshot(sdlWin, isVsync, IsFullScreen);
+                OnScreenshotSave?.Invoke(_screenShotPath, scr.Width, scr.Height, scr.Data);
                 _screenshot = false;
             }
-            RenderContext.Backend.SwapWindow(sdlWin, isVsync, IsFullScreen);
+            else
+            {
+                RenderContext.Backend.SwapWindow(sdlWin, isVsync, IsFullScreen);
+            }
 
             elapsed = timer.Elapsed.TotalSeconds - last;
             renderFrequency = (1.0 / CalcAverageTick(elapsed));

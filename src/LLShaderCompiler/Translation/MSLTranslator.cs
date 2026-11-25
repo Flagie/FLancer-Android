@@ -30,11 +30,12 @@ public static class MSLTranslator
                 $"Resource {GetName(compiler, id, baseType)} is missing descriptor set");
         }
         uint descriptorSetIndex = Spvc.compiler_get_decoration(compiler, id, SpvDecoration.SpvDecorationDescriptorSet);
+        uint descriptorBinding = Spvc.compiler_get_decoration(compiler, id, SpvDecoration.SpvDecorationBinding);
         if(descriptorSetIndex != accept1 &&
            descriptorSetIndex != accept2)
         {
             throw new ShaderCompilerException(ShaderError.InvalidDescriptorSet, shName,0,0,
-                $"Descriptor set index for {type} '{GetName(compiler, id, baseType)}' must be {accept1} or {accept2}, got {descriptorSetIndex}.");
+                $"Descriptor set index for {type} '{GetName(compiler, id, baseType)}' must be {accept1} or {accept2}, got {descriptorSetIndex}. (binding {descriptorBinding})");
         }
         return descriptorSetIndex;
     }
@@ -93,7 +94,7 @@ public static class MSLTranslator
         for (nuint i = 0; i < numTextureSamplers; i++)
         {
             uint descriptorSetIndex = GetDescriptorSetIndex(
-                "",
+                shader.SourceFile,
                 compiler,
                 reflectedResources[i].id, reflectedResources[i].base_type_id,
                 "graphics texture-sampler",
@@ -113,7 +114,7 @@ public static class MSLTranslator
         for (nuint i = 0; i < numStorageTextures; i++)
         {
             uint descriptorSetIndex = GetDescriptorSetIndex(
-                "",
+                shader.SourceFile,
                 compiler,
                 reflectedResources[i].id, reflectedResources[i].base_type_id,
                 "graphics storage texture",
@@ -133,7 +134,7 @@ public static class MSLTranslator
         for (nuint i = numSeparateSamplers; i < numSeparateImages; i ++)
         {
             uint descriptorSetIndex = GetDescriptorSetIndex(
-                "",
+                shader.SourceFile,
                 compiler,
                 reflectedResources[i].id, reflectedResources[i].base_type_id,
                 "graphics storage texture",
@@ -153,7 +154,7 @@ public static class MSLTranslator
         for (nuint i = 0; i < numUniformBuffers; i++)
         {
             uint descriptorSetIndex = GetDescriptorSetIndex(
-                "",
+                shader.SourceFile,
                 compiler,
                 reflectedResources[i].id, reflectedResources[i].base_type_id,
                 "graphics uniform buffer",
@@ -173,7 +174,7 @@ public static class MSLTranslator
         for (nuint i = 0; i < numStorageBuffers; i++)
         {
             uint descriptorSetIndex = GetDescriptorSetIndex(
-                "",
+                shader.SourceFile,
                 compiler,
                 reflectedResources[i].id, reflectedResources[i].base_type_id,
                 "graphics storage buffer",

@@ -81,7 +81,7 @@ public class TextureImportPopup : PopupWindow
             ImGui.SameLine((wsz - sz) / 2);
         }
 
-        ImGui.Image(textureId, new Vector2(sz), new Vector2(0, 1), new Vector2(1, 0));
+        ImGui.Image(textureId, new Vector2(sz));
         ImGui.Text(string.Format("Dimensions: {0}x{1}", source.Texture.Width, source.Texture.Height));
         if (source.Type == TexLoadType.Opaque)
         {

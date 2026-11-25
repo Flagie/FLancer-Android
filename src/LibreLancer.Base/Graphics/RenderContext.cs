@@ -5,17 +5,16 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using LibreLancer.Graphics.Backends;
-using LibreLancer.Graphics.Backends.OpenGL;
 using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics;
 
 public enum DepthFunction
 {
-    Less = 0x201,
-    LessEqual = 0x203
+    Less,
+    LessEqual,
+    Always
 }
 
 //OpenGL Render States
@@ -31,31 +30,20 @@ public class RenderContext
     internal ShaderBundle SMAANeighborhoodBlending;
     internal VertexBuffer FullScreenTriangle;
 
-    internal static RenderContext Instance = null!;
-
-    public Color4 ClearColor
-    {
-        get => requested.ClearColor;
-        set => requested.ClearColor = value;
-    }
+    public Color4 ClearColor { get; set; }
 
     public bool SupportsWireframe => impl.SupportsWireframe;
 
-    private Point _drawableSize;
-    public Point DrawableSize => _drawableSize;
-
-    internal void SetDrawableSize(Point sz) => _drawableSize = sz;
-
     public bool Wireframe
     {
-        get => requested.Wireframe;
-        set => requested.Wireframe = value;
+        get => impl.Wireframe;
+        set => impl.Wireframe = value;
     }
 
     public bool DepthEnabled
     {
-        get => requested.DepthEnabled;
-        set => requested.DepthEnabled = value;
+        get => impl.DepthEnabled;
+        set => impl.DepthEnabled = value;
     }
 
     private TextureFiltering _preferred = TextureFiltering.Trilinear;
@@ -98,48 +86,48 @@ public class RenderContext
 
     public bool DepthWrite
     {
-        get => requested.DepthWrite;
-        set => requested.DepthWrite = value;
+        get => impl.DepthWrite;
+        set => impl.DepthWrite = value;
     }
     public ushort BlendMode
     {
-        get => requested.BlendMode;
-        set => requested.BlendMode = value;
+        get => impl.BlendMode;
+        set => impl.BlendMode = value;
     }
 
     public DepthFunction DepthFunction
     {
-        get => (DepthFunction) requested.DepthFunction;
-        set => requested.DepthFunction = (int) value;
+        get => impl.DepthFunction;
+        set => impl.DepthFunction = value;
     }
 
     public Vector2 DepthRange
     {
-        get => requested.DepthRange;
-        set => requested.DepthRange = value;
+        get => impl.DepthRange;
+        set => impl.DepthRange = value;
     }
 
     public bool ColorWrite
     {
-        get => requested.ColorWrite;
-        set => requested.ColorWrite = value;
+        get => impl.ColorWrite;
+        set => impl.ColorWrite = value;
     }
     public bool Cull
     {
-        get => requested.CullEnabled;
-        set => requested.CullEnabled = value;
+        get => impl.CullEnabled;
+        set => impl.CullEnabled = value;
     }
 
     public bool ScissorEnabled
     {
-        get => requested.ScissorEnabled;
-        private set => requested.ScissorEnabled = value;
+        get => impl.ScissorEnabled;
+        private set => impl.ScissorEnabled = value;
     }
 
     public Rectangle ScissorRectangle
     {
-        get => requested.ScissorRect;
-        private set => requested.ScissorRect = value;
+        get => impl.ScissorRect;
+        private set => impl.ScissorRect = value;
     }
 
     private RenderTarget? requestedRenderTarget;
@@ -149,7 +137,7 @@ public class RenderContext
         set
         {
             requestedRenderTarget = value;
-            requested.RenderTarget = requestedRenderTarget?.Target;
+            impl.RenderTarget = requestedRenderTarget?.Target;
         }
     }
 
@@ -160,26 +148,32 @@ public class RenderContext
         set
         {
             requestedShader = value;
-            requested.Shader = value?.Backing;
+            impl.Shader = value?.Backing;
         }
     }
 
     public CullFaces CullFace
     {
-        get => requested.CullFaces;
-        set => requested.CullFaces = value;
+        get => impl.CullFaces;
+        set => impl.CullFaces = value;
     }
 
     public bool StencilEnabled
     {
-        get => requested.StencilEnabled;
-        set => requested.StencilEnabled = value;
+        get => impl.StencilEnabled;
+        set => impl.StencilEnabled = value;
     }
 
     public StencilTest Stencil
     {
-        get => requested.Stencil;
-        set => requested.Stencil = value;
+        get => impl.Stencil;
+        set => impl.Stencil = value;
+    }
+
+    public int StencilReference
+    {
+        get => impl.StencilReference;
+        set => impl.StencilReference = value;
     }
 
 
@@ -197,15 +191,31 @@ public class RenderContext
     public TextureSlots Textures { get; private set; }
     public SamplerSlots Samplers { get; private set; }
 
+    public TextureSlots VertexTextures { get; private set; }
+
+    public SamplerSlots VertexSamplers { get; private set; }
+
+    internal void TextureFreed(Texture texture)
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            if (Textures[i] == texture)
+                Textures[i] = null;
+            if (VertexTextures[i] == texture)
+                VertexTextures[i] = null;
+        }
+    }
+
+
     internal RenderContext (IRenderContext impl)
     {
         this.impl = impl;
-        Instance = this;
         PreferredFilterLevel = TextureFiltering.Trilinear;
-        impl.Init(ref requested);
         Renderer2D = new Renderer2D(this);
-        Textures = new(this);
-        Samplers = new(this);
+        Textures = new(this, false);
+        Samplers = new(this, false);
+        VertexTextures = new(this, true);
+        VertexSamplers = new(this, true);
         SetIdentityCamera();
         tintShader = ShaderBundle.FromResource<RenderContext>(this, "FSTint.bin").Get(0);
         SMAAEdgeDetection = ShaderBundle.FromResource<RenderContext>(this, "SMAAEdgeDetection.bin");
@@ -223,13 +233,13 @@ public class RenderContext
         FullScreenTriangle = new VertexBuffer(this, typeof(VertexPositionTexture), 3);
         FullScreenTriangle.SetData(new VertexPositionTexture[]
         {
-            new(new(-1f, -1f, 0f), new(0f, 0f)),
-            new(new(-1f, 3f, 0f), new(0f, 2f)),
-            new(new(3f, -1f, 0f), new(2f, 0f))
-        });
+            new(new(-1f, -1f, 0f), new(0f, 1f)),
+            new(new(-1f, 3f, 0f), new(0f, -1f)),
+            new(new(3f, -1f, 0f), new(2f, 1f))
+        }, SetOption.Keep);
     }
 
-    public Rectangle CurrentViewport => requested.Viewport;
+    public Rectangle CurrentViewport => impl.Viewport;
 
     private Stack<Rectangle> viewports = new Stack<Rectangle>();
     private Stack<Rectangle> clips = new Stack<Rectangle>();
@@ -314,41 +324,37 @@ public class RenderContext
 
     private void SetViewport(Rectangle vp)
     {
-        requested.Viewport = vp;
+        impl.Viewport = vp;
     }
 
     public Vector2 PolygonOffset
     {
-        get => requested.PolygonOffset;
-        set => requested.PolygonOffset = value;
+        get => impl.PolygonOffset;
+        set => impl.PolygonOffset = value;
     }
-
-    public void SSBOMemoryBarrier() => impl.MemoryBarrier();
 
     public void ClearAll()
     {
-        Apply();
-        impl.ClearAll();
+        impl.ClearAll(ClearColor);
         frameNumber++;
     }
 
     public void ClearColorOnly()
     {
-        Apply();
-        impl.ClearColorOnly();
+        impl.ClearColorOnly(ClearColor);
     }
 
     public void ClearDepth()
     {
-        Apply();
         impl.ClearDepth();
     }
 
-    private GraphicsState requested;
-
-    internal void ApplyViewport() => impl.ApplyViewport(ref requested);
-
     private bool viewportErrorTriggered;
+
+    internal void BeginFrame()
+    {
+        impl.BeginFrame();
+    }
 
     internal void EndFrame()
     {
@@ -367,35 +373,29 @@ public class RenderContext
         }
     }
 
-    internal void ApplyScissor() => impl.ApplyScissor(ref requested);
-
-    internal void ApplyRenderTarget() => impl.ApplyRenderTarget(ref requested);
-
-    internal void SetBlendMode(ushort mode) => impl.SetBlendMode(mode);
-    internal void Set2DState(bool depth, bool cull) => impl.Set2DState(depth, cull);
-
-    internal void Apply()
+    public void DrawNoVertexBuffer(PrimitiveTypes types, int primitiveCount)
     {
-        ApplyRenderTarget();
-        ApplyViewport();
-        impl.ApplyState(ref requested);
+        impl.DrawNoVertexBuffer(types, primitiveCount);
     }
 
     public void TintViewport(Color4 color)
     {
         tintShader.SetUniformBlock(3, ref color);
-        ApplyRenderTarget();
-        ApplyViewport();
-        ApplyScissor();
-        impl.Set2DState(false, false);
-        impl.SetBlendMode(Graphics.BlendMode.Normal);
-        impl.ApplyShader(tintShader.Backing);
+        // Save state
+        var bm = impl.BlendMode;
+        var cull = impl.CullEnabled;
+        var depth = impl.DepthEnabled;
+        var sh = impl.Shader;
+        // Tint
+        impl.BlendMode = Graphics.BlendMode.Normal;
+        impl.CullEnabled = false;
+        impl.DepthEnabled = false;
+        impl.Shader = tintShader.Backing;
         impl.DrawNoVertexBuffer(PrimitiveTypes.TriangleList, 1);
-    }
-
-    public void DrawNoVertexBuffer(PrimitiveTypes type, int primitiveCount)
-    {
-        Apply();
-        impl.DrawNoVertexBuffer(type, primitiveCount);
+        // Restore state
+        impl.BlendMode = bm;
+        impl.CullEnabled = cull;
+        impl.DepthEnabled = depth;
+        impl.Shader = sh;
     }
 }

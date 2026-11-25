@@ -37,7 +37,7 @@ class GLInstanceBuffer : IInstanceBuffer
     public void Draw(PrimitiveTypes primitiveType, int startIndex, int primitiveCount, int startInstance, int instanceCount)
     {
         if (primitiveCount == 0) throw new InvalidOperationException("primitiveCount can't be 0");
-        RenderContext.Instance.Apply ();
+        ctx.Apply ();
         GLBind.VertexArray (VAO);
         uint reqElements = parent.ElementBuffer?.Handle ?? 0;
         if (reqElements != boundElements)
@@ -130,10 +130,11 @@ class GLInstanceBuffer : IInstanceBuffer
         IntPtr o = baseVertex * decl.Stride;
         foreach (var e in decl.Elements) {
             GL.EnableVertexAttribArray (e.Slot);
-            if(e.Integer)
-                GL.VertexAttribIPointer ((uint)e.Slot, e.Elements, (int)e.Type, decl.Stride, o + (IntPtr)(e.Offset));
+            var t = e.GetGLElement();
+            if(t.Integer)
+                GL.VertexAttribIPointer ((uint)e.Slot, t.Elements, t.Type, decl.Stride, o + (IntPtr)(e.Offset));
             else
-                GL.VertexAttribPointer ((uint)e.Slot, e.Elements, (int)e.Type, e.Normalized, decl.Stride, o + (IntPtr)(e.Offset));
+                GL.VertexAttribPointer ((uint)e.Slot, t.Elements, t.Type, t.Normalized, decl.Stride, o + (IntPtr)(e.Offset));
             if (instanced)
                 GL.VertexAttribDivisor((uint)e.Slot, 1);
         }

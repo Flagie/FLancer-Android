@@ -5,24 +5,15 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.IO;
-using System.Numerics;
-using System.Threading;
-using System.Text;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks;
-using LibreLancer.Dialogs;
 using LibreLancer.Graphics;
-using LibreLancer.Graphics.Backends;
-using LibreLancer.Graphics.Backends.Null;
-using LibreLancer.Graphics.Backends.OpenGL;
+
 using LibreLancer.Platforms;
 
 namespace LibreLancer;
 
-public delegate void ScreenshotSaveHandler(string? filename, int width, int height, Bgra8[] data);
+public delegate void ScreenshotSaveHandler(string? filename, int width, int height, byte[] data);
 
 public enum ClipboardContents
 {

@@ -489,8 +489,8 @@ public class ImportModelTab : EditorTab
         var elements = g.Indices.Indices16;
         pm.Vertices = new VertexBuffer(win.RenderContext, typeof(VertexPositionNormalDiffuseTexture), vertices.Length);
         pm.Elements = new ElementBuffer(win.RenderContext, elements.Length);
-        pm.Vertices.SetData<VertexPositionNormalDiffuseTexture>(vertices);
-        pm.Elements.SetData(elements);
+        pm.Vertices.SetData<VertexPositionNormalDiffuseTexture>(vertices, SetOption.Keep);
+        pm.Elements.SetData(elements, SetOption.Keep);
         pm.Vertices.SetElementBuffer(pm.Elements);
         foreach (var child in n.Children)
         {

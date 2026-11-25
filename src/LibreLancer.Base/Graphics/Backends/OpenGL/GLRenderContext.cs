@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using LibreLancer.Graphics.Vertices;
+using LibreLancer.ImageLib;
+using Microsoft.Win32.SafeHandles;
 
 namespace LibreLancer.Graphics.Backends.OpenGL;
 
@@ -25,11 +27,38 @@ internal class GLRenderContext : IRenderContext
         }
     }
 
+    internal struct GraphicsState
+    {
+        public bool DepthEnabled;
+        public bool Wireframe;
+        public Color4 ClearColor;
+        public ushort BlendMode;
+        public bool BlendEnabled;
+        public bool CullEnabled;
+        public CullFaces CullFaces;
+        public bool StencilEnabled;
+        public StencilTest Stencil;
+        public int StencilReference;
+        public bool ColorWrite;
+        public bool DepthWrite;
+        public bool ScissorEnabled;
+        public Rectangle ScissorRect;
+        public DepthFunction DepthFunction;
+        public Vector2 DepthRange;
+        public Rectangle Viewport;
+        public Vector2 PolygonOffset;
+        public IRenderTarget? RenderTarget;
+        public IShader? Shader;
+    }
+
+    private GraphicsState requested;
+    private GraphicsState applied;
+    private int frontFace = GL.GL_CCW;
+
     // Used by the backend
     private string glVersion;
     private string glRenderer;
     private string renderName;
-    private GraphicsState applied;
     private IntPtr glContext;
     internal GLCycledBuffer?[] BoundBuffers = new GLCycledBuffer?[32];
     internal int[] BoundBufferIndex = new int[32];
@@ -44,6 +73,10 @@ internal class GLRenderContext : IRenderContext
     private GLTexture?[] textures = new GLTexture?[8];
     private SamplerState[] samplers = new SamplerState[8];
     private int lastTextureApply = 0;
+    private GLTexture?[] vertexTextures = new GLTexture?[8];
+    private SamplerState[] vertexSamplers = new SamplerState[8];
+    private int lastVertexTextureApply = 0;
+    private IStorageBuffer cameraBuffer;
 
     private static int[] stencilFuncs =
     [
@@ -96,16 +129,21 @@ internal class GLRenderContext : IRenderContext
 
         string storageTarget = SSBO ? "SSBOs" : FencedUBO ? "Fenced UBOs" : "UBOs";
         FLLog.Info("GL", $"Storage target: {storageTarget}");
+        InitState();
     }
 
     public static GLRenderContext? Create(IntPtr sdlWindow)
     {
         var ptr = CreateGLContext(sdlWindow);
+        if (!GL.Extensions.InstancedArrays)
+        {
+            SDLGL_Delete(ptr);
+            return null;
+        }
         if (ptr != IntPtr.Zero)
         {
             return new GLRenderContext(ptr);
         }
-
         return null;
     }
 
@@ -192,7 +230,8 @@ internal class GLRenderContext : IRenderContext
         GL.GLES = true;
         return true;
     }
-    public void Init(ref GraphicsState requested)
+
+    void InitState()
     {
         GL.ClearColor(0f, 0f, 0f, 1f);
         GL.Enable(GL.GL_BLEND);
@@ -230,15 +269,26 @@ internal class GLRenderContext : IRenderContext
         applied.DepthEnabled = true;
         applied.CullEnabled = true;
         applied.CullFaces = CullFaces.Back;
-        applied.BlendMode = BlendMode.Normal;
+        applied.BlendMode = Graphics.BlendMode.Normal;
         applied.ScissorEnabled = false;
-        applied.DepthFunction = GL.GL_LEQUAL;
+        applied.DepthFunction = DepthFunction.LessEqual;
         applied.DepthRange = new Vector2(0, 1);
         applied.ColorWrite = true;
         applied.DepthWrite = true;
         applied.StencilEnabled = false;
         applied.Stencil = StencilTest.Default;
         requested = applied;
+
+        SetIdentityCamera();
+        unsafe
+        {
+            cameraBuffer = CreateStorageBuffer(1, sizeof(CameraMatrices));
+            cameraBuffer.BeginStreaming();
+            cameraBuffer.Data<CameraMatrices>(0) = matrices;
+            cameraBuffer.EndStreaming(1);
+            uploadCameraTag = cameraTag;
+            cameraBuffer.BindTo(8,0,1);
+        }
     }
 
 
@@ -270,6 +320,17 @@ internal class GLRenderContext : IRenderContext
     public void SetSamplerState(int slot, SamplerState state)
     {
         samplers[slot] = state;
+    }
+
+    public void SetVertexTextureSlot(int slot, Texture? texture)
+    {
+        vertexTextures[slot] = texture?.Backing as GLTexture;
+        lastVertexTextureApply = slot;
+    }
+
+    public void SetVertexSamplerState(int slot, SamplerState state)
+    {
+        vertexSamplers[slot] = state;
     }
 
     internal void BindToIndex(int target, int binding, IntPtr startPtr, IntPtr length, GLCycledBuffer storageBuffer)
@@ -313,7 +374,14 @@ internal class GLRenderContext : IRenderContext
     }
     private ulong cameraTag;
     private ulong setCameraTag = 0;
+    private ulong uploadCameraTag = 0;
     private CameraMatrices matrices;
+
+    public IShader? Shader
+    {
+        get => requested.Shader;
+        set => requested.Shader = value;
+    }
 
     public void SetCamera(ICamera camera)
     {
@@ -341,33 +409,49 @@ internal class GLRenderContext : IRenderContext
 
     public void ApplyShader(IShader shader)
     {
-        if(shader.HasUniformBlock(1) && shader.UniformBlockTag(1) != cameraTag)
+        // Set camera.
+        if (cameraTag != uploadCameraTag)
         {
-            shader.UniformBlockTag(1) = cameraTag;
-            shader.SetUniformBlock(1, ref matrices);
+            cameraBuffer.BeginStreaming();
+            cameraBuffer.Data<CameraMatrices>(0) = matrices;
+            cameraBuffer.EndStreaming(1);
+            uploadCameraTag = cameraTag;
+            cameraBuffer.BindTo(8, 0, 1);
         }
 
         var gShader = (GLShader)shader;
-        gShader.UseProgram();
+        gShader.UseProgram(RenderTarget != null);
         for (int i = 0; i < gShader.Textures.Length; i++)
         {
             var unit = gShader.Textures[i].Unit;
             var sampler = gShader.Textures[i].Sampler;
-            var t = textures[unit];
-            if (t != null && !t.IsDisposed)
-                t.SetSamplerState(unit, samplers[sampler]);
+            if (unit >= 8)
+            {
+                unit -= 8;
+                var t = vertexTextures[unit];
+                if(t != null && !t.IsDisposed)
+                    t.SetSamplerState(unit, vertexSamplers[sampler]);
+            }
+            else
+            {
+                var t = textures[unit];
+                if (t != null && !t.IsDisposed)
+                    t.SetSamplerState(unit, samplers[sampler]);
+            }
         }
         applied.Shader = shader;
     }
 
 
-    public void ApplyState(ref GraphicsState requested)
+    public void Apply()
     {
-        if (requested.ClearColor != applied.ClearColor)
+        ApplyRenderTarget();
+
+        var frontFaceReq = RenderTarget != null ? GL.GL_CW : GL.GL_CCW;
+        if (frontFace != frontFaceReq)
         {
-            GL.ClearColor(requested.ClearColor.R, requested.ClearColor.G, requested.ClearColor.B,
-                requested.ClearColor.A);
-            applied.ClearColor = requested.ClearColor;
+            GL.FrontFace(frontFaceReq);
+            frontFace = frontFaceReq;
         }
 
         if (requested.Wireframe != applied.Wireframe && !GL.GLES)
@@ -376,12 +460,18 @@ internal class GLRenderContext : IRenderContext
             applied.Wireframe = requested.Wireframe;
         }
 
-        ApplyViewport(ref requested);
+        ApplyViewport();
         SetBlendMode(requested.BlendMode);
         if (requested.DepthRange != applied.DepthRange)
         {
             applied.DepthRange = requested.DepthRange;
             GL.DepthRange(requested.DepthRange.X, requested.DepthRange.Y);
+        }
+
+        if (requested.DepthFunction != applied.DepthFunction)
+        {
+            applied.DepthFunction = requested.DepthFunction;
+            GL.DepthFunc(applied.DepthFunction.ToGL());
         }
 
         if (requested.DepthEnabled != applied.DepthEnabled)
@@ -418,12 +508,16 @@ internal class GLRenderContext : IRenderContext
             applied.StencilEnabled = requested.StencilEnabled;
         }
 
-        if (requested.StencilEnabled && (requested.Stencil != applied.Stencil))
+        if (requested.StencilEnabled && (
+                requested.Stencil != applied.Stencil ||
+                requested.StencilReference != applied.StencilReference
+                ))
         {
             var s = requested.Stencil;
-            GL.StencilFunc(stencilFuncs[(int)s.Function], s.Reference, s.Mask);
+            GL.StencilFunc(stencilFuncs[(int)s.Function], (int)requested.StencilReference, s.Mask);
             GL.StencilOp(stencilOps[(int)s.Fail], stencilOps[(int)s.DepthFail], stencilOps[(int)s.Pass]);
             requested.Stencil = applied.Stencil;
+            requested.StencilReference = applied.StencilReference;
         }
 
         if (requested.ColorWrite != applied.ColorWrite)
@@ -445,7 +539,7 @@ internal class GLRenderContext : IRenderContext
             applied.DepthWrite = requested.DepthWrite;
         }
 
-        ApplyScissor(ref requested);
+        ApplyScissor();
 
         if (requested.PolygonOffset != applied.PolygonOffset)
         {
@@ -468,6 +562,19 @@ internal class GLRenderContext : IRenderContext
                 GLBind.BindTexture(i, GL.GL_TEXTURE_2D, 0);
             }
         }
+        // Don't check index 0 vertex texture (unit 8) if not needed.
+        for (int i = 0; i < lastVertexTextureApply; i++)
+        {
+            var t = vertexTextures[i];
+            if (t != null && !t.IsDisposed)
+            {
+                t.BindTo(i + 8);
+            }
+            else
+            {
+                GLBind.BindTexture(i + 8, GL.GL_TEXTURE_2D, 0);
+            }
+        }
         lastTextureApply = 0;
 
         if (requested.Shader is not null)
@@ -476,16 +583,15 @@ internal class GLRenderContext : IRenderContext
         }
     }
 
-    private int lastHeight = 768;
+    public int ScreenHeight = 768;
 
-    public void ApplyViewport(ref GraphicsState requested)
+    public void ApplyViewport()
     {
         var convVp = requested.Viewport;
         if (requested.RenderTarget == null)
         {
-            convVp.Y = lastHeight - convVp.Y - convVp.Height;
+            convVp.Y = ScreenHeight - convVp.Y - convVp.Height;
         }
-
         if (convVp == applied.Viewport)
         {
             return;
@@ -519,9 +625,7 @@ internal class GLRenderContext : IRenderContext
             GL.Disable(GL.GL_CULL_FACE);
     }
 
-    private Rectangle appliedConvertedScissor = new Rectangle();
-
-    public void ApplyScissor(ref GraphicsState requested)
+    public void ApplyScissor()
     {
         if (requested.ScissorEnabled != applied.ScissorEnabled)
         {
@@ -535,11 +639,7 @@ internal class GLRenderContext : IRenderContext
             var convVp = requested.ScissorRect;
             if (requested.RenderTarget == null)
             {
-                convVp.Y = lastHeight - convVp.Y - convVp.Height;
-            }
-            else if (requested.RenderTarget is GLRenderTarget2D r2d)
-            {
-                convVp.Y = r2d.Height - convVp.Y - convVp.Height;
+                convVp.Y = ScreenHeight - convVp.Y - convVp.Height;
             }
             if (convVp != applied.ScissorRect)
             {
@@ -571,14 +671,14 @@ internal class GLRenderContext : IRenderContext
     {
         if (mode != applied.BlendMode)
         {
-            BlendMode.Validate(mode);
-            if (!applied.BlendEnabled && mode != BlendMode.Opaque)
+            Graphics.BlendMode.Validate(mode);
+            if (!applied.BlendEnabled && mode != Graphics.BlendMode.Opaque)
             {
                 GL.Enable(GL.GL_BLEND);
                 applied.BlendEnabled = true;
             }
 
-            if (applied.BlendEnabled && mode == BlendMode.Opaque)
+            if (applied.BlendEnabled && mode == Graphics.BlendMode.Opaque)
             {
                 GL.Disable(GL.GL_BLEND);
                 applied.BlendEnabled = false;
@@ -593,24 +693,54 @@ internal class GLRenderContext : IRenderContext
         ? GL.GL_DEPTH_BUFFER_BIT | GL.GL_STENCIL_BUFFER_BIT
         : GL.GL_DEPTH_BUFFER_BIT;
 
-    public void ClearAll()
+    public void BeginFrame()
     {
+        // no-op
+    }
+
+    void ApplyClearState()
+    {
+        ApplyRenderTarget();
+        ApplyViewport();
+        ApplyScissor();
+        if (applied.DepthWrite != true)
+        {
+            GL.DepthMask(true);
+            applied.DepthWrite = true;
+        }
+        if (applied.ColorWrite != true)
+        {
+            GL.ColorMask(true,true,true,true);
+            applied.ColorWrite = true;
+        }
+    }
+
+    public void ClearAll(Color4 clearColor)
+    {
+        if (applied.ClearColor != clearColor)
+        {
+            GL.ClearColor(clearColor.R, clearColor.G, clearColor.B, clearColor.A);
+            applied.ClearColor = clearColor;
+        }
+        ApplyClearState();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT | DepthBit);
     }
 
-    public void ClearColorOnly()
+    public void ClearColorOnly(Color4 clearColor)
     {
+        if (applied.ClearColor != clearColor)
+        {
+            GL.ClearColor(clearColor.R, clearColor.G, clearColor.B, clearColor.A);
+            applied.ClearColor = clearColor;
+        }
+        ApplyClearState();
         GL.Clear(GL.GL_COLOR_BUFFER_BIT);
     }
 
     public void ClearDepth()
     {
+        ApplyClearState();
         GL.Clear(DepthBit);
-    }
-
-    public void MemoryBarrier()
-    {
-        GL.MemoryBarrier(GL.GL_SHADER_STORAGE_BARRIER_BIT);
     }
 
     public void PrepareBlit(bool scissor)
@@ -625,15 +755,19 @@ internal class GLRenderContext : IRenderContext
 
     public IRenderTarget? CurrentTarget => applied.RenderTarget;
 
-    public void ApplyRenderTarget(ref GraphicsState requested)
+    void ApplyRenderTarget()
     {
         if (applied.RenderTarget != requested.RenderTarget)
         {
             applied.RenderTarget = requested.RenderTarget;
-            if(requested.RenderTarget != null)
+            if (requested.RenderTarget != null)
+            {
                 ((GLRenderTarget)requested.RenderTarget).BindFramebuffer();
+            }
             else
+            {
                 GL.BindFramebuffer(GL.GL_FRAMEBUFFER, 0);
+            }
         }
     }
 
@@ -656,13 +790,38 @@ internal class GLRenderContext : IRenderContext
             SDL3.SDL_GL_MakeCurrent(sdlWindow, glContext);
         else
             SDL2.SDL_GL_MakeCurrent(sdlWindow, glContext);
-        lastHeight = GetDrawableSize(sdlWindow).Y;
+        ScreenHeight = GetDrawableSize(sdlWindow).Y;
+    }
+
+    public unsafe Image SwapAndTakeScreenshot(IntPtr sdlWindow, bool vsync, bool fullscreen)
+    {
+        var sz = GetDrawableSize(sdlWindow);
+        GL.ReadBuffer(GL.GL_BACK);
+        var colordata = new Bgra8[sz.X * sz.Y];
+        fixed (Bgra8* ptr = colordata)
+            GL.ReadPixels(0, 0, sz.X, sz.Y, GL.GL_BGRA, GL.GL_UNSIGNED_BYTE, (IntPtr)ptr);
+        for (int i = 0; i < colordata.Length; i++)
+        {
+            colordata[i].A = 0xFF;
+        }
+
+        var buffer = new byte[sz.X * sz.Y * 4];
+        var flipped = MemoryMarshal.Cast<byte, Bgra8>(buffer.AsSpan());
+        for (var i = 0; i < sz.Y; i++)
+        {
+            var dst = flipped.Slice(i * sz.X, sz.X);
+            var src = colordata.AsSpan((sz.Y - 1 - i) * sz.X, sz.X);
+            src.CopyTo(dst);
+        }
+        SwapWindow(sdlWindow, vsync, fullscreen);
+        return new Image()
+            { Alpha = false, Data = buffer, Format = SurfaceFormat.Bgra8, Width = sz.X, Height = sz.Y };
     }
 
     public void SwapWindow(IntPtr sdlWindow, bool vsync, bool fullscreen)
     {
         currentFrame.Set();
-        lastHeight = GetDrawableSize(sdlWindow).Y;
+        ScreenHeight = GetDrawableSize(sdlWindow).Y;
         GLSwap.SwapWindow(sdlWindow, vsync, fullscreen);
         if (GL.FrameHadErrors()) //If there was a GL error, track it down.
             GL.ErrorChecking = true;
@@ -703,9 +862,6 @@ internal class GLRenderContext : IRenderContext
     public IElementBuffer CreateElementBuffer(int count, bool isDynamic = false) =>
         new GLElementBuffer(this, count, isDynamic);
 
-    public IVertexBuffer CreateVertexBuffer(Type type, int length, bool isStream = false) =>
-        new GLVertexBuffer(this, type, length, isStream);
-
     public IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false) =>
         new GLVertexBuffer(this, type, length, isStream);
 
@@ -715,11 +871,14 @@ internal class GLRenderContext : IRenderContext
     public IDepthBuffer CreateDepthBuffer(int width, int height, bool stencil) =>
         new GLDepthBuffer(width, height, stencil);
 
-    public ITexture2D CreateTexture2D(int width, int height, bool hasMipMaps, SurfaceFormat format) =>
-        new GLTexture2D(this, width, height, hasMipMaps, format);
+    public ITexture2D CreateTextureForRenderTarget(int width, int height, int levelCount, SurfaceFormat format)
+        => new GLTexture2D(this, width, height, levelCount, format);
 
-    public ITextureCube CreateTextureCube(int size, bool mipMap, SurfaceFormat format) =>
-        new GLTextureCube(this, size, mipMap, format);
+    public ITexture2D CreateTexture2D(int width, int height, int levelCount, SurfaceFormat format) =>
+        new GLTexture2D(this, width, height, levelCount, format);
+
+    public ITextureCube CreateTextureCube(int size, int levelCount, SurfaceFormat format) =>
+        new GLTextureCube(this, size, levelCount, format);
 
     public IRenderTarget2D CreateRenderTarget2D(ITexture2D texture, IDepthBuffer? buffer) =>
         new GLRenderTarget2D(this, (GLTexture2D)texture, buffer as GLDepthBuffer);
@@ -731,4 +890,110 @@ internal class GLRenderContext : IRenderContext
         => SSBO
             ? new GLStorageBuffer(size, stride, this)
             : new GLUniformStorageBuffer(size, stride, this);
+
+    public ushort BlendMode
+    {
+        get => requested.BlendMode;
+        set => requested.BlendMode = value;
+    }
+
+    public bool DepthEnabled
+    {
+        get => requested.DepthEnabled;
+        set => requested.DepthEnabled = value;
+    }
+
+    public bool CullEnabled
+    {
+        get => requested.CullEnabled;
+        set => requested.CullEnabled = value;
+    }
+
+    public bool StencilEnabled
+    {
+        get => requested.StencilEnabled;
+        set => requested.StencilEnabled = value;
+    }
+
+    public bool ColorWrite
+    {
+        get => requested.ColorWrite;
+        set => requested.ColorWrite = value;
+    }
+
+    public bool DepthWrite
+    {
+        get => requested.DepthWrite;
+        set => requested.DepthWrite = value;
+    }
+
+    public Vector2 DepthRange
+    {
+        get => requested.DepthRange;
+        set => requested.DepthRange = value;
+    }
+
+    public Vector2 PolygonOffset
+    {
+        get => requested.PolygonOffset;
+        set => requested.PolygonOffset = value;
+    }
+
+    public StencilTest Stencil
+    {
+        get => requested.Stencil;
+        set => requested.Stencil = value;
+    }
+
+    public int StencilReference
+    {
+        get => requested.StencilReference;
+        set => requested.StencilReference = value;
+    }
+
+    public DepthFunction DepthFunction
+    {
+        get => requested.DepthFunction;
+        set => requested.DepthFunction = value;
+    }
+
+    public CullFaces CullFaces
+    {
+        get => requested.CullFaces;
+        set => requested.CullFaces = value;
+    }
+
+    public bool Wireframe
+    {
+        get => requested.Wireframe;
+        set => requested.Wireframe = value;
+    }
+
+    public Rectangle ScissorRect
+    {
+        get => requested.ScissorRect;
+        set => requested.ScissorRect = value;
+    }
+
+    public Rectangle Viewport
+    {
+        get => requested.Viewport;
+        set => requested.Viewport = value;
+    }
+
+    public bool ScissorEnabled
+    {
+        get => requested.ScissorEnabled;
+        set => requested.ScissorEnabled = value;
+    }
+
+    public IRenderTarget? RenderTarget
+    {
+        get => requested.RenderTarget;
+        set => requested.RenderTarget = value;
+    }
+
+    public void Dispose()
+    {
+    }
 }

@@ -3,6 +3,7 @@
 // LICENSE, which is part of this source code package
 
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using LibreLancer.Graphics.Backends;
 using LibreLancer.Graphics.Backends.OpenGL;
@@ -16,21 +17,106 @@ public abstract class Texture : IDisposable
     /// </summary>
     public uint ID { get; private set; }
     private static uint _unique = 0;
+    private RenderContext ctx;
 
     internal ITexture Backing = null!;
 
-    protected internal Texture()
+    protected readonly SurfaceFormat RealFormat;
+
+    protected static bool IsS3TC(SurfaceFormat format) =>
+        format == SurfaceFormat.Dxt1 ||
+        format == SurfaceFormat.Dxt3 ||
+        format == SurfaceFormat.Dxt5;
+
+    protected internal Texture(RenderContext ctx, int width, int height,
+        SurfaceFormat format, int levelCount, int surfaceCount)
     {
+        this.ctx = ctx;
         ID = Interlocked.Increment(ref _unique);
+        Format = RealFormat = format;
+
+        if (IsS3TC(format) && !ctx.HasFeature(GraphicsFeature.S3TC))
+        {
+            // Enable emulation when S3TC hardware not available
+            RealFormat = SurfaceFormat.Bgra8;
+        }
+
+        EstimatedTextureMemory = CalculateSize(width, height, RealFormat, levelCount)
+                                 * surfaceCount;
+    }
+
+    protected static void GetMipSize(int level, int inWidth, int inHeight, out int width, out int height)
+    {
+        width = inWidth;
+        height = inHeight;
+        int i = 0;
+        while (i < level) {
+            width /= 2;
+            if (width < 1) width = 1;
+            height /= 2;
+            if (height < 1) height = 1;
+            i++;
+        }
+    }
+
+
+    protected ReadOnlySpan<byte> GetConverted<T>(int texWidth, int texHeight, int level, ReadOnlySpan<T> src) where T : unmanaged
+    {
+        GetMipSize(level, texWidth, texHeight, out int width, out int height);
+        var bytes = MemoryMarshal.Cast<T, byte>(src);
+        if (RealFormat != Format)
+        {
+            byte[] rgba = new byte[width * height * 4];
+            switch (Format)
+            {
+                case SurfaceFormat.Dxt1:
+                    S3TC.BlockDecompressImageDXT1(width, height, bytes, rgba);
+                    break;
+                case SurfaceFormat.Dxt3:
+                    S3TC.BlockDecompressImageDXT3(width, height, bytes, rgba);
+                    break;
+                case SurfaceFormat.Dxt5:
+                    S3TC.BlockDecompressImageDXT5(width, height, bytes, rgba);
+                    break;
+                default:
+                    throw new NotImplementedException();
+            }
+        }
+        return bytes;
+    }
+
+    static int CalculateSize(int width, int height,
+        SurfaceFormat format, int levelCount)
+    {
+        int imageSize;
+        switch (format)
+        {
+            case SurfaceFormat.Dxt1:
+            case SurfaceFormat.Dxt3:
+            case SurfaceFormat.Dxt5:
+            case SurfaceFormat.Rgtc1:
+            case SurfaceFormat.Rgtc2:
+                imageSize = ((width + 3) / 4) * ((height + 3) / 4) * format.GetSize();
+                break;
+            default:
+                imageSize = width * height * format.GetSizeEstimate();
+                break;
+        }
+        return levelCount > 1 ? (int)(imageSize * 1.33f) : imageSize;
     }
 
     protected void SetBacking(ITexture implementation) => Backing = implementation;
 
-    public SurfaceFormat Format => Backing.Format;
+    public SurfaceFormat Format { get; private set; }
 
-    public int EstimatedTextureMemory => Backing.EstimatedTextureMemory;
-    public int LevelCount => Backing.LevelCount;
+    public int EstimatedTextureMemory { get; private set; }
+    public int LevelCount { get; private set; }
+
     public bool IsDisposed => Backing.IsDisposed;
 
-    public virtual void Dispose() => Backing.Dispose();
+    public void Dispose()
+    {
+        ctx.TextureFreed(this);
+        Backing.Dispose();
+    }
 }

@@ -16,17 +16,17 @@ public struct FVFVertex : IVertexType
         this.fvf = fvf;
         int stride = 12;
         var elems = new List<VertexElement>();
-        elems.Add(new VertexElement(VertexSlots.Position, 3, VertexElementType.Float, false, 0));
+        elems.Add(new VertexElement(VertexSlots.Position, VertexElementType.Float3, 0));
         if ((FVF & D3DFVF.XYZ) != D3DFVF.XYZ)
             throw new InvalidOperationException("FVF must have XYZ set");
         if ((FVF & D3DFVF.NORMAL) == D3DFVF.NORMAL)
         {
-            elems.Add(new VertexElement(VertexSlots.Normal, 3, VertexElementType.Float, false, 12));
+            elems.Add(new VertexElement(VertexSlots.Normal, VertexElementType.Float3, 12));
             stride += 12;
         }
         if ((FVF & D3DFVF.DIFFUSE) == D3DFVF.DIFFUSE)
         {
-            elems.Add(new VertexElement(VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, stride));
+            elems.Add(new VertexElement(VertexSlots.Color, VertexElementType.Byte4Norm, stride));
             stride += 4;
         }
         if ((FVF & D3DFVF.TEX4) == D3DFVF.TEX4)
@@ -35,13 +35,15 @@ public struct FVFVertex : IVertexType
             coordCount = 3;
         else if ((FVF & D3DFVF.TEX2) == D3DFVF.TEX2)
             coordCount = 2;
-        else if ((FVF & D3DFVF.TEX1) == D3DFVF.TEX1)
-            coordCount = 1;
+        else
+            coordCount = 1; // We unconditionally enable TEX1 to avoid shader variants
         for (int i = 0; i < coordCount; i++) {
-            elems.Add(new VertexElement(VertexSlots.Texture1 + i, 2, VertexElementType.Float, false,
+            elems.Add(new VertexElement(VertexSlots.Texture1 + i, VertexElementType.Float2,
                 stride + i * 8));
         }
         stride += coordCount * 8;
+        if (coordCount == 1 && ((FVF & D3DFVF.TEX1) == 0))
+            coordCount = 0; //
         declaration = new VertexDeclaration(stride, elems.ToArray());
     }
 

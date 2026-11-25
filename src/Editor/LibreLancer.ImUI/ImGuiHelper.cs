@@ -51,9 +51,9 @@ public unsafe partial class ImGuiHelper
         {
             return new VertexDeclaration(
                 sizeof(float) * 2 + sizeof(float) * 2 + sizeof(float) * 4,
-                new VertexElement(VertexSlots.Position, 2, VertexElementType.Float, false, 0),
-                new VertexElement(VertexSlots.Texture1, 2, VertexElementType.Float, false, sizeof(float) * 2),
-                new VertexElement(VertexSlots.Color, 4, VertexElementType.Float, false, sizeof(float) * 4)
+                new VertexElement(VertexSlots.Position, VertexElementType.Float2, 0),
+                new VertexElement(VertexSlots.Texture1, VertexElementType.Float2, sizeof(float) * 2),
+                new VertexElement(VertexSlots.Color, VertexElementType.Float4, sizeof(float) * 4)
             );
         }
     }
@@ -183,7 +183,7 @@ public unsafe partial class ImGuiHelper
         SystemMonospace.AddRemapChar(ImGuiExt.ReplacementHash, '#');
 
         ImGuiShader.Compile(game.RenderContext);
-        dot = new Texture2D(game.RenderContext, 1, 1, false, SurfaceFormat.Bgra8);
+        dot = new Texture2D(game.RenderContext, 1, 1, 1, SurfaceFormat.Bgra8);
         var c = new Bgra8[] { Bgra8.White };
         dot.SetData(c);
         Theme.Apply(Scale);
@@ -502,9 +502,9 @@ public unsafe partial class ImGuiHelper
 
         public VertexDeclaration GetVertexDeclaration() => new(
             sizeof(float) * 5,
-            new VertexElement(VertexSlots.Position, 2, VertexElementType.Float, false, 0),
-            new VertexElement(VertexSlots.Texture1, 2, VertexElementType.Float, false, 2 * sizeof(float)),
-            new VertexElement(VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, 4 * sizeof(float))
+            new VertexElement(VertexSlots.Position, VertexElementType.Float2, 0),
+            new VertexElement(VertexSlots.Texture1, VertexElementType.Float2, 2 * sizeof(float)),
+            new VertexElement(VertexSlots.Color, VertexElementType.Byte4Norm, 4 * sizeof(float))
         );
     }
 
@@ -528,11 +528,10 @@ public unsafe partial class ImGuiHelper
 
         public VertexDeclaration GetVertexDeclaration() => new(
             sizeof(float) * 5,
-            new VertexElement(VertexSlots.Position, 2, VertexElementType.Float, false, 0),
-            new VertexElement(VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, 2 * sizeof(float)),
-            new VertexElement(VertexSlots.Color2, 4, VertexElementType.UnsignedByte, true, 3 * sizeof(float)),
-            new VertexElement(VertexSlots.Texture1, 2, VertexElementType.UnsignedShort, false, 4 * sizeof(float),
-                true)
+            new VertexElement(VertexSlots.Position, VertexElementType.Float2, 0),
+            new VertexElement(VertexSlots.Color, VertexElementType.Byte4Norm, 2 * sizeof(float)),
+            new VertexElement(VertexSlots.Color2, VertexElementType.Byte4Norm, 3 * sizeof(float)),
+            new VertexElement(VertexSlots.Texture1, VertexElementType.Ushort2, 4 * sizeof(float))
         );
     }
 
@@ -630,12 +629,13 @@ public unsafe partial class ImGuiHelper
             (int) (pcmd->ClipRect.W - pcmd->ClipRect.Y));
     }
 
-    void UpdateTexture(ImTextureDataPtr texture, RenderContext rstate)
+    unsafe void UpdateTexture(ImTextureDataPtr texture, RenderContext rstate)
     {
         if (texture.Status == ImTextureStatus.WantCreate)
         {
             var gpuTex = new Texture2D(rstate, texture.Width, texture.Height);
-            gpuTex.SetData(0, new Rectangle(0, 0, texture.Width, texture.Height), texture.GetPixels());
+            var span = new Span<byte>((void*)texture.GetPixels(), texture.Width * texture.Height * 4);
+            gpuTex.SetData(span);
             texture.SetTexID(RegisterTexture(gpuTex)._TexID);
             texture.SetStatus(ImTextureStatus.OK);
         }
@@ -653,7 +653,7 @@ public unsafe partial class ImGuiHelper
                 }
 
                 var gpuTex = textures[texture.TexID];
-                gpuTex.SetData(0, new Rectangle(r.x, r.y, r.w, r.h), buf, 0, buf.Length);
+                gpuTex.SetData(0, new Rectangle(r.x, r.y, r.w, r.h), buf);
             }
 
             texture.SetStatus(ImTextureStatus.OK);
@@ -715,11 +715,11 @@ public unsafe partial class ImGuiHelper
             }
 
             gibo = new ElementBuffer(game.RenderContext, lerpIndexCount, true);
-            gibo.SetData(quadIndices);
+            gibo.SetData(quadIndices, SetOption.Keep);
             gvbo.SetElementBuffer(gibo);
         }
 
-        gvbo?.SetData(lerpVerts.AsSpan());
+        gvbo?.SetData(lerpVerts.AsSpan(), SetOption.Discard);
         lerpVerts.Clear();
     }
 
@@ -823,8 +823,8 @@ public unsafe partial class ImGuiHelper
                 vbo.SetElementBuffer(ibo);
             }
 
-            vbo?.SetData(new ReadOnlySpan<DrawVert>((void*) cmd_list->VtxBuffer.Data, vtxCount));
-            ibo?.SetData(new ReadOnlySpan<ushort>((void*) cmd_list->IdxBuffer.Data, idxCount));
+            vbo?.SetData(new ReadOnlySpan<DrawVert>((void*) cmd_list->VtxBuffer.Data, vtxCount), SetOption.Discard);
+            ibo?.SetData(new ReadOnlySpan<ushort>((void*)cmd_list->IdxBuffer.Data, idxCount), SetOption.Discard);
 
             for (int cmd_i = 0; cmd_i < cmd_list->CmdBuffer.Size; cmd_i++)
             {

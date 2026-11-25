@@ -51,7 +51,7 @@ internal class NullVertexBuffer : IVertexBuffer, IInstanceBuffer
     public IVertexType VertexType { get; set;  }
     public int VertexCount { get; set;  }
 
-    public unsafe void SetData<T>(ReadOnlySpan<T> data, int offset = 0) where T : unmanaged
+    public unsafe void SetData<T>(ReadOnlySpan<T> data, SetOption discard, int offset) where T : unmanaged
     {
     }
 

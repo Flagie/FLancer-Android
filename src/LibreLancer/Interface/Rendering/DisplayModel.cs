@@ -106,7 +106,7 @@ namespace LibreLancer.Interface
             var tY = (gY - r.Y - (r.Height / 2)) / gY;
             var sX = r.Width / (float)(gWidth);
             var sY = r.Height / (float)(gHeight);
-            return Matrix4x4.CreateScale(sX, sY, 1) * Matrix4x4.CreateTranslation(tX, tY, 0);
+            return Matrix4x4.CreateScale(sX, sY, 1) * Matrix4x4.CreateTranslation(tX, tY, 0.05f);
         }
 
         private void DrawVMeshWire(UiContext context, VMeshWire wire, Matrix4x4 mat, float alpha)

@@ -20,6 +20,7 @@
 
     <PropertyGroup>
         <LLShaderCompiler>"$(MSBuildThisFileDirectory)\LLShaderCompiler\bin\Debug\net10.0\LLShaderCompiler"</LLShaderCompiler>
+        <ShaderCompilerDll>$(MSBuildThisFileDirectory)\LLShaderCompiler\bin\Debug\net10.0\LLShaderCompiler.dll</ShaderCompilerDll>
     </PropertyGroup>
 
     <!-- Writes the arguments out required for LLShaderCompiler. Use files to avoid cmd limit-->
@@ -57,7 +58,7 @@
          running Exec tasks in parallel
      -->
     <Target Name="ShaderCompiler" Condition="@(Shader)!='' And '$(DisableShaders)' != 'True'"
-            Inputs="@(ShaderInputs)"
+            Inputs="@(ShaderInputs);$(ShaderCompilerDll)"
             BeforeTargets="BeforeBuild;BeforeRebuild"
             Outputs="@(ShaderOutputs)" >
         <MakeDir Directories="$(IntermediateOutputPath)%(Shader.RelativeDir)" Condition="!Exists('$(IntermediateOutputPath)%(Shader.RelativeDir)')" />

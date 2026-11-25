@@ -109,8 +109,8 @@ public class AsteroidCubeMeshBuilder
 
         var cubeVbo = new VertexBuffer(context, typeof(VertexPositionNormalDiffuseTexture), verts.Count);
         var cubeIbo = new ElementBuffer(context, indices.Count);
-        cubeIbo.SetData(indices.ToArray());
-        cubeVbo.SetData<VertexPositionNormalDiffuseTexture>(verts.ToArray());
+        cubeIbo.SetData(indices.ToArray(), SetOption.Keep);
+        cubeVbo.SetData<VertexPositionNormalDiffuseTexture>(verts.ToArray(), SetOption.Keep);
         cubeVbo.SetElementBuffer(cubeIbo);
         var dcs = cubeDrawCalls.ToArray();
 

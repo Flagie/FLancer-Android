@@ -1,7 +1,7 @@
 using System;
 using System.Numerics;
-using LibreLancer.Graphics.Backends.OpenGL;
 using LibreLancer.Graphics.Vertices;
+using LibreLancer.ImageLib;
 
 namespace LibreLancer.Graphics.Backends.Null;
 
@@ -11,27 +11,9 @@ internal class NullRenderContext : IRenderContext
     public int MaxAnisotropy => 0;
     public int AnisotropyLevel { get; set; }
     public bool SupportsWireframe => false;
-    public void Init(ref GraphicsState requested)
-    {
-        FLLog.Info("Graphics", "NULL backend requested");
-        requested.BlendEnabled = true;
-        requested.ClearColor = Color4.Black;
-        requested.DepthEnabled = true;
-        requested.CullEnabled = true;
-        requested.CullFaces = CullFaces.Back;
-        requested.BlendMode = BlendMode.Normal;
-        requested.ScissorEnabled = false;
-        requested.DepthFunction = GL.GL_LEQUAL;
-        requested.DepthRange = new Vector2(0, 1);
-        requested.ColorWrite = true;
-        requested.DepthWrite = true;
-    }
 
-    public void ApplyState(ref GraphicsState requested)
-    {
-    }
 
-    public void ApplyViewport(ref GraphicsState requested)
+    public NullRenderContext()
     {
     }
 
@@ -43,27 +25,15 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
-    public void ApplyScissor(ref GraphicsState requested)
+    public void BeginFrame()
     {
     }
 
-    public void ApplyRenderTarget(ref GraphicsState requested)
+    public void ClearAll(Color4 clearColor)
     {
     }
 
-    public void Set2DState(bool cull, bool depth)
-    {
-    }
-
-    public void SetBlendMode(ushort mode)
-    {
-    }
-
-    public void ClearAll()
-    {
-    }
-
-    public void ClearColorOnly()
+    public void ClearColorOnly(Color4 clearColor)
     {
     }
 
@@ -71,14 +41,15 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
-    public void MemoryBarrier()
-    {
-    }
-
     public void ApplyShader(IShader? shader)
     {
     }
 
+    public bool ScissorEnabled { get; set; }
+
+    public IRenderTarget? RenderTarget { get; set; }
+
+    public IShader? Shader { get; set; }
 
     public IShader CreateShader(ReadOnlySpan<byte> program) =>
         new NullShader();
@@ -86,23 +57,23 @@ internal class NullRenderContext : IRenderContext
     public IElementBuffer CreateElementBuffer(int count, bool isDynamic = false) =>
         new NullElementBuffer(count);
 
-    public IVertexBuffer CreateVertexBuffer(Type type, int length, bool isStream = false) =>
-        new NullVertexBuffer(type, length, isStream);
-
     public IVertexBuffer CreateVertexBuffer(IVertexType type, int length, bool isStream = false) =>
         new NullVertexBuffer(type, length, isStream);
 
     public IInstanceBuffer CreateInstanceBuffer(IVertexBuffer parent, IVertexType type, int length) =>
         new NullVertexBuffer(type, length, true);
 
-    public ITexture2D CreateTexture2D(int width, int height, bool hasMipMaps, SurfaceFormat format) =>
-        new NullTexture2D(width, height, hasMipMaps, format, 1);
+    public ITexture2D CreateTexture2D(int width, int height, int levelCount, SurfaceFormat format) =>
+        new NullTexture2D(width, height, format, levelCount);
 
-    public ITextureCube CreateTextureCube(int size, bool mipMap, SurfaceFormat format) =>
+    public ITextureCube CreateTextureCube(int size, int levelCount, SurfaceFormat format) =>
         new NullTextureCube(size, format, 1, 256 * 256 * 6);
 
     public IDepthBuffer CreateDepthBuffer(int width, int height, bool stencil) =>
         new NullDepthBuffer();
+
+    public ITexture2D CreateTextureForRenderTarget(int width, int height, int levelCount, SurfaceFormat format)
+        => new NullTexture2D(width, height, format, levelCount);
 
     public IRenderTarget2D CreateRenderTarget2D(ITexture2D texture, IDepthBuffer? buffer) =>
         new NullRenderTarget2D(texture.Width, texture.Height);
@@ -112,6 +83,24 @@ internal class NullRenderContext : IRenderContext
 
     public IStorageBuffer CreateStorageBuffer(int size, int stride) =>
         new NullStorageBuffer(size, stride);
+
+    public ushort BlendMode { get; set; }
+    public bool DepthEnabled { get; set; }
+    public bool CullEnabled { get; set; }
+    public bool StencilEnabled { get; set; }
+    public bool ColorWrite { get; set; }
+    public bool DepthWrite { get; set; }
+    public Vector2 DepthRange { get; set; }
+    public Vector2 PolygonOffset { get; set; }
+    public StencilTest Stencil { get; set; }
+    public int StencilReference { get; set; }
+    public DepthFunction DepthFunction { get; set; }
+    public CullFaces CullFaces { get; set; }
+    public bool Wireframe { get; set; }
+
+    public Rectangle ScissorRect { get; set; }
+
+    public Rectangle Viewport { get; set; }
 
     public bool HasFeature(GraphicsFeature feature) => false;
 
@@ -148,6 +137,8 @@ internal class NullRenderContext : IRenderContext
 
     }
 
+    public Image SwapAndTakeScreenshot(IntPtr sdlWindow, bool vsync, bool fullscreen) => new();
+
     public Point GetDrawableSize(IntPtr sdlWindow)
     {
         if (SDL3.Supported)
@@ -174,7 +165,19 @@ internal class NullRenderContext : IRenderContext
     {
     }
 
+    public void SetVertexTextureSlot(int slot, Texture? texture)
+    {
+    }
+
+    public void SetVertexSamplerState(int slot, SamplerState state)
+    {
+    }
+
     public void DrawNoVertexBuffer(PrimitiveTypes type, int primitiveCount)
+    {
+    }
+
+    public void Dispose()
     {
     }
 }

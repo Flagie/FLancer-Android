@@ -117,6 +117,9 @@ public static class MathHelper
                 Matrix4x4.CreateRotationZ(angles.Z);
     }
 
+    public static int Align(int value, int alignment) => (value + (alignment - 1)) & ~(alignment - 1);
+
+
     public static Quaternion QuatFromEulerDegrees(Vector3 angles) =>
         MatrixFromEulerDegrees(angles).ExtractRotation();
 
@@ -139,6 +142,19 @@ public static class MathHelper
         return  Matrix4x4.CreateRotationX(x) *
                 Matrix4x4.CreateRotationY(y) *
                 Matrix4x4.CreateRotationZ(z);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool GetFlag(uint flags, int idx) =>
+        (flags & (1U << idx)) != 0;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetFlag(ref uint flags, int idx, bool value)
+    {
+        if (value)
+            flags |= (1U << idx);
+        else
+            flags &= ~(1U << idx);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

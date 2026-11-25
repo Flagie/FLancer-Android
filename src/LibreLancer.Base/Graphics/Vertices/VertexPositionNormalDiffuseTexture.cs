@@ -21,10 +21,10 @@ public struct VertexPositionNormalDiffuseTexture(Vector3 pos, Vector3 normal, Ve
     {
         return new VertexDeclaration(
             sizeof(float) * 3 + + sizeof(float) * 3 + sizeof(int) + sizeof(float) * 2,
-            new VertexElement(VertexSlots.Position, 3, VertexElementType.Float, false, 0),
-            new VertexElement(VertexSlots.Normal, 3, VertexElementType.Float, false, sizeof(float) * 3),
-            new VertexElement(VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, sizeof(float) * 6),
-            new VertexElement(VertexSlots.Texture1, 2, VertexElementType.Float, false, sizeof(float) * 7)
+            new VertexElement(VertexSlots.Position, VertexElementType.Float3, 0),
+            new VertexElement(VertexSlots.Normal, VertexElementType.Float3, sizeof(float) * 3),
+            new VertexElement(VertexSlots.Color, VertexElementType.Byte4Norm, sizeof(float) * 6),
+            new VertexElement(VertexSlots.Texture1, VertexElementType.Float2, sizeof(float) * 7)
         );
     }
 

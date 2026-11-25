@@ -26,8 +26,4 @@ public enum SurfaceFormat
     Single,
     Vector2,
     Vector4,
-    HalfSingle,
-    HalfVector2,
-    HalfVector4,
-    HdrBlendable
 }

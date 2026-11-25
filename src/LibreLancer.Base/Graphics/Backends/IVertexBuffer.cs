@@ -7,7 +7,7 @@ internal interface IVertexBuffer : IDisposable
 {
     IVertexType VertexType { get; }
     int VertexCount { get; }
-    public void SetData<T>(ReadOnlySpan<T> data, int offset = 0) where T : unmanaged;
+    public void SetData<T>(ReadOnlySpan<T> data, SetOption discard, int offset) where T : unmanaged;
     void Expand(int newSize);
     void Draw(PrimitiveTypes primitiveType, int baseVertex, int startIndex, int primitiveCount);
     unsafe void DrawImmediateElements(PrimitiveTypes primitiveTypes, int baseVertex, ReadOnlySpan<ushort> elements);

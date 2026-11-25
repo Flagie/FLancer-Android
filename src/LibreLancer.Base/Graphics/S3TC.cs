@@ -229,7 +229,7 @@ public static unsafe class S3TC
         DecompressBlockBC1Internal (blockStorage, image.Slice( (int)(x * sizeof (uint) + (y * stride))), stride, const_alpha);
     }
 
-    private static void BlockDecompressImageDXT1(int width, int height, ReadOnlySpan<byte> blockStorage, Span<byte> image)
+    internal static void BlockDecompressImageDXT1(int width, int height, ReadOnlySpan<byte> blockStorage, Span<byte> image)
     {
         int blockCountX = (width + 3) / 4;
         int blockCountY = (height + 3) / 4;
@@ -365,7 +365,7 @@ public static unsafe class S3TC
         }
     }
 
-    private static void BlockDecompressImageDXT5(int width, int height, ReadOnlySpan<byte> blockStorage, Span<byte> image)
+    internal static void BlockDecompressImageDXT5(int width, int height, ReadOnlySpan<byte> blockStorage, Span<byte> image)
     {
         int blockCountX = (width + 3) / 4;
         int blockCountY = (height + 3) / 4;
@@ -435,7 +435,7 @@ uint *image:				pointer to image where the decompressed pixel data should be sto
             image.Slice( (int)(x * sizeof (uint) + (y * stride))), stride, alphaValues);
     }
 
-    private static void BlockDecompressImageDXT3(int width, int height, ReadOnlySpan<byte> blockStorage, Span<byte> image)
+    internal static void BlockDecompressImageDXT3(int width, int height, ReadOnlySpan<byte> blockStorage, Span<byte> image)
     {
         int blockCountX = (width + 3) / 4;
         int blockCountY = (height + 3) / 4;
@@ -489,38 +489,5 @@ uint *image:				pointer to image where the decompressed pixel data should be sto
                 throw new InvalidOperationException($"Cannot convert {format}");
         }
         return bgra;
-    }
-
-    internal static void CompressedTexImage2D(int target, int level, int internalFormat, int width, int height, int border, int imageSize, IntPtr data)
-    {
-        if (GL.Extensions.S3TC)
-        {
-            GL.CompressedTexImage2D(target, level, internalFormat, width, height, border, imageSize, data);
-        }
-        else
-        {
-            byte[] rgba = new byte[width * height * 4];
-            Span<byte> input = new Span<byte>((void*) data, imageSize);
-            switch (internalFormat)
-            {
-                case GL.GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
-                    BlockDecompressImageDXT1(width, height, input, rgba);
-                    break;
-                case GL.GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
-                    BlockDecompressImageDXT3(width, height, input, rgba);
-                    break;
-                case GL.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT:
-                    BlockDecompressImageDXT5(width, height, input, rgba);
-                    break;
-                default:
-                    throw new NotImplementedException();
-            }
-
-            fixed (byte* decomp = rgba)
-            {
-                GL.TexImage2D(target, level, GL.GL_RGBA, width, height, 0, GL.GL_BGRA, GL.GL_UNSIGNED_BYTE,
-                    (IntPtr) decomp);
-            }
-        }
     }
 }

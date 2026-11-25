@@ -33,7 +33,7 @@ public class NormalsView : IDisposable
         if (verts.Count > 0)
         {
             VertexBuffer = new VertexBuffer(context, typeof(VertexPositionColor), verts.Count);
-            VertexBuffer.SetData<VertexPositionColor>(verts.ToArray());
+            VertexBuffer.SetData<VertexPositionColor>(verts.ToArray(), SetOption.Keep);
         }
     }
 

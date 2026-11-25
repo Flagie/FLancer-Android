@@ -92,13 +92,23 @@ internal static unsafe partial class GL
     public static bool GLES = false;
     public static bool DesktopGL4 = false;
     public static bool GL430 = false;
+    public static int VersionInteger = 0;
 
     private static Dictionary<int, string> errors = null!;
     public static bool ErrorChecking = false;
     public static GLExtensions Extensions = null!;
+    public static Func<string,IntPtr>? LastGetProcAddress;
+
+    public static void UseARBInstanceDivisor()
+    {
+        if (LastGetProcAddress == null)
+            return;
+        _glVertexAttribDivisor = (delegate* unmanaged<uint, uint, void>)LastGetProcAddress("glVertexAttribDivisorARB");
+    }
 
     public static void LoadSDL(Func<string,IntPtr> getProcAddress)
     {
+        LastGetProcAddress = getProcAddress;
         tid = Environment.CurrentManagedThreadId;
         errors = new Dictionary<int, string>();
         errors.Add(0x0500, "Invalid Enum");

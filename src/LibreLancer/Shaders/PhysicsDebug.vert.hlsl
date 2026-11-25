@@ -10,19 +10,24 @@ struct Output
 struct VSInput
 {
     [[vk::location(0)]] float3 position: POSITION;
+#if VERTEX_COLOR
     [[vk::location(1)]] float4 color : COLOR;
+#endif
 };
 
 cbuffer PhysicsDebugParam : register(b3, UNIFORM_SPACE)
 {
     float4 Dc;
-    float Oc;
 };
 
 Output main(VSInput input)
 {
     Output output;
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
-    output.color = Oc == 0.0 ? input.color : Dc;
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
+#if VERTEX_COLOR
+    output.color = input.color;
+#else
+    output.color = Dc;
+#endif
     return output;
 }

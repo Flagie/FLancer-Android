@@ -31,9 +31,9 @@ struct Vertex2D : IVertexType
     {
         return new VertexDeclaration (
             Size,
-            new VertexElement (VertexSlots.Position, 2, VertexElementType.Float, false, 0),
-            new VertexElement (VertexSlots.Texture1, 2, VertexElementType.Float, false, sizeof(float) * 2),
-            new VertexElement (VertexSlots.Color, 4, VertexElementType.UnsignedByte, true, sizeof(float) * 4)
+            new VertexElement (VertexSlots.Position, VertexElementType.Float2, 0),
+            new VertexElement (VertexSlots.Texture1, VertexElementType.Float2, sizeof(float) * 2),
+            new VertexElement (VertexSlots.Color, VertexElementType.Byte4Norm, sizeof(float) * 4)
         );
     }
 }

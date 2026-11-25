@@ -144,21 +144,10 @@ public static partial class PNG
         Paeth = 4
     }
 
-    public static void Save(Stream output, int width, int height, ReadOnlySpan<Bgra8> bgraData, bool flip, params PNGAncillaryChunk[] ancillaryChunks)
+    public static void Save(Stream output, int width, int height, ReadOnlySpan<Bgra8> bgraData, params PNGAncillaryChunk[] ancillaryChunks)
     {
         var buffer = new Bgra8[bgraData.Length];
-        if (flip) {
-            for (var i = 0; i < height; i++)
-            {
-                var dst = buffer.AsSpan().Slice(i * width, width);
-                var src = bgraData.Slice((height - 1 - i) * width, width);
-                src.CopyTo(dst);
-            }
-        }
-        else
-        {
-            bgraData.CopyTo(buffer.AsSpan());
-        }
+        bgraData.CopyTo(buffer.AsSpan());
         Bgra8.ConvertFromRgba(buffer); //Reverse the swap, make it Rgba
         var (colorType, bpp) = Analyze(buffer);
         var data = MemoryMarshal.Cast<Bgra8, byte>(buffer.AsSpan());

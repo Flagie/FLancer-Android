@@ -34,9 +34,9 @@ Output main(VSInput input)
 {
     Output output;
 
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
     output.worldPosition = mul(float4(input.position, 1.0), World).xyz;
-    output.viewPosition = mul(float4(input.position, 1.0), mul(World, View));
+    output.viewPosition = mul(float4(input.position, 1.0), mul(World, Camera.View));
 
     float3 n = float3(0.0, 1.0, 0.0);
 

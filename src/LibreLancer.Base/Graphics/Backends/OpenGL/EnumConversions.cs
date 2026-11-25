@@ -1,4 +1,5 @@
 using System;
+using LibreLancer.Graphics.Vertices;
 
 namespace LibreLancer.Graphics.Backends.OpenGL;
 
@@ -24,6 +25,55 @@ internal static class EnumConversions
                 throw new ArgumentOutOfRangeException();
         }
     }
+
+    public static int ToGL(this WrapMode wrap) => wrap switch
+    {
+        WrapMode.ClampToEdge => GL.GL_CLAMP_TO_EDGE,
+        WrapMode.MirroredRepeat => GL.GL_MIRRORED_REPEAT,
+        WrapMode.Repeat => GL.GL_REPEAT,
+        _ => throw new ArgumentOutOfRangeException(nameof(wrap), wrap, null)
+    };
+
+    public static int ToGL(this DepthFunction depth) => depth switch
+    {
+        DepthFunction.Less => GL.GL_LESS,
+        DepthFunction.LessEqual => GL.GL_LEQUAL,
+        _ => throw new ArgumentOutOfRangeException(nameof(depth))
+    };
+
+    internal static (int Elements, int Type, bool Normalized, bool Integer) GetGLElement(this VertexElement element)
+        => element.Type switch
+    {
+        VertexElementType.Int => (1, GL.GL_INT, false, true),
+        VertexElementType.Int2 => (2, GL.GL_INT, false, true),
+        VertexElementType.Int3 => (3, GL.GL_INT, false, true),
+        VertexElementType.Int4 => (4, GL.GL_INT, false, true),
+        VertexElementType.Uint => (1, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Uint2 => (2, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Uint3 => (3, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Uint4 => (4, GL.GL_UNSIGNED_INT, false, true),
+        VertexElementType.Float => (1, GL.GL_FLOAT, false, false),
+        VertexElementType.Float2 => (2, GL.GL_FLOAT, false, false),
+        VertexElementType.Float3 => (3, GL.GL_FLOAT, false, false),
+        VertexElementType.Float4 => (4, GL.GL_FLOAT, false, false),
+        VertexElementType.SByte2 => (2, GL.GL_BYTE, false, true),
+        VertexElementType.SByte4 => (4, GL.GL_BYTE, false, true),
+        VertexElementType.Byte2 => (2, GL.GL_UNSIGNED_BYTE, false, true),
+        VertexElementType.Byte4 => (4, GL.GL_UNSIGNED_BYTE, false, true),
+        VertexElementType.SByte2Norm => (2, GL.GL_BYTE, true, false),
+        VertexElementType.SByte4Norm => (4, GL.GL_BYTE, true, false),
+        VertexElementType.Byte2Norm => (2, GL.GL_UNSIGNED_BYTE, true, false),
+        VertexElementType.Byte4Norm => (4, GL.GL_UNSIGNED_BYTE, true, false),
+        VertexElementType.Short2 =>  (2, GL.GL_SHORT, false, true),
+        VertexElementType.Short4 => (4, GL.GL_SHORT, false, true),
+        VertexElementType.Ushort2 => (2, GL.GL_UNSIGNED_SHORT, false, true),
+        VertexElementType.Ushort4 => (4, GL.GL_UNSIGNED_SHORT, false, true),
+        VertexElementType.Short2Norm => (2, GL.GL_SHORT, true, false),
+        VertexElementType.Short4Norm => (4, GL.GL_SHORT, true, false),
+        VertexElementType.Ushort2Norm => (2, GL.GL_UNSIGNED_BYTE, true, false),
+        VertexElementType.Ushort4Norm => (4, GL.GL_UNSIGNED_SHORT, true, false),
+        _ => throw new ArgumentOutOfRangeException()
+    };
 
     internal static void GetGLFormat(this SurfaceFormat format,
         out int glInternalFormat,
@@ -99,26 +149,6 @@ internal static class EnumConversions
                 glType = GL.GL_FLOAT;
                 break;
 
-            case SurfaceFormat.HalfVector2:
-                glInternalFormat = GL.GL_RG16F;
-                glFormat = GL.GL_RG;
-                glType = GL.GL_HALF_FLOAT;
-                break;
-
-            // HdrBlendable implemented as HalfVector4 (see http://blogs.msdn.com/b/shawnhar/archive/2010/07/09/surfaceformat-hdrblendable.aspx)
-            case SurfaceFormat.HdrBlendable:
-            case SurfaceFormat.HalfVector4:
-                glInternalFormat = GL.GL_RGBA16F;
-                glFormat = GL.GL_RGBA;
-                glType = GL.GL_HALF_FLOAT;
-                break;
-
-            case SurfaceFormat.HalfSingle:
-                glInternalFormat = GL.GL_R16F;
-                glFormat = GL.GL_RED;
-                glType = GL.GL_HALF_FLOAT;
-                break;
-
             case SurfaceFormat.Vector2:
                 glInternalFormat = GL.GL_RG32F;
                 glFormat = GL.GL_RG;
@@ -166,39 +196,6 @@ internal static class EnumConversions
         }
     }
 
-    internal static int GetSizeEstimate(this SurfaceFormat format)
-    {
-        switch (format)
-        {
-            case SurfaceFormat.Vector4:
-                return 16;
-            case SurfaceFormat.HdrBlendable:
-            case SurfaceFormat.HalfVector4:
-            case SurfaceFormat.Vector2:
-            case SurfaceFormat.Rgba64:
-                return 8;
-            case SurfaceFormat.HalfVector2:
-            case SurfaceFormat.Single:
-            case SurfaceFormat.Rg32:
-            case SurfaceFormat.NormalizedByte4:
-            case SurfaceFormat.Rgba1010102:
-            case SurfaceFormat.Bgra8:
-            case SurfaceFormat.Depth:
-                return 4;
-            case SurfaceFormat.HalfSingle:
-            case SurfaceFormat.NormalizedByte2:
-            case SurfaceFormat.Bgr565:
-            case SurfaceFormat.Bgra4444:
-            case SurfaceFormat.Bgra5551:
-                return 2;
-            case SurfaceFormat.R8:
-                return 1;
-
-            default:
-                throw new InvalidOperationException();
-        }
-    }
-
     public static int GLType(this PrimitiveTypes type)
     {
         switch (type)
@@ -213,23 +210,6 @@ internal static class EnumConversions
                 return GL.GL_LINE_STRIP;
             case PrimitiveTypes.Points:
                 return GL.GL_POINTS;
-        }
-        throw new ArgumentException();
-    }
-
-    public static int GetArrayLength(this PrimitiveTypes primitiveType, int primitiveCount)
-    {
-        switch (primitiveType)
-        {
-            case PrimitiveTypes.LineList:
-                return primitiveCount * 2;
-            case PrimitiveTypes.TriangleList:
-                return primitiveCount * 3;
-            case PrimitiveTypes.TriangleStrip:
-                return 3 + (primitiveCount - 1);
-            case PrimitiveTypes.Points:
-            case PrimitiveTypes.LineStrip:
-                return primitiveCount;
         }
         throw new ArgumentException();
     }

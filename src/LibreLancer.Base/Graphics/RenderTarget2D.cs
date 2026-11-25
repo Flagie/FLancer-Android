@@ -17,7 +17,8 @@ public class RenderTarget2D : RenderTarget
     private bool disposeDepth;
     public RenderTarget2D (RenderContext context, int width, int height, DepthBuffer? depth, bool disposeDepth)
     {
-        Texture = new Texture2D(context, width, height);
+        Texture = new Texture2D(context.Backend.CreateTextureForRenderTarget(width, height, 1, SurfaceFormat.Bgra8),
+            context);
         DepthBuffer = depth;
         Backing = context.Backend.CreateRenderTarget2D(Texture.Backing, DepthBuffer?.Backing);
         Target = Backing;

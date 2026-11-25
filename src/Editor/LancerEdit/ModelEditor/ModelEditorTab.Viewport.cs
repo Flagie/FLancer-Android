@@ -188,16 +188,16 @@ namespace LancerEdit.ModelEditor
             var mdl = new SurModel() { Part = part };
             if (color != surPart) mdl.Hardpoint = true;
             var verts = new List<VertexPositionColor>();
-            var indices = new List<short>();
+            var indices = new List<ushort>();
             foreach(var m in meshes) {
                 mdl.Draws.Add(new SurDrawCall() { BaseVertex = verts.Count, Start = indices.Count, Count = m.Indices.Length / 3 });
                 verts.AddRange(m.Vertices.Select(x => new VertexPositionColor(x, color)));
-                indices.AddRange(m.Indices.Select(x => (short)x));
+                indices.AddRange(m.Indices.Select(x => (ushort)x));
             }
             mdl.Vertices = new VertexBuffer(_window.RenderContext,typeof(VertexPositionColor), verts.Count);
-            mdl.Vertices.SetData<VertexPositionColor>(verts.ToArray());
+            mdl.Vertices.SetData<VertexPositionColor>(verts.ToArray(), SetOption.Keep);
             mdl.Elements = new ElementBuffer(_window.RenderContext, indices.Count);
-            mdl.Elements.SetData(indices.ToArray());
+            mdl.Elements.SetData(indices.ToArray(), SetOption.Keep);
             mdl.Vertices.SetElementBuffer(mdl.Elements);
             return mdl;
         }
@@ -288,7 +288,7 @@ namespace LancerEdit.ModelEditor
             var data = new Bgra8[imageWidth * imageHeight];
             imageViewport.RenderTarget.Texture.GetData(data);
             using var of = File.Create(output);
-            LibreLancer.ImageLib.PNG.Save(of, imageWidth, imageHeight, data, true);
+            LibreLancer.ImageLib.PNG.Save(of, imageWidth, imageHeight, data);
         }
 
         private LookAtCamera lookAtCam = new LookAtCamera();

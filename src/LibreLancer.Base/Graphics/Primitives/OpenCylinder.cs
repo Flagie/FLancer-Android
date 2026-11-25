@@ -66,9 +66,9 @@ public class OpenCylinder : IDisposable
         );
         //upload
         VertexBuffer = new VertexBuffer(context, typeof(VertexPositionNormalTexture), vertices.Length);
-        VertexBuffer.SetData<VertexPositionNormalTexture>(vertices);
+        VertexBuffer.SetData<VertexPositionNormalTexture>(vertices, SetOption.Keep);
         elemBuffer = new ElementBuffer(context, indices.Length);
-        elemBuffer.SetData(indices);
+        elemBuffer.SetData(indices, SetOption.Keep);
         VertexBuffer.SetElementBuffer(elemBuffer);
     }
     public Vector3 GetSidePosition(int side)

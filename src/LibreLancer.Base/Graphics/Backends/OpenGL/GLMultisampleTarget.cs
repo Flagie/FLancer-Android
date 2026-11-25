@@ -12,7 +12,8 @@ internal class GLMultisampleTarget : GLRenderTarget, IMultisampleTarget
     private uint fbo;
     private uint depthID;
     public int Width { get; private set; }
-    public int Height { get; private set; }
+    private int height;
+    public override int Height => height;
 
     private GLRenderContext context;
 
@@ -25,7 +26,7 @@ internal class GLMultisampleTarget : GLRenderTarget, IMultisampleTarget
     {
         this.context = context;
         Width = width;
-        Height = height;
+        this.height = height;
         texID = GL.GenTexture();
         GLBind.BindTexture(0, GL.GL_TEXTURE_2D_MULTISAMPLE, texID);
         if(GL.GLES)
@@ -73,11 +74,12 @@ internal class GLMultisampleTarget : GLRenderTarget, IMultisampleTarget
 
     public void BlitToScreen(Point offset)
     {
-        RenderContext.Instance.ApplyViewport();
-        RenderContext.Instance.ApplyScissor();
+        context.ApplyViewport();
+        context.ApplyScissor();
         if(!GL.GLES) GL.Disable(GL.GL_MULTISAMPLE);
-        int Y = RenderContext.Instance.DrawableSize.Y;
-
+        int Y = context.ScreenHeight;
+        int dstY0 = Y - (offset.Y + Height);
+        int dstY1 = Y - offset.Y;
         // GLES does not allow an msaa buffer to be blitted with an offset
         if (offset != default && GL.GLES)
         {
@@ -97,8 +99,7 @@ internal class GLMultisampleTarget : GLRenderTarget, IMultisampleTarget
             GL.BindFramebuffer(GL.GL_READ_FRAMEBUFFER, resolveFboID);
             GL.BindFramebuffer(GL.GL_DRAW_FRAMEBUFFER, 0);
             GL.DrawBuffer(GL.GL_BACK);
-            GL.BlitFramebuffer(0, Height, Width, 0, offset.X, Y - offset.Y, offset.X + Width, Y - (offset.Y + Height), GL.GL_COLOR_BUFFER_BIT, GL.GL_NEAREST);
-            GL.BindFramebuffer(GL.GL_READ_FRAMEBUFFER, 0);
+            GL.BlitFramebuffer(0, Height, Width, 0, offset.X, dstY0, offset.X + Width, dstY1, GL.GL_COLOR_BUFFER_BIT, GL.GL_NEAREST);            GL.BindFramebuffer(GL.GL_READ_FRAMEBUFFER, 0);
             return;
         }
         context.PrepareBlit(false);
@@ -110,7 +111,7 @@ internal class GLMultisampleTarget : GLRenderTarget, IMultisampleTarget
         GL.BindFramebuffer(GL.GL_DRAW_FRAMEBUFFER, 0);
         GL.DrawBuffer(GL.GL_BACK);
         //blit
-        GL.BlitFramebuffer(0, Height, Width, 0, offset.X, Y - offset.Y, offset.X + Width, Y - (offset.Y + Height), GL.GL_COLOR_BUFFER_BIT, GL.GL_NEAREST);
+        GL.BlitFramebuffer(0, Height, Width, 0, offset.X, dstY0, offset.X + Width, dstY1, GL.GL_COLOR_BUFFER_BIT, GL.GL_NEAREST);
         GL.BindFramebuffer(GL.GL_READ_FRAMEBUFFER, 0);
     }
 

@@ -16,7 +16,7 @@ struct Input
 Output main(Input input)
 {
     Output output;
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
     float sum = input.normal.x + input.normal.y + input.normal.z;
     output.normal = abs(sum) > 0.001 ? input.normal : float3(1.0, 0.0, 0.0);
     return output;

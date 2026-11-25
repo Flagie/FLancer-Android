@@ -58,12 +58,12 @@ public static class TextureExporter
             using var output = new MemoryStream();
             if (toEncode.Format == SurfaceFormat.Bgra8)
             {
-                PNG.Save(output, toEncode.Width, toEncode.Height, Bgra8.BufferFromBytes(toEncode.Data), false);
+                PNG.Save(output, toEncode.Width, toEncode.Height, Bgra8.BufferFromBytes(toEncode.Data));
             }
             else if (toEncode.Format == SurfaceFormat.Bgra5551)
             {
                 //Convert to 32-bit RGB
-                PNG.Save(output, toEncode.Width, toEncode.Height, Conv16To32(toEncode.Data, toEncode.Width, toEncode.Height), false);
+                PNG.Save(output, toEncode.Width, toEncode.Height, Conv16To32(toEncode.Data, toEncode.Width, toEncode.Height));
             }
             else
             {
@@ -83,7 +83,7 @@ public static class TextureExporter
             Bgra8[] converted;
             if (surface[0].Format == SurfaceFormat.Bgra8) //Uncompressed
             {
-                PNG.Save(output, surface[0].Width, surface[0].Height, Bgra8.BufferFromBytes(surface[0].Data), false);
+                PNG.Save(output, surface[0].Width, surface[0].Height, Bgra8.BufferFromBytes(surface[0].Data));
                 return output.ToArray();
             }
             else if (surface[0].Format == SurfaceFormat.Bgra5551)
@@ -108,11 +108,11 @@ public static class TextureExporter
                 using var comp = new ZstdSharp.Compressor();
                 ms.Write(comp.Wrap(resource.Data));
                 var ancillary = new PNGAncillaryChunk("ddsz", ms.ToArray());
-                PNG.Save(output, surface[0].Width, surface[0].Height, converted, false, ancillary);
+                PNG.Save(output, surface[0].Width, surface[0].Height, converted, ancillary);
             }
             else
             {
-                PNG.Save(output, surface[0].Width, surface[0].Height, converted, false);
+                PNG.Save(output, surface[0].Width, surface[0].Height, converted);
             }
             return output.ToArray();
         }

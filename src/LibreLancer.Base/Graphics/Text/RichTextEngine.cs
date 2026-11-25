@@ -29,10 +29,11 @@ public class RichTextEngine
         return (IntPtr) (nextTex - 1);
     }
 
-    private void TextureUpdate(IntPtr userdata, IntPtr buffer, int x, int y, int width, int height)
+    private unsafe void TextureUpdate(IntPtr userdata, IntPtr buffer, int x, int y, int width, int height)
     {
         var tex = textures[(int) userdata];
-        tex.SetData(0, new Rectangle(x, y, width, height), buffer);
+        var span = new Span<byte>((void*)buffer, width * height * 4);
+        tex.SetData(0, new Rectangle(x, y, width, height), span);
     }
 
     internal RichTextEngine(RenderContext context, Renderer2D renderer)

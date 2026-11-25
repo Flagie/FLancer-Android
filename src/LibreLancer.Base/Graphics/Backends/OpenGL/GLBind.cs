@@ -26,7 +26,7 @@ internal static class GLBind
         active_unit = -1;
     }
 
-    private static int[] textures = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private static int[] textures = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 , -1];
     private static int active_unit = -1;
 
 

@@ -17,9 +17,12 @@ internal class GLExtensions
     public bool BaseVertex;
     public bool Sync;
     public bool BaseInstance;
+    public bool InstancedArrays;
 
     public GLExtensions()
     {
+        var v = GL.GetString(GL.GL_VERSION);
+        GL.VersionInteger =  int.Parse(v[0].ToString()) * 100 + int.Parse(v[2].ToString()) * 10;
         GL.GetIntegerv (GL.GL_NUM_EXTENSIONS, out var n);
         ExtensionList = new List<string> (n);
 
@@ -50,6 +53,18 @@ internal class GLExtensions
         BaseInstance = ExtensionList.Contains("GL_ARB_base_instance");
         if(BaseInstance) FLLog.Info("GL", "GL_ARB_base_instance available");
         else FLLog.Info("GL", "GL_ARB_base_instance unavailable, expect performance degradation.");
+
+        InstancedArrays = ExtensionList.Contains("GL_ARB_instanced_arrays") ||
+                          GL.GLES || GL.VersionInteger >= 330;
+        if (InstancedArrays && !GL.GLES && GL.VersionInteger < 330)
+        {
+            GL.UseARBInstanceDivisor();
+        }
+        if (!InstancedArrays)
+        {
+            FLLog.Info("GL", "GL version is not at least 3.3 and GL_ARB_instanced_arrays not supported.");
+        }
+
         if (!GL.GLES)
         {
             return;

@@ -70,7 +70,7 @@ namespace LibreLancer.Interface
             context.RenderContext.RenderTarget = prevRt;
             var dlist = context.RenderContext.Renderer2D.CreateDrawList();
             dlist.Draw(rTarget.Texture, new Rectangle(0, 0, pxRect.Width, pxRect.Height),
-                pxRect, Color4.White, BlendMode.Normal, true);
+                pxRect, Color4.White);
             dlist.Render();
             rTarget.Dispose();
         }

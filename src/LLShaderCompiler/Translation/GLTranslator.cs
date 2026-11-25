@@ -1,6 +1,8 @@
+using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using LLShaderCompiler.SPIRVCross;
 using static LLShaderCompiler.SpvcHelpers;
 
@@ -8,6 +10,7 @@ namespace LLShaderCompiler;
 
 public static class GLTranslator
 {
+    // Should be original spirv and not remapped spirv
     public static GLShader TranslateProgram(string shName, byte[] vertexSpirv, byte[] fragmentSpirv)
     {
         var shader = new GLShader();
@@ -33,16 +36,29 @@ public static class GLTranslator
         return shader;
     }
 
-    static unsafe GLUniformBlock FlattenBlock(spvc_context ctx, spvc_compiler compiler, spvc_reflected_resource uniform)
+    static unsafe bool FlattenBlock(spvc_context ctx, spvc_compiler compiler, spvc_reflected_resource uniform, out GLUniformBlock block)
     {
         RC(ctx, Spvc.compiler_flatten_buffer_block(compiler, uniform.id));
-        var name = Spvc.compiler_get_name(compiler, uniform.base_type_id).Replace(".", "_");
+        var binding = Spvc.compiler_get_decoration(compiler, uniform.id, SpvDecoration.SpvDecorationBinding);
+        string name;
+        bool isStorageOffset = false;
+        if (binding == SpvcReflection.StorageOffsetBinding)
+        {
+            name = "_STORAGE_OFFSET_";
+            Spvc.compiler_set_name(compiler, uniform.base_type_id, name);
+            isStorageOffset = true;
+        }
+        else
+        {
+            name = Spvc.compiler_get_name(compiler, uniform.base_type_id).Replace(".", "_");
+            isStorageOffset = false;
+        }
         nuint sz;
         RC(ctx, Spvc.compiler_get_declared_struct_size(compiler, Spvc.compiler_get_type_handle(compiler, uniform.base_type_id), &sz));
         var blockType = Spvc.type_get_member_type(Spvc.compiler_get_type_handle(compiler, uniform.base_type_id), 0);
         var baseType = Spvc.type_get_basetype(Spvc.compiler_get_type_handle(compiler, blockType));
-        var binding = Spvc.compiler_get_decoration(compiler, uniform.id, SpvDecoration.SpvDecorationBinding);
-        return new((int)binding, name, Align16((int)sz), !(baseType == spvc_basetype.Fp16 || baseType == spvc_basetype.Fp32 || baseType == spvc_basetype.Fp64));
+        block = new((int)binding, name, Align16((int)sz), !(baseType == spvc_basetype.Fp16 || baseType == spvc_basetype.Fp32 || baseType == spvc_basetype.Fp64));
+        return !isStorageOffset;
     }
 
     [SuppressMessage("ReSharper", "InconsistentNaming")]
@@ -138,7 +154,6 @@ public static class GLTranslator
     static int Align16(int value) => (value + 15) & ~0x0F;
 
     static int VerifyStructLayoutStd140(string fileName, spvc_compiler compiler, spvc_type_id structTypeId)
-
     {
         int sz = 0;
         var structType = Spvc.compiler_get_type_handle(compiler, structTypeId);
@@ -324,6 +339,7 @@ public static class GLTranslator
         RC(ctx, Spvc.compiler_create_compiler_options(compiler, &options));
         RC(ctx, Spvc.compiler_options_set_bool(options, spvc_compiler_option.GlslEnable420packExtension, false));
         RC(ctx, Spvc.compiler_options_set_uint(options, spvc_compiler_option.GlslVersion, 140));
+        RC(ctx, Spvc.compiler_options_set_bool(options, spvc_compiler_option.FlipVertexY, true));
 
         spvc_resources res;
         RC(ctx,Spvc.compiler_create_shader_resources(compiler, &res));
@@ -370,14 +386,19 @@ public static class GLTranslator
         nuint numSamplers;
 
         RC(ctx,Spvc.compiler_get_combined_image_samplers(compiler, &samplers, &numSamplers));
+        string stageIdentifier = stage == ShaderStage.Vertex ? "V" : "F";
         for (nuint i = 0; i < numSamplers; i++)
         {
             var tn = Spvc.compiler_get_name(compiler, samplers[i].image_id);
             var sn = Spvc.compiler_get_name(compiler, samplers[i].sampler_id);
-            var samplerName = $"SAMPLER_{tn}_{sn}";
+            var samplerName = $"{stageIdentifier}SAMPLER_{tn}_{sn}";
             Spvc.compiler_set_name(compiler, samplers[i].combined_id, samplerName);
             var textureBinding = Spvc.compiler_get_decoration(compiler, samplers[i].image_id, SpvDecoration.SpvDecorationBinding);
             var samplerBinding = Spvc.compiler_get_decoration(compiler, samplers[i].sampler_id, SpvDecoration.SpvDecorationBinding);
+            if (stage == ShaderStage.Vertex)
+            {
+                textureBinding += 8;
+            }
             compiled.Textures.Add(new(samplerName, (int)textureBinding, (int)samplerBinding));
         }
 
@@ -387,7 +408,10 @@ public static class GLTranslator
         RC(ctx,Spvc.resources_get_resource_list_for_type(res, spvc_resource_type.UniformBuffer, &uniforms, &numUniforms));
         for (nuint i = 0; i < numUniforms; i++)
         {
-           compiled.Uniforms.Add(FlattenBlock(ctx, compiler, uniforms[i]));
+            if (FlattenBlock(ctx, compiler, uniforms[i], out var block))
+            {
+                compiled.Uniforms.Add(block);
+            }
         }
 
         spvc_reflected_resource* buffers;
@@ -398,7 +422,7 @@ public static class GLTranslator
         for(nuint i = 0; i < numBuffers; i++)
         {
             var name = Marshal.PtrToStringUTF8((IntPtr)buffers[i].name)!;
-            var memberName = $"_U_{Encode(((uint)name.GetHashCode()) & 0xFFFFFF)}";
+            var memberName = $"_U_{Encode(FNV1A.Hash(name))}";
             Spvc.compiler_set_name(compiler, buffers[i].base_type_id, name);
             Spvc.compiler_set_name(compiler, buffers[i].id, memberName);
 
@@ -455,6 +479,14 @@ public static class GLTranslator
             "");
 
         ProcessStorageBuffers(bufferSizes, ref source);
+
+        source = Regex.Replace(source, @"uniform ivec4 _STORAGE_OFFSET_\[[^\]]+\];", "");
+        source = Regex.Replace(source, @"_STORAGE_OFFSET_\[[^\]]+\]\.[xyzwrgba]", "0");
+
+        if (source.Contains("gl_Position.y = -gl_Position.y;"))
+        {
+            source = "uniform float __spv_vertex_flip;\n" + source.Replace("gl_Position.y = -gl_Position.y;", "gl_Position.y = gl_Position.y * __spv_vertex_flip;");
+        }
 
         return (source, varyingResults);
     }

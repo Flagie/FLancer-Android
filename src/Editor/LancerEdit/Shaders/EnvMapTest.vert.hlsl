@@ -18,7 +18,7 @@ Output main(Input input)
 {
     Output output;
     output.worldPosition = mul(float4(input.position, 1.0), World).xyz;
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
     output.normal = mul(float4(input.normal, 0.0), NormalMatrix).xyz;
     return output;
 }

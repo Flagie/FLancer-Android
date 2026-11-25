@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace LLShaderCompiler;
 
 public record struct GLInputBinding(int Location, string Identifier);
@@ -16,4 +18,22 @@ public class GLShader
     public string FragmentSource = null!;
 
     public List<GLUniformBlock> Uniforms = new();
+
+    public string Describe()
+    {
+        var str = new StringBuilder();
+        str.AppendLine("Storage Buffers:");
+        foreach (var b in Buffers)
+            str.AppendLine(b.ToString());
+        str.AppendLine("Textures:");
+        foreach (var t in Textures)
+            str.AppendLine(t.ToString());
+        str.AppendLine("Uniform Buffers:");
+        foreach (var t in Uniforms)
+            str.AppendLine(t.ToString());
+        str.AppendLine("Inputs:");
+        foreach (var i in Inputs)
+            str.AppendLine(i.ToString());
+        return str.ToString();
+    }
 }

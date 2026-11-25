@@ -30,39 +30,17 @@ internal unsafe class GLElementBuffer : IElementBuffer
 
     private int maxSet;
 
-    public void SetData(short[] data)
+    public void SetData(ReadOnlySpan<ushort> data, SetOption discard, int start)
     {
-        GLBind.VertexArray(context.NullVAO);
-        GL.BindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, Handle);
-        fixed (short* ptr = data)
-        {
-            maxSet = data.Length * 2;
-            GL.BufferData(GL.GL_ELEMENT_ARRAY_BUFFER, new IntPtr(data.Length * 2), (IntPtr)ptr,
-                isDynamic ? GL.GL_DYNAMIC_DRAW : GL.GL_STATIC_DRAW);
-        }
-    }
-
-    public void SetData(ReadOnlySpan<ushort> data)
-    {
-        maxSet = Math.Max(maxSet, data.Length * 2);
+        maxSet = Math.Max(maxSet, (start * 2) + data.Length * 2);
         GLBind.VertexArray(context.NullVAO);
         GL.BindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, Handle);
         fixed (ushort* ptr = data)
         {
-            GL.BufferSubData(GL.GL_ELEMENT_ARRAY_BUFFER, 0, new IntPtr(data.Length * 2), (IntPtr)ptr);
+            GL.BufferSubData(GL.GL_ELEMENT_ARRAY_BUFFER, start * 2, new IntPtr(data.Length * 2), (IntPtr)ptr);
         }
     }
 
-    public void SetData(ushort[] data, int count, int start = 0)
-    {
-        GLBind.VertexArray(context.NullVAO);
-        GL.BindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, Handle);
-        fixed (ushort* ptr = data)
-        {
-            maxSet = Math.Max(maxSet, (start + count) * 2);
-            GL.BufferSubData(GL.GL_ELEMENT_ARRAY_BUFFER, new IntPtr(start * 2), new IntPtr(count * 2), (IntPtr)ptr);
-        }
-    }
 
     public void Expand(int newSize)
     {

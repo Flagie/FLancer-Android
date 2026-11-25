@@ -53,9 +53,9 @@ public class DisplayMesh
             }
             var indices = geo.Indices.Indices16!;
             var elementBuf = new ElementBuffer(context, indices.Length);
-            elementBuf.SetData(indices);
+            elementBuf.SetData(indices, SetOption.Keep);
             var vbo = new VertexBuffer(context, typeof(VertexPositionNormal), vertices.Length);
-            vbo.SetData<VertexPositionNormal>(vertices);
+            vbo.SetData<VertexPositionNormal>(vertices, SetOption.Keep);
             vbo.SetElementBuffer(elementBuf);
 
             List<Drawcall> dcs = new List<Drawcall>();

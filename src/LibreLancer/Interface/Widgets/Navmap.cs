@@ -429,7 +429,7 @@ public partial class Navmap : UiWidget
         public VertexDeclaration GetVertexDeclaration()
         {
             return new VertexDeclaration(8,
-                new VertexElement(VertexSlots.Position, 2, VertexElementType.Float, false, 0));
+                new VertexElement(VertexSlots.Position, VertexElementType.Float2, 0));
         }
     }
 

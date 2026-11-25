@@ -30,7 +30,7 @@ Output main(VSInput input)
 {
     Output output;
 
-    float4x4 modelView = mul(World, View);
+    float4x4 modelView = mul(World, Camera.View);
     float3x3 mvNormal = (float3x3)modelView;
 
     float3 n = mul(float4(input.normal, 0), NormalMatrix).xyz;
@@ -38,9 +38,9 @@ Output main(VSInput input)
     output.N = normalize(mul(input.normal, mvNormal));
     output.V = -(mul(float4(input.position, 1.0), modelView).xyz);
     output.texCoord = input.uv;
-    output.position = mul(float4(input.position, 1.0), mul(World, ViewProjection));
+    output.position = mul(float4(input.position, 1.0), mul(World, Camera.ViewProjection));
     output.worldPosition = mul(float4(input.position, 1.0), World).xyz;
-    output.viewPosition = mul(float4(input.position, 1.0), mul(World, View));
+    output.viewPosition = mul(float4(input.position, 1.0), mul(World, Camera.View));
     output.normal = n;
 
 #ifdef VERTEX_LIGHTING

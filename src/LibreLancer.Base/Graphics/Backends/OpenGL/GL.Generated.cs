@@ -18,6 +18,7 @@ namespace LibreLancer.Graphics.Backends.OpenGL
         private static delegate* unmanaged<int,int,int,int,void> _glScissor;
         private static delegate* unmanaged<int,int,void> _glBlendFunc;
         private static delegate* unmanaged<int,int,int,int,void> _glBlendFuncSeparate;
+        private static delegate* unmanaged<int,void> _glFrontFace;
         private static delegate* unmanaged<float,float,void> _glDepthRangef;
         private static delegate* unmanaged<int,int,uint,void> _glStencilFunc;
         private static delegate* unmanaged<int,int,int,void> _glStencilOp;
@@ -138,6 +139,7 @@ namespace LibreLancer.Graphics.Backends.OpenGL
             _glScissor = (delegate* unmanaged<int,int,int,int,void>)getProcAddress("glScissor");
             _glBlendFunc = (delegate* unmanaged<int,int,void>)getProcAddress("glBlendFunc");
             _glBlendFuncSeparate = (delegate* unmanaged<int,int,int,int,void>)getProcAddress("glBlendFuncSeparate");
+            _glFrontFace = (delegate* unmanaged<int,void>)getProcAddress("glFrontFace");
             _glDepthRangef = (delegate* unmanaged<float,float,void>)getProcAddress("glDepthRangef");
             _glStencilFunc = (delegate* unmanaged<int,int,uint,void>)getProcAddress("glStencilFunc");
             _glStencilOp = (delegate* unmanaged<int,int,int,void>)getProcAddress("glStencilOp");
@@ -307,6 +309,11 @@ namespace LibreLancer.Graphics.Backends.OpenGL
         public static void BlendFuncSeparate(int srcRGB, int dstRGB, int srcAlpha, int dstAlpha)
         {
             _glBlendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+            ErrorCheck();
+        }
+        public static void FrontFace(int mode)
+        {
+            _glFrontFace(mode);
             ErrorCheck();
         }
         public static void DepthRange(float near, float far)

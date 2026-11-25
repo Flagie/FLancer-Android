@@ -414,7 +414,7 @@ public partial class ResourceWindow
         mainWindow.RenderContext.PopViewport();
         mainWindow.RenderContext.RenderTarget = null;
         var cPos = ImGui.GetCursorPos();
-        ImGui.Image(renderTargetImage, new Vector2(rtX, rtY), new Vector2(0, 1), new Vector2(1, 0));
+        ImGui.Image(renderTargetImage, new Vector2(rtX, rtY));
         ImGui.SetCursorPos(cPos);
         ImGui.InvisibleButton("##renderThing", new Vector2(rtX, rtY));
     }

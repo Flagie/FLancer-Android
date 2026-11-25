@@ -39,22 +39,23 @@ Output main(Particle particle)
 
     if (Type == 0)
     {
+        float4x4 view = Camera.View;
         // Basic
         right = float3(
-            View[0][0],
-            View[1][0],
-            View[2][0]
+            view[0][0],
+            view[1][0],
+            view[2][0]
         );
         up = float3(
-            View[0][1],
-            View[1][1],
-            View[2][1]
+            view[0][1],
+            view[1][1],
+            view[2][1]
         );
     }
     else if (Type == 1)
     {
         //For motion blur the particle is aligned to the velocity vector (here passed via particle.normal) and stretched accordingly, while still being parallel to the screen.
-        toCamera = normalize(CameraPosition - p);
+        toCamera = normalize(Camera.CameraPosition - p);
         up=particle.normal;
         right=cross(up,toCamera);
 
@@ -72,7 +73,7 @@ Output main(Particle particle)
     {
         // Rect - aligned to the normal
         right = normalize(particle.normal);
-        float3 toCamera = normalize(CameraPosition - p);
+        float3 toCamera = normalize(Camera.CameraPosition - p);
         up = cross(toCamera, right);
     }
     else if (Type == 3)
@@ -122,7 +123,7 @@ Output main(Particle particle)
     };
 
     Output output;
-    output.position = mul(float4(position, 1.0), ViewProjection);
+    output.position = mul(float4(position, 1.0), Camera.ViewProjection);
     output.texCoord = uvs[particle.vertexID];
     output.color = particle.color;
     return output;

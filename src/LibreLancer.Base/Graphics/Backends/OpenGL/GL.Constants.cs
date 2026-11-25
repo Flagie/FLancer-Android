@@ -87,7 +87,7 @@ internal static partial class GL
     public const int GL_COMPRESSED_RED_GREEN_RGTC2_EXT = 0x8DBD;
     public const int GL_NUM_COMPRESSED_TEXTURE_FORMATS = 0x86A2;
 
-    public const int GL_UNSIGNED_BYTE = 0x1401;
+
     public const int GL_UNSIGNED_SHORT_5_6_5 = 0x8363;
     public const int GL_UNSIGNED_SHORT_4_4_4_4 = 0x8033;
     public const int GL_UNSIGNED_SHORT_5_5_5_1 = 0x8034;
@@ -96,10 +96,13 @@ internal static partial class GL
     public const int GL_UNSIGNED_INT_10_10_10_2 = 0x8036;
 
     public const int GL_HALF_FLOAT = 0x140B;
-    public const int GL_FLOAT = 0x1406;
-    public const int GL_UNSIGNED_SHORT = 0x1403;
-    public const int GL_SHORT = 0x1402;
     public const int GL_BYTE = 0x1400;
+    public const int GL_UNSIGNED_BYTE = 0x1401;
+    public const int GL_SHORT = 0x1402;
+    public const int GL_UNSIGNED_SHORT = 0x1403;
+    public const int GL_INT = 0x1404;
+    public const int GL_UNSIGNED_INT = 0x1405;
+    public const int GL_FLOAT = 0x1406;
 
     public const int GL_ARRAY_BUFFER = 0x8892;
     public const int GL_ELEMENT_ARRAY_BUFFER = 0x8893;
@@ -184,6 +187,8 @@ internal static partial class GL
 
     public const int GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS = 0x90d6;
 
+    public const int GL_CW = 0x900;
+    public const int GL_CCW = 0x901;
     //Stencil Ops
     public const int GL_KEEP = 0x1e00;
     public const int GL_REPLACE = 0x1e01;

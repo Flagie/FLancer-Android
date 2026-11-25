@@ -150,9 +150,9 @@ public static class DDS
         SurfaceFormat fmt;
         int w, h;
         var surface = LoadSurface(ref header, reader, out fmt, out w, out h);
-        var tex = new Texture2D(context, w, h, surface.Length > 1, fmt);
+        var tex = new Texture2D(context, w, h, surface.Length, fmt);
         for (var i = 0; i < surface.Length; i++)
-            tex.SetData(i, null, surface[i], 0, surface[i].Length);
+            tex.SetData(i, null, surface[i]);
         return tex;
     }
 
@@ -161,30 +161,30 @@ public static class DDS
         SurfaceFormat fmt;
         int w, h;
         var sfc = LoadSurface(ref header, reader, out fmt, out w, out h);
-        var tex = new TextureCube(context, w, sfc.Length > 1, fmt);
+        var tex = new TextureCube(context, w, sfc.Length, fmt);
         //Positive X
         for (var i = 0; i < sfc.Length; i++)
-            tex.SetData(CubeMapFace.PositiveX, i, null, sfc[i], 0, sfc[i].Length);
+            tex.SetData(CubeMapFace.PositiveX, i, null, sfc[i]);
         //Negative
         sfc = LoadSurface(ref header, reader, out fmt, out w, out h);
         for (var i = 0; i < sfc.Length; i++)
-            tex.SetData(CubeMapFace.NegativeX, i, null, sfc[i], 0, sfc[i].Length);
+            tex.SetData(CubeMapFace.NegativeX, i, null, sfc[i]);
         //Positive Y
         sfc = LoadSurface(ref header, reader, out fmt, out w, out h);
         for (var i = 0; i < sfc.Length; i++)
-            tex.SetData(CubeMapFace.PositiveY, i, null, sfc[i], 0, sfc[i].Length);
+            tex.SetData(CubeMapFace.PositiveY, i, null, sfc[i]);
         //Negative Y
         sfc = LoadSurface(ref header, reader, out fmt, out w, out h);
         for (var i = 0; i < sfc.Length; i++)
-            tex.SetData(CubeMapFace.NegativeY, i, null, sfc[i], 0, sfc[i].Length);
+            tex.SetData(CubeMapFace.NegativeY, i, null, sfc[i]);
         //Positive Z
         sfc = LoadSurface(ref header, reader, out fmt, out w, out h);
         for (var i = 0; i < sfc.Length; i++)
-            tex.SetData(CubeMapFace.PositiveZ, i, null, sfc[i], 0, sfc[i].Length);
+            tex.SetData(CubeMapFace.PositiveZ, i, null, sfc[i]);
         //Negative Z
         sfc = LoadSurface(ref header, reader, out fmt, out w, out h);
         for (var i = 0; i < sfc.Length; i++)
-            tex.SetData(CubeMapFace.NegativeZ, i, null, sfc[i], 0, sfc[i].Length);
+            tex.SetData(CubeMapFace.NegativeZ, i, null, sfc[i]);
         return tex;
     }
 

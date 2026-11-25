@@ -112,7 +112,7 @@ namespace LibreLancer.Render
                 SetWorld(shader, Matrix4x4.Identity, Matrix4x4.Identity);
             }
             else if (shader.HasUniformBlock(0) &&
-                     World.ID == ulong.MaxValue || shader.UniformBlockTag(0) != World.ID)
+                     (World.ID == ulong.MaxValue || shader.UniformBlockTag(0) != World.ID))
             {
                 shader.SetUniformBlock(0, ref Unsafe.AsRef<WorldBuffer>(World.Source), true);
                 shader.UniformBlockTag(0) = World.ID;

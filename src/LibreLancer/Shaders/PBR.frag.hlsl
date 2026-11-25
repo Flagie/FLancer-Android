@@ -188,7 +188,7 @@ float4 main(Input input) : SV_Target0
     float3 specularEnvironmentR90 = float3(1.0, 1.0, 1.0) * reflectance90;
 
     float3 color = 0;
-    float3 v = normalize(CameraPosition - input.worldPosition);
+    float3 v = normalize(Camera.CameraPosition - input.worldPosition);
 
     for(int i = 0; i < MAX_LIGHTS; i++)
     {

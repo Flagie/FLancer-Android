@@ -11,7 +11,6 @@ internal abstract class GLTexture : ITexture
     public uint ID;
     public SurfaceFormat Format { get; protected set; }
 
-    public int EstimatedTextureMemory { get; protected set; }
     public int LevelCount
     {
         get;
@@ -32,19 +31,6 @@ internal abstract class GLTexture : ITexture
         rc = ctx;
     }
 
-    internal static int CalculateMipLevels(int width, int height = 0)
-    {
-        var levels = 1;
-        var size = Math.Max(width, height);
-        while (size > 1)
-        {
-            size = size / 2;
-            levels++;
-        }
-
-        return levels;
-    }
-
     public override int GetHashCode()
     {
         unchecked
@@ -53,15 +39,15 @@ internal abstract class GLTexture : ITexture
         }
     }
 
-    protected unsafe byte[]? ConvertData<T> (T[] input, int w, int h) where T: unmanaged
+    protected unsafe ReadOnlySpan<byte> ConvertData (ReadOnlySpan<byte> input, int w, int h)
     {
         if (Format != SurfaceFormat.Bgra5551)
         {
-            return null;
+            return input;
         }
 
         var output = new byte[input.Length];
-        fixed (T* iptr = input)
+        fixed (byte* iptr = input)
         fixed(byte *optr = output)
         {
             var us = (ushort*) iptr;
@@ -78,7 +64,6 @@ internal abstract class GLTexture : ITexture
         }
 
         return output;
-
     }
 
     protected static void GetMipSize(int level, int inWidth, int inHeight, out int width, out int height)
@@ -117,7 +102,7 @@ internal abstract class GLTexture : ITexture
                     GL.TexParameteri(target, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR_MIPMAP_LINEAR);
                     GL.TexParameteri(target, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR);
                     if(GL.Extensions.Anisotropy) {
-                        GL.TexParameterf(target, GL.GL_TEXTURE_MAX_ANISOTROPY_EXT, RenderContext.Instance.AnisotropyLevel);
+                        GL.TexParameterf(target, GL.GL_TEXTURE_MAX_ANISOTROPY_EXT, rc.AnisotropyLevel);
                     }
                     break;
                 case TextureFiltering.Trilinear:

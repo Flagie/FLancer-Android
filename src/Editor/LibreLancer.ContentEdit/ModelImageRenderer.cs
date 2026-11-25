@@ -95,7 +95,7 @@ public class ModelImageRenderer
         var data = new Bgra8[width * height];
         renderTarget.Texture.GetData(data);
         using var of = File.Create(outfile);
-        ImageLib.PNG.Save(of, width, height, data, true);
+        ImageLib.PNG.Save(of, width, height, data);
         renderTarget.Dispose();
     }
 }

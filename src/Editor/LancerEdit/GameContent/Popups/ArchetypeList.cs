@@ -47,8 +47,7 @@ public class ArchetypeList
     {
         ImGui.PushID((IntPtr)image._TexID);
         if (selected) ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
-        var retval = ImGui.ImageButton("a", image, size, new Vector2(0, 1),
-            new Vector2(1, 0));
+        var retval = ImGui.ImageButton("a", image, size);
         if (selected) ImGui.PopStyleColor();
         ImGui.PopID();
         return retval;

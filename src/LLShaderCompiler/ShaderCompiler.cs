@@ -34,7 +34,8 @@ public static class ShaderCompiler
                 Console.WriteLine($"Compiling {(defines.Count > 0 ? string.Join(", ", defines) : "default")}.");
 
             var variant = await CompileVariantSPIRV(shader, defines);
-            var reflected = SpvcReflection.ReflectProgram(variant.Vertex, variant.Fragment);
+            var reflected = SpvcReflection.ReflectProgram(variant.Vertex, variant.Fragment, inputFile,
+                shader.VertexSource, shader.FragmentSource);
             var glCompiled = shader.NoLegacy
                 ? null
                 : GLTranslator.TranslateProgram(shader.FriendlyName, variant.Vertex, variant.Fragment);
@@ -52,6 +53,10 @@ public static class ShaderCompiler
 
                 await File.WriteAllBytesAsync(Path.Combine(dumpFolder, $"{ident}.vert.spv"), reflected.Vertex.Code);
                 await File.WriteAllBytesAsync(Path.Combine(dumpFolder, $"{ident}.frag.spv"), reflected.Fragment.Code);
+                await File.WriteAllTextAsync(Path.Combine(dumpFolder, $"{ident}.vert.reflect.txt"),
+                    reflected.Vertex.Describe());
+                await File.WriteAllTextAsync(Path.Combine(dumpFolder, $"{ident}.frag.reflect.txt"),
+                    reflected.Fragment.Describe());
                 if (dxilCompiled != null)
                 {
                     await File.WriteAllBytesAsync(Path.Combine(dumpFolder, $"{ident}.vert.dxil"),
@@ -70,21 +75,8 @@ public static class ShaderCompiler
                         glCompiled!.VertexSource);
                     await File.WriteAllTextAsync(Path.Combine(dumpFolder, $"{ident}.frag.glsl"),
                         glCompiled!.FragmentSource);
-                    var str = new StringBuilder();
-                    str.AppendLine("Storage Buffers:");
-                    foreach (var b in glCompiled.Buffers)
-                        str.AppendLine(b.ToString());
-                    str.AppendLine("Textures:");
-                    foreach (var t in glCompiled.Textures)
-                        str.AppendLine(t.ToString());
-                    str.AppendLine("Uniform Buffers:");
-                    foreach (var t in glCompiled.Uniforms)
-                        str.AppendLine(t.ToString());
-                    str.AppendLine("Inputs:");
-                    foreach (var i in glCompiled.Inputs)
-                        str.AppendLine(i.ToString());
                     await File.WriteAllTextAsync(Path.Combine(dumpFolder, $"{ident}.glreflect.txt"),
-                        str.ToString());
+                        glCompiled.Describe());
                 }
             }
 

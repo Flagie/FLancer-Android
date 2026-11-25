@@ -18,6 +18,13 @@ internal ref struct SpanReader
 
     public bool ReadBoolean() => Span[Offset++] != 0;
 
+    public ReadOnlySpan<byte> ReadBytes(int length)
+    {
+        var slice = Span.Slice(Offset, length);
+        Offset += length;
+        return slice;
+    }
+
     public uint ReadVarUInt32()
     {
         uint a = 0;
@@ -56,10 +63,18 @@ internal ref struct SpanReader
         return a;
     }
 
-    public string ReadUTF8()
+    public ReadOnlySpan<byte> ReadSpanUTF8()
     {
         var len = ReadVarUInt32();
-        var str = Encoding.UTF8.GetString(Span.Slice(Offset, (int)len));
+        var s = Span.Slice(Offset, (int)len);
+        Offset += (int)len;
+        return s;
+    }
+
+    public string ReadStringUTF8()
+    {
+        var len = ReadVarUInt32();
+        var str = Encoding.UTF8.GetString(Span.Slice(Offset, (int)(len - 1)));
         Offset += (int)len;
         return str;
     }
