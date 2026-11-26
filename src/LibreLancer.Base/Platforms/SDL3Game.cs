@@ -488,7 +488,8 @@ internal class SDL3Game : IGame
             SDL3.SDL_SetNumberProperty(props, SDL3.SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, 750);
             SDL3.SDL_SetNumberProperty(props, SDL3.SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, 250);
             SDL3.SDL_SetNumberProperty(props, SDL3.SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, (long)(
-                SDL3.SDL_WindowFlags.SDL_WINDOW_OPENGL | SDL3.SDL_WindowFlags.SDL_WINDOW_BORDERLESS
+                isGL ? SDL3.SDL_WindowFlags.SDL_WINDOW_OPENGL | SDL3.SDL_WindowFlags.SDL_WINDOW_BORDERLESS
+                    : SDL3.SDL_WindowFlags.SDL_WINDOW_BORDERLESS
             ));
             var win2 = SDL3.SDL_CreateWindowWithProperties(props);
             SDL3.SDL_DestroyProperties(props);
