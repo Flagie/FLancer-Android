@@ -434,7 +434,6 @@ internal class SDL3Game : IGame
         }
 
         SDL3.SDL_SetEventEnabled((uint)SDL3.SDL_EventType.SDL_EVENT_DROP_FILE, true);
-        windowptr = sdlWin;
         IRenderContext? renderBackend = null;
         bool isGL = true;
         if (ren.Equals("sdlgpu", StringComparison.OrdinalIgnoreCase))
@@ -451,6 +450,7 @@ internal class SDL3Game : IGame
                 isGL = false;
             }
         }
+        windowptr = sdlWin;
         renderBackend ??= GLRenderContext.Create(sdlWin);
         if (renderBackend == null)
         {
