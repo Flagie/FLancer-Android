@@ -94,10 +94,9 @@ namespace LibreLancer.Interface
             commLighting = new Lighting
             {
                 Enabled = true,
-                NumberOfTilesX = -1
             };
 
-            commLighting.Lights.SourceLighting = commSource1;
+            commLighting.SourceLighting = commSource1;
             commLighting.Lights.SourceEnabled[0] = true;
             commLighting.Ambient = new Color3f(0.079f, 0.079f, 0.079f);
         }
@@ -156,7 +155,9 @@ namespace LibreLancer.Interface
             var cam = View(context, rect);
             context.RenderContext.SetCamera(cam);
             context.CommandBuffer.Camera = cam;
-            var lighting = commLighting;
+            context.CommandBuffer.LightsBuffer.BeginStreaming();
+            var lighting = context.CommandBuffer.LightsBuffer.PushShaderData(ref commLighting);
+            context.CommandBuffer.LightsBuffer.EndStreaming();
             context.CommandBuffer.BonesBuffer.BeginStreaming();
             int a = 0, b = 0;
             Skeleton.UploadBoneData(context.CommandBuffer.BonesBuffer, ref a, ref b);

@@ -323,7 +323,7 @@ namespace LibreLancer.Render
             }
 
             shellModel.Update(0.0);
-            shellModel.DrawBuffer(0, buffer, sysr.ResourceManager, world, ref Lighting.Empty);
+            shellModel.DrawBuffer(0, buffer, sysr.ResourceManager, world, ref LightingInstance.Empty);
         }
 
         private void AddPuffQuad(List<VertexBillboardColor2> vx, Vector3 pos, Vector2 size, Color4 c1, Color4 c2, float angle,
@@ -380,7 +380,7 @@ namespace LibreLancer.Render
             for (var i = 0; i < Exterior.Count; i++)
 			{
 				var p = Exterior[i];
-                buffer.AddCommand(p.Material, null, wh, Lighting.Empty
+                buffer.AddCommand(p.Material, null, wh, ref LightingInstance.Empty
                     , sysr.QuadBuffer.VertexBuffer, 1.0f,
                     PrimitiveTypes.TriangleList, 0, idx, 2, inside ? SortLayers.NEBULA_INSIDE : SortLayers.NEBULA_NORMAL,
                     z, null, i, *(int*)&factor);
@@ -558,7 +558,7 @@ namespace LibreLancer.Render
                 fillMaterial,
                 null,
                 world,
-                Lighting.Empty,
+                ref LightingInstance.Empty,
                 sysr.QuadBuffer.VertexBuffer,
                 1.0f,
                 PrimitiveTypes.TriangleList,

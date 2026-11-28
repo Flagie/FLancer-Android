@@ -167,9 +167,9 @@ namespace LibreLancer.Utf.Dfm
 				Levels [0].Initialize (cache, rstate);
 		}
 
-        public void DrawBuffer(CommandBuffer buffer, Matrix4x4 world, ref Lighting light, Material? overrideMat = null)
+        public void DrawBuffer(CommandBuffer buffer, Matrix4x4 world, ref LightingInstance light, Material? overrideMat = null)
 		{
-			Levels[0].DrawBuffer(buffer, world, light,overrideMat);
+			Levels[0].DrawBuffer(buffer, world, ref light, overrideMat);
 		}
 
         public void SetSkinning(DfmSkinning skinning)

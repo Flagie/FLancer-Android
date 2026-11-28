@@ -452,7 +452,8 @@ public partial class ResourceWindow
         if (mainWindow.RenderContext.PushScissor(rectangle))
         {
             drawable.DrawImmediate(mainWindow.RenderContext, context.ResourceManager, transform,
-                ref Lighting.Empty);
+                mainWindow.CommandBuffer.LightsBuffer,
+                ref LightingInstance.Empty);
             mainWindow.RenderContext.PopScissor();
         }
 

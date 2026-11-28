@@ -397,7 +397,7 @@ public class SystemEditorTab : GameContentTab
             for (int i = 0; i < mats.Length; i++)
             {
                 mats[i].Render.World = mb;
-                mats[i].Render.Use(win.RenderContext, new VertexPositionNormal(), ref Lighting.Empty, 0);
+                mats[i].Render.Use(win.RenderContext, new VertexPositionNormal(), ref ShaderLightingUniform.Empty, 0);
                 var dc = DisplayMesh.Lightbulb.Drawcalls[i];
                 DisplayMesh.Lightbulb.VertexBuffer.Draw(PrimitiveTypes.TriangleList, dc.BaseVertex, dc.Start, dc.Count);
             }

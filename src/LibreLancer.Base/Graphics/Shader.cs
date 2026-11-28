@@ -34,5 +34,5 @@ public class Shader
         return ref Backing.UniformBlockTag(index);
     }
 
-    public void SetUniformBlock<T>(int index, ref T data, bool forceUpdate = false, int forceSize = -1) where T : unmanaged => Backing.SetUniformBlock(index, ref data, forceUpdate, forceSize);
+    public void SetUniformBlock<T>(int index, ref T data, bool forceUpdate = false) where T : unmanaged => Backing.SetUniformBlock(index, ref data, forceUpdate);
 }

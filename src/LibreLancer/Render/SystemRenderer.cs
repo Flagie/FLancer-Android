@@ -32,7 +32,7 @@ namespace LibreLancer.Render
         public Color4? BackgroundOverride;
 
         public GameWorld World { get; set; } = null!;
-        public List<AsteroidFieldRenderer>? AsteroidFields { get; private set; }
+        public List<AsteroidFieldRenderer> AsteroidFields { get; private set; }
         public List<NebulaRenderer> Nebulae { get; private set; }
 
         private StarSystem starSystem = null!;
@@ -322,7 +322,17 @@ namespace LibreLancer.Render
             rstate.DepthEnabled = true;
             Commands.BonesMax = Commands.BonesOffset = 0;
             Commands.BonesBuffer.BeginStreaming();
+            Commands.LightsBuffer.BeginStreaming();
             QuadBuffer.BeginUpload();
+            LightingInstance[]? starsphereLights = null;
+            if (StarSphereLightings is { Length: >0 })
+            {
+                starsphereLights = new LightingInstance[StarSphereLightings.Length];
+                for (int i = 0; i < starsphereLights.Length; i++)
+                {
+                    starsphereLights[i] = Commands.LightsBuffer.PushShaderData(ref StarSphereLightings[i]);
+                }
+            }
 
             foreach (var obj in tempFx)
             {
@@ -334,11 +344,16 @@ namespace LibreLancer.Render
                 World.Objects[i].PrepareRender(camera, nr, this);
             }
 
+            for (var i = 0; i < AsteroidFields.Count; i++)
+            {
+                AsteroidFields[i].PrepareRender(SystemLighting, Commands, nr);
+            }
+
             foreach (var n in Nebulae)
                 n.UploadPuffs();
             QuadBuffer.EndUpload();
             Commands.BonesBuffer.EndStreaming(Commands.BonesMax);
-
+            Commands.LightsBuffer.EndStreaming();
             if (transitioned)
             {
                 // Fully in fog. Skip Starsphere
@@ -354,6 +369,11 @@ namespace LibreLancer.Render
                 rstate.ClearAll();
             }
 
+            for (var i = 0; i < AsteroidFields.Count; i++)
+            {
+                AsteroidFields[i].Draw(resman, SystemLighting, Commands, nr);
+            }
+
             DebugRenderer.StartFrame(rstate);
             Commands.StartFrame(rstate);
             FxPool.StartFrame(camera);
@@ -363,7 +383,6 @@ namespace LibreLancer.Render
             LightEquipRenderer.FrameStart();
             // Clear depth buffer for game objects
             billboards.Begin(camera, Commands);
-            SystemLighting.NumberOfTilesX = -1;
             // Simple depth pre-pass
             rstate.ColorWrite = false;
             rstate.DepthFunction = DepthFunction.Less;
@@ -380,8 +399,8 @@ namespace LibreLancer.Render
             }
 
             Beams.End();
-            for (var i = 0; i < AsteroidFields!.Count; i++)
-                AsteroidFields[i].Draw(resman, SystemLighting, Commands, nr!);
+            for (var i = 0; i < AsteroidFields.Count; i++)
+                AsteroidFields[i].Draw(resman, SystemLighting, Commands, nr);
 
             if (DrawNebulae)
             {
@@ -425,11 +444,11 @@ namespace LibreLancer.Render
                         ssworld = StarSphereWorlds[i] * ssworld;
                     }
 
-                    var lighting = Lighting.Empty;
+                    ref var lighting = ref LightingInstance.Empty;
 
-                    if (StarSphereLightings != null)
+                    if (starsphereLights != null)
                     {
-                        lighting = StarSphereLightings[i];
+                        lighting = ref starsphereLights[i];
                     }
 
                     // We frustum cull to save on fill rate for low end devices (pi)
@@ -448,7 +467,8 @@ namespace LibreLancer.Render
 
                         if (camera.FrustumCheck(bsphere))
                         {
-                            p.Mesh.DrawImmediate(0, resman, rstate, w, ref lighting, mdl.MaterialAnims,
+                            p.Mesh.DrawImmediate(0, resman, rstate, w, Commands.LightsBuffer,
+                                ref lighting, mdl.MaterialAnims,
                                 BasicMaterial.ForceAlpha);
                         }
                     }

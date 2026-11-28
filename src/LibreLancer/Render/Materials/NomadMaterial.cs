@@ -44,7 +44,7 @@ namespace LibreLancer.Render.Materials
 
         public override bool DisableCull => true;
 
-        public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+        public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
 		{
 			rstate.BlendMode = BlendMode.Normal;
             var shader = AllShaders.Nomad.Get(0);

@@ -199,8 +199,11 @@ namespace LibreLancer.Interface
                             mats[i].Mat.BlendModeOverride = BlendMode.OneInvSrcColor;
                     }
 
+                    context.CommandBuffer.LightsBuffer.Bind(ref LightingInstance.Empty);
+
                     model.DrawImmediate(rc, context.Data.ResourceManager, transform,
-                        ref Lighting.Empty, 0, null, tint.A);
+                        context.CommandBuffer.LightsBuffer,
+                        ref LightingInstance.Empty, 0, null, tint.A);
 
                     if (matColor != null || OneInvSrcColor)
                     {

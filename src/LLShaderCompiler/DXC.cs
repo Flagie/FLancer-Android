@@ -1,5 +1,7 @@
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace LLShaderCompiler;
@@ -173,16 +175,17 @@ static class DXC
         }
     }
 
-    public static async Task<byte[]> CompileSPIRV(string hlslFile, ShaderStage stage, List<string> defines)
+    public static async Task<SHAHash> GetShaderHash(
+        string hlslPath,
+        ShaderStage stage,
+        List<string> defines)
     {
         var path = GetDXCPath();
         if (path == null)
         {
             throw new Exception("Unable to locate DXC");
         }
-
         using var output = TempFile.Create();
-
         var args = new List<string>();
         foreach (var d in defines)
         {
@@ -197,7 +200,69 @@ static class DXC
             UniformSpaceDefine(stage),
             TextureSpaceDefine(stage),
             "-DSTORAGE_OFFSET=b128",
-            "-O3",
+            "-P",
+            "-Fi",
+            output.Path,
+            hlslPath
+        ]);
+        var result = await Shell.Run(
+            path,
+            args.ToArray()
+        );
+
+        if (result != 0)
+        {
+            var defString = defines.Count > 0
+                ? $" ({string.Join(", ", defines)})"
+                : "";
+            throw new ShaderCompilerException(ShaderError.HLSLCompileFailure, hlslPath,0,0,$"Compile failed with defines '{defString}'");
+        }
+        return SHAHash.HashFile(output.Path);
+    }
+
+    public static async Task<byte[]> CompileSPIRV(
+        string hlslPath,
+        string frontmatter,
+        ShaderStage stage,
+        bool optimised,
+        bool preserveBindings,
+        List<string> defines)
+    {
+        var path = GetDXCPath();
+        if (path == null)
+        {
+            throw new Exception("Unable to locate DXC");
+        }
+
+        using var input = TempFile.Create();
+        await using (var writer = new StreamWriter(input.Path))
+        {
+            await writer.WriteLineAsync(frontmatter);
+            await writer.WriteLineAsync($"#line 1 {ToLiteral(Path.GetFileName(hlslPath))}");
+            await writer.WriteAsync(await File.ReadAllTextAsync(hlslPath));
+        }
+        using var output = TempFile.Create();
+
+        var args = new List<string>();
+        foreach (var d in defines)
+        {
+            args.Add("-D");
+            args.Add(d);
+        }
+        if (preserveBindings)
+        {
+            args.Add("-fspv-preserve-bindings");
+        }
+        args.AddRange([
+            $"-I{Path.GetDirectoryName(Path.GetFullPath(hlslPath))}",
+            "-T",
+            StageTarget(stage),
+            "-D",
+            StageDefine(stage),
+            UniformSpaceDefine(stage),
+            TextureSpaceDefine(stage),
+            "-DSTORAGE_OFFSET=b128",
+            optimised ? "-O3" : "-O0",
             "-fvk-use-gl-layout", //use std430
             stage == ShaderStage.Fragment ? "-fspv-preserve-interface" : "-fspv-flatten-resource-arrays",
             "-ffinite-math-only", //stops horrific GLSL codegen
@@ -205,7 +270,7 @@ static class DXC
             "-Zpr", //float4x4 match GL
             "-Fo",
             output.Path,
-            hlslFile
+            input.Path
         ]);
 
         var result = await Shell.Run(
@@ -218,8 +283,49 @@ static class DXC
             var defString = defines.Count > 0
                 ? $" ({string.Join(", ", defines)})"
                 : "";
-            throw new ShaderCompilerException(ShaderError.HLSLCompileFailure, hlslFile,0,0,$"Compile failed with defines '{defString}'");
+            throw new ShaderCompilerException(ShaderError.HLSLCompileFailure, hlslPath,0,0,$"Compile failed with defines '{defString}'");
         }
         return await File.ReadAllBytesAsync(output.Path);
+    }
+
+    public static string ToLiteral(string input)
+    {
+        var literal = new StringBuilder(input.Length + 2);
+        literal.Append("\"");
+
+        foreach (var c in input)
+        {
+            switch (c)
+            {
+                case '\'': literal.Append(@"\'"); break;
+                case '\"': literal.Append("\\\""); break;
+                case '\\': literal.Append(@"\\"); break;
+                case '\0': literal.Append(@"\0"); break;
+                case '\a': literal.Append(@"\a"); break;
+                case '\b': literal.Append(@"\b"); break;
+                case '\f': literal.Append(@"\f"); break;
+                case '\n': literal.Append(@"\n"); break;
+                case '\r': literal.Append(@"\r"); break;
+                case '\t': literal.Append(@"\t"); break;
+                case '\v': literal.Append(@"\v"); break;
+                default:
+                    // ASCII printable character
+                    if (c >= 0x20 && c <= 0x7e)
+                    {
+                        literal.Append(c);
+                        // As UTF16 escaped character
+                    }
+                    else
+                    {
+                        literal.Append(@"\u");
+                        literal.Append(((int) c).ToString("x4"));
+                    }
+
+                    break;
+            }
+        }
+
+        literal.Append("\"");
+        return literal.ToString();
     }
 }

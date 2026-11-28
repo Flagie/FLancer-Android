@@ -39,7 +39,7 @@ namespace LibreLancer.Render
         public string? EnvMap;
         public StorageBuffer? Bones;
         public int BufferOffset;
-        public abstract void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData);
+        public abstract void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData);
         public abstract bool IsTransparent { get; }
 
         public virtual bool DisableCull
@@ -50,46 +50,6 @@ namespace LibreLancer.Render
         public bool DoubleSided = false;
         private Texture?[] textures = new Texture?[8];
         private bool[] loaded = new bool[8];
-
-        [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        private struct PackedLight
-        {
-            public Vector3 Position;
-            public float Type;
-            public Color3f Diffuse;
-            public float Range;
-            public Color3f Ambient;
-            private float _padding0;
-            public Vector3 Attentuation;
-            private float _padding1;
-            public Vector3 Direction;
-            private float _padding2;
-            public float Spotlight;
-            public float Falloff;
-            public float Theta;
-            public float Phi;
-        }
-
-        [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        private struct ShaderLighting
-        {
-            public Vector2 FogRange;
-            public float UseLighting;
-            public float FogMode;
-            public Color3f AmbientColor;
-            public float LightCount;
-            public Color3f FogColor;
-            public float _padding;
-            public PackedLight Light0;
-            public PackedLight Light1;
-            public PackedLight Light2;
-            public PackedLight Light3;
-            public PackedLight Light4;
-            public PackedLight Light5;
-            public PackedLight Light6;
-            public PackedLight Light7;
-            public PackedLight Light8;
-        }
 
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
         private struct WorldBuffer
@@ -119,72 +79,9 @@ namespace LibreLancer.Render
             }
         }
 
-        public static unsafe void SetLights(Shader shader, ref Lighting lighting, long frameNumber)
+        public static unsafe void SetLights(Shader shader, ref ShaderLightingUniform lighting)
         {
-            if (!lighting.Enabled)
-            {
-                var disable = Vector4.Zero;
-                shader.SetUniformBlock(2, ref disable, false, 16);
-                return;
-            }
-
-            var data = new ShaderLighting
-            {
-                UseLighting = 1,
-                // fog
-                FogMode = (float) lighting.FogMode,
-                FogRange = lighting.FogRange,
-                FogColor = lighting.FogColor,
-                AmbientColor = lighting.Ambient
-            };
-
-            var lt = 0;
-            var lights = new Span<PackedLight>(&data.Light0, 9);
-
-            for (var i = 0; i < lighting.Lights.SourceLighting.Lights.Count; i++)
-            {
-                if (!lighting.Lights.SourceEnabled[i])
-                {
-                    continue;
-                }
-
-                var src = lighting.Lights.SourceLighting.Lights[i].Light;
-                lights[lt].Position = src.Position;
-                lights[lt].Attentuation = src.Attenuation;
-                lights[lt].Direction = src.Direction;
-                lights[lt].Diffuse = src.Color;
-                lights[lt].Ambient = src.Ambient;
-                lights[lt].Range = src.Range;
-
-                if (src.Kind == LightKind.Spotlight)
-                {
-                    lights[lt].Spotlight = 1;
-                    lights[lt].Theta = MathF.Cos(MathHelper.DegreesToRadians(src.Theta) * 0.5f);
-                    lights[lt].Phi = MathF.Cos(MathHelper.DegreesToRadians(src.Phi) * 0.5f);
-                    lights[lt].Falloff = src.Falloff;
-                }
-
-                if (src.Kind == LightKind.Point || src.Kind == LightKind.Spotlight)
-                {
-                    lights[lt].Type = 1;
-                }
-                else if (src.Kind == LightKind.PointAttenCurve)
-                {
-                    lights[lt].Type = 2;
-                }
-
-                lt++;
-
-                if (lt >= lights.Length)
-                {
-                    break;
-                }
-            }
-
-            data.LightCount = lt;
-            var szCount = 3 * sizeof(Vector4) + // header
-                          lt * sizeof(PackedLight); // lights
-            shader.SetUniformBlock<ShaderLighting>(2, ref data, false, szCount);
+            shader.SetUniformBlock(2, ref lighting);
         }
 
         protected Texture? GetTexture(int cacheIndex, string? tex, bool bindNull = true)

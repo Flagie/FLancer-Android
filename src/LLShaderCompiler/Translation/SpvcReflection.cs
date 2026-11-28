@@ -5,9 +5,10 @@ namespace LLShaderCompiler;
 
 using static SpvcHelpers;
 
-public static class SpvcReflection
+public static unsafe class SpvcReflection
 {
     public const uint StorageOffsetBinding = 128;
+    public const uint CameraBinding = 8;
 
     static void DescError(string file, spvc_compiler compiler, ShaderStage stage, uint id, uint expected, uint actual)
     {
@@ -15,33 +16,52 @@ public static class SpvcReflection
             $"Expected {stage.ToString().ToLower()} descriptor set {expected} for '{Spvc.compiler_get_name(compiler, id)}', got {actual}.");
     }
 
-    public static GPUProgram ReflectProgram(byte[] vertex, byte[] fragment, string progFile, string vtxFile, string fragFile)
-    {
-        var vertShader = ReflectShader(vertex, ShaderStage.Vertex, vtxFile, out _, out var vertexOutputs);
-        var fragShader = ReflectShader(fragment, ShaderStage.Fragment, fragFile, out var fragmentInputs, out _);
-        vertexOutputs.Sort();
-        fragmentInputs.Sort();
-        if (!vertexOutputs.AsSpan().SequenceEqual(fragmentInputs.AsSpan()))
-        {
-            throw new ShaderCompilerException(ShaderError.UnknownError, progFile, 0, 0,
-                "Vertex and Fragment shaders do not have matching interface");
-        }
-        return new GPUProgram(vertShader, fragShader);
-    }
-
-    static unsafe void CheckImageSamplers(byte[] spirv, string file)
+    public static string[] GetStorageBuffers(byte[] spirv)
     {
         using var ctx = ContextHandle.Create();
+        LoadSPIRV(spirv, ctx, out var compiler, out var resources);
+        nuint numStorageBuffers;
+        spvc_reflected_resource* reflectedResources;
+
+        RC(ctx, Spvc.resources_get_resource_list_for_type(resources, spvc_resource_type.StorageBuffer, &reflectedResources, &numStorageBuffers));
+
+        List<(uint Binding, string Name)> storageDescriptors = new();
+        for (nuint i = 0; i < numStorageBuffers; i++)
+        {
+            var binding = Spvc.compiler_get_decoration(compiler, reflectedResources[i].id, SpvDecoration.SpvDecorationBinding);
+            var name = Spvc.compiler_get_name(compiler, reflectedResources[i].id);
+            if(binding != CameraBinding)
+                storageDescriptors.Add((binding, name));
+        }
+
+        return storageDescriptors.OrderBy(x => x.Binding)
+            .Select(x => x.Name)
+            .ToArray();
+    }
+
+    static void LoadSPIRV(byte[] spirv,
+        ContextHandle ctx,
+        out spvc_compiler compiler,
+        out spvc_resources resources)
+    {
         spvc_parsed_ir ir;
-        spvc_compiler compiler;
-        spvc_resources resources;
         fixed (byte* code = spirv)
         {
             RC(ctx, Spvc.context_parse_spirv(ctx, (uint*)code, (nuint)(spirv.Length / 4), &ir));
         }
+        spvc_compiler c;
+        spvc_resources r;
+        RC(ctx, Spvc.context_create_compiler(ctx, spvc_backend.None, ir, spvc_capture_mode.TakeOwnership, &c));
+        RC(ctx, Spvc.compiler_create_shader_resources(c, &r));
+        RC(ctx,Spvc.compiler_build_combined_image_samplers(c));
+        compiler = c;
+        resources = r;
+    }
 
-        RC(ctx, Spvc.context_create_compiler(ctx, spvc_backend.None, ir, spvc_capture_mode.TakeOwnership, &compiler));
-        RC(ctx, Spvc.compiler_create_shader_resources(compiler, &resources));
+    static void CheckImageSamplers(byte[] spirv, string file)
+    {
+        using var ctx = ContextHandle.Create();
+        LoadSPIRV(spirv, ctx, out var compiler, out _);
         RC(ctx,Spvc.compiler_build_combined_image_samplers(compiler));
 
         spvc_combined_image_sampler* samplers;
@@ -143,27 +163,17 @@ public static class SpvcReflection
         return newSpirv;
     }
 
-    static unsafe ReflectedShader ReflectShader(byte[] spirv, ShaderStage stage, string file,
-        out uint[] inputs, out uint[] outputs)
+    public static ReflectedShader ReflectShader(byte[] spirv, ShaderStage stage, string file,
+        out uint[] varyings)
 
     {
         CheckImageSamplers(spirv, file);
 
         using var ctx = ContextHandle.Create();
+        LoadSPIRV(spirv, ctx, out var compiler, out var resources);
 
         uint textureSet = stage == ShaderStage.Fragment ? 2U : 0U;
         uint uniformSet = stage == ShaderStage.Fragment ? 3U : 1U;
-
-        spvc_parsed_ir ir;
-        spvc_compiler compiler;
-        spvc_resources resources;
-        fixed (byte* code = spirv)
-        {
-            RC(ctx, Spvc.context_parse_spirv(ctx, (uint*)code, (nuint)(spirv.Length / 4), &ir));
-        }
-
-        RC(ctx, Spvc.context_create_compiler(ctx, spvc_backend.None, ir, spvc_capture_mode.TakeOwnership, &compiler));
-        RC(ctx, Spvc.compiler_create_shader_resources(compiler, &resources));
 
         spvc_reflected_resource* reflectedResources;
 
@@ -237,6 +247,8 @@ public static class SpvcReflection
         RC(ctx, Spvc.resources_get_resource_list_for_type(resources, spvc_resource_type.StorageBuffer, &reflectedResources, &numStorageBuffers));
 
         List<uint> storageDescriptors = new();
+        List<string> storageNames = new();
+
         for (nuint i = 0; i < numStorageBuffers; i++)
         {
             var set = Spvc.compiler_get_decoration(compiler, reflectedResources[i].id, SpvDecoration.SpvDecorationDescriptorSet);
@@ -250,6 +262,7 @@ public static class SpvcReflection
                 throw new ShaderCompilerException(ShaderError.InvalidDescriptorSet, file, 0, 0,
                     $"Storage Buffer {binding} needs to appear after samplers (min index {numSamplers})");
             }
+            storageNames.Add(Spvc.compiler_get_name(compiler, reflectedResources[i].id));
             storageDescriptors.Add(binding);
         }
 
@@ -265,7 +278,7 @@ public static class SpvcReflection
             var newDesc = new Descriptor(textureSet, nextStorageBuffer++);
             descriptorRemap[new(textureSet, d)] = newDesc;
             storageBuffers[storeIndex++] = d;
-            if (d != 8)
+            if (d != CameraBinding)
                 nonCameraBuffers++;
             else
                 cameraBuffer = true;
@@ -312,7 +325,7 @@ public static class SpvcReflection
         if (nonCameraBuffers > 0 && offsetUniformsSize == 0)
         {
             throw new ShaderCompilerException(ShaderError.MissingDescriptorSet, file, 0, 0,
-                "Storage Buffers require a uniform block at index STORAGE_OFFSET");
+                $"Storage Buffers require a uniform block at index STORAGE_OFFSET ({string.Join(", ", storageNames)}). Make sure FromBuffer is used");
         }
 
         int uniformCount = uniformBuffers.Length;
@@ -367,8 +380,10 @@ public static class SpvcReflection
             ? RemapDescriptors(spirv, descriptorRemap)
             : spirv;
 
-        inputs = shaderInputs.ToArray();
-        outputs = shaderOutputs.ToArray();
+        shaderOutputs.Sort();
+        shaderInputs.Sort();
+
+        varyings = stage == ShaderStage.Vertex ? shaderOutputs.ToArray() : shaderInputs.ToArray();
 
         return new ReflectedShader(file, "main", uniformBuffers.ToArray(), storageBuffers, cameraBuffer, processed)
         {

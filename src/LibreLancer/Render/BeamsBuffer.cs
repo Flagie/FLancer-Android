@@ -162,7 +162,7 @@ namespace LibreLancer.Render
             bufferBolt.EndStreaming(vertexCountBolt);
             if (vertexCountSpear > 0)
             {
-                commands.AddCommand(material, null, commands.WorldBuffer.Identity, Lighting.Empty,
+                commands.AddCommand(material, null, commands.WorldBuffer.Identity, ref LightingInstance.Empty,
                     bufferSpear, 1.0f,
                     PrimitiveTypes.TriangleList, 0, 0, spearCount * (spearIndices.Length / 3), SortLayers.OBJECT);
                 spearCount = 0;
@@ -170,7 +170,7 @@ namespace LibreLancer.Render
             }
             if (boltCount > 0)
             {
-                commands.AddCommand(material, null, commands.WorldBuffer.Identity, Lighting.Empty,
+                commands.AddCommand(material, null, commands.WorldBuffer.Identity, ref LightingInstance.Empty,
                     bufferBolt, 1.0f,
                     PrimitiveTypes.TriangleList, 0, 0, boltCount * (boltIndices.Length / 3),SortLayers.OBJECT);
                 vertexCountBolt = 0;

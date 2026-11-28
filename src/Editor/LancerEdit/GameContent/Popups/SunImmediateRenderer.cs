@@ -140,19 +140,20 @@ public class SunImmediateRenderer : IDisposable
         centerMaterial.Texture = sun.CenterSprite;
         glowMaterial.Texture = sun.GlowSprite;
         int idx = 0;
+        ShaderLightingUniform noLightData = default;
         if (sun.CenterSprite != null)
         {
-            centerMaterial.Use(render, vtype, ref Lighting.Empty, 0);
+            centerMaterial.Use(render, vtype, ref noLightData, 0);
             vertexBuffer.Draw(PrimitiveTypes.TriangleList, 0, idx, 2);
             idx += 6;
         }
 
-        glowMaterial.Use(render, vtype, ref Lighting.Empty, 0);
+        glowMaterial.Use(render, vtype, ref noLightData, 0);
         vertexBuffer.Draw(PrimitiveTypes.TriangleList, 0, idx, 2);
         idx += 6;
         if (sun.Spines is { Count: >0 })
         {
-            spineMaterial.Use(render, vtype, ref Lighting.Empty, 0);
+            spineMaterial.Use(render, vtype, ref noLightData, 0);
             vertexBuffer.Draw(PrimitiveTypes.TriangleList, 0, idx, sun.Spines.Count * 2);
         }
 

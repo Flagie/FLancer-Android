@@ -26,7 +26,7 @@ namespace LancerEdit.Materials
             public Matrix4x4 NormalMatrix;
         }
 
-        public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+        public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
         {
             var sh = EditorShaders.Normals.Get(0);
             SetWorld(sh);

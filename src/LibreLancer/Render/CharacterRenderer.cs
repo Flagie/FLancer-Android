@@ -9,13 +9,11 @@ namespace LibreLancer.Render
 {
 	public class CharacterRenderer : ObjectRenderer
     {
-        // jacobi in prison cutscene needs this
-        // investigate how to calculate a culling radius
-        // in the skeleton manager?
-
         public DfmSkeletonManager Skeleton;
         public Accessory? Accessory;
         public RigidModel? AccessoryModel;
+
+        private LightingInstance lighting;
 
 		public CharacterRenderer(DfmSkeletonManager skeleton)
 		{
@@ -39,16 +37,8 @@ namespace LibreLancer.Render
                 out var leftTransform,
                 out var rightTransform
                 );
-            var radius = Vector3.Distance(Skeleton.Bounds.Min, Skeleton.Bounds.Max) / 2.0f;
-            var center = (Skeleton.Bounds.Min + Skeleton.Bounds.Max) / 2.0f;
             if (sysren.DfmMode < DfmDrawMode.DebugBones)
             {
-                var lighting = RenderHelpers.ApplyLights(
-                    lights, LightGroup,
-                    Vector3.Transform(center, transform), radius, nr,
-                    LitAmbient, LitDynamic, NoFog
-                );
-
                 Skeleton.Body.SetSkinning(Skeleton.BodySkinning);
                 Skeleton.Body.DrawBuffer(commands, transform, ref lighting);
 
@@ -93,7 +83,7 @@ namespace LibreLancer.Render
             var bounds = BoundingBox.TransformAABB(Skeleton.Bounds, transform);
             return !camera.FrustumCheck(bounds);
         }
-        public override bool PrepareRender(ICamera camera, NebulaRenderer nr, SystemRenderer sys, bool forceCull)
+        public override bool PrepareRender(ICamera camera, NebulaRenderer? nr, SystemRenderer sys, bool forceCull)
         {
             var bounds = BoundingBox.TransformAABB(Skeleton.Bounds, transform);
             if (camera.FrustumCheck(bounds))
@@ -103,6 +93,14 @@ namespace LibreLancer.Render
                 if (sysren.DfmMode < DfmDrawMode.DebugBones)
                 {
                     Skeleton.UploadBoneData(sys.Commands.BonesBuffer, ref sys.Commands.BonesOffset, ref sys.Commands.BonesMax);
+                    var radius = Vector3.Distance(Skeleton.Bounds.Min, Skeleton.Bounds.Max) / 2.0f;
+                    var center = (Skeleton.Bounds.Min + Skeleton.Bounds.Max) / 2.0f;
+                    var lights = RenderHelpers.ApplyLights(
+                        sys.SystemLighting, LightGroup,
+                        Vector3.Transform(center, transform), radius, nr,
+                        LitAmbient, LitDynamic, NoFog
+                    );
+                    lighting = sys.Commands.LightsBuffer.PushShaderData(ref lights);
                 }
                 return true;
             }

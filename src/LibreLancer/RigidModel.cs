@@ -91,7 +91,7 @@ namespace LibreLancer
         public float[]? Switch2;
 
         public void DrawBuffer(int level, ResourceManager res, CommandBuffer buffer, Matrix4x4 world,
-            ref Lighting lights, MaterialAnimCollection? mc, int userData = 0, Material? overrideMat = null,
+            ref LightingInstance lights, MaterialAnimCollection? mc, int userData = 0, Material? overrideMat = null,
             float opacity = 1.0f, string? envMap = null)
         {
             if (Levels == null || Levels.Length <= level)
@@ -154,7 +154,7 @@ namespace LibreLancer
                 buffer.AddCommand(mat.Render,
                     ma,
                     wm,
-                    lights,
+                    ref lights,
                     l.Resource.VertexResource!.VertexBuffer!,
                     opacity,
                     PrimitiveTypes.TriangleList,
@@ -175,7 +175,7 @@ namespace LibreLancer
         }
 
         public unsafe void DrawImmediate(int level, ResourceManager res, RenderContext renderContext, Matrix4x4 world,
-            ref Lighting lights, MaterialAnimCollection? mc, int userData = 0, Material? overrideMat = null, float opacity = 1.0f)
+            LightingBuffer ltBuffer, ref LightingInstance lightHandle, MaterialAnimCollection? mc, int userData = 0, Material? overrideMat = null, float opacity = 1.0f)
         {
             if (Levels == null || Levels.Length < level)
             {
@@ -231,10 +231,12 @@ namespace LibreLancer
                 WorldMatrixHandle handle;
                 handle.Source = (Matrix4x4*) &src;
                 handle.ID = ulong.MaxValue;
+                ltBuffer.LightsStorage.BindTo(10, lightHandle.BufferOffset,
+                    Math.Min(1, (int)lightHandle.Uniform.LightCount));
                 mat.Render.World = handle;
                 mat.Render.MaterialAnim = ma;
                 mat.Render.OpacityMultiplier = opacity;
-                mat.Render.Use(renderContext, l.Resource.VertexResource!.VertexBuffer!.VertexType, ref lights, userData);
+                mat.Render.Use(renderContext, l.Resource.VertexResource!.VertexBuffer!.VertexType, ref lightHandle.Uniform, userData);
                 l.Resource.VertexResource.VertexBuffer.Draw(
                     PrimitiveTypes.TriangleList,
                     dc.BaseVertex + l.Resource.VertexResource.BaseVertex,
@@ -461,7 +463,9 @@ namespace LibreLancer
             return f;
         }
 
-        public void DrawImmediate(RenderContext renderContext, ResourceManager res, Matrix4x4 world, ref Lighting lights,
+        public void DrawImmediate(RenderContext renderContext, ResourceManager res, Matrix4x4 world,
+            LightingBuffer ltBuffer,
+            ref LightingInstance lights,
             int userData = 0, Material? overrideMat = null, float opacity = 1.0f)
         {
             foreach (var part in AllParts)
@@ -472,12 +476,12 @@ namespace LibreLancer
                 }
 
                 var w = part.LocalTransform.Matrix() * world;
-                part.Mesh!.DrawImmediate(0, res, renderContext, w, ref lights, MaterialAnims, userData, overrideMat, opacity);
+                part.Mesh!.DrawImmediate(0, res, renderContext, w, ltBuffer, ref lights, MaterialAnims, userData, overrideMat, opacity);
             }
         }
 
         public void DrawBuffer(int level, CommandBuffer buffer, ResourceManager res, Matrix4x4 world,
-            ref Lighting lights, int userData = 0, Material? overrideMat = null, float opacity = 1.0f)
+            ref LightingInstance lights, int userData = 0, Material? overrideMat = null, float opacity = 1.0f)
         {
             for (int i = 0; i < AllParts.Length; i++)
             {
@@ -509,7 +513,7 @@ namespace LibreLancer
         }
 
         public void DrawBufferSwitch2(float dist, CommandBuffer buffer, ResourceManager res, Matrix4x4 world,
-            ref Lighting lights, int userData = 0, Material? overrideMat = null)
+            ref LightingInstance lights, int userData = 0, Material? overrideMat = null)
         {
             for (int i = 0; i < AllParts.Length; i++)
             {

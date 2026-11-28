@@ -5,18 +5,24 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 
 namespace LibreLancer.Render
 {
 	public class SystemLighting
-	{
-        public int ID = Environment.TickCount;
+    {
+        private static int _idCounter = 1;
+        public SystemLighting()
+        {
+            ID = Interlocked.Increment(ref _idCounter);
+        }
+
+        public int ID;
 		public Color4 Ambient = Color4.Black;
 		public List<DynamicLight> Lights = [];
 		public FogModes FogMode = FogModes.None;
 		public float FogDensity = 0f;
 		public Color4 FogColor = Color4.Black;
 		public Vector2 FogRange = Vector2.Zero;
-		public int NumberOfTilesX;
 	}
 }

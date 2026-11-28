@@ -152,8 +152,15 @@ namespace LibreLancer.Render
 
         private Matrix4x4 _worldSph;
         private BitArray128 visibleParts;
+        private LightingInstance[]? lightingData;
 
-        public override bool PrepareRender(ICamera camera, NebulaRenderer? nr, SystemRenderer sys, bool forceCull)
+
+
+        public override bool PrepareRender(
+            ICamera camera,
+            NebulaRenderer? nr,
+            SystemRenderer sys,
+            bool forceCull)
         {
             _worldSph = World;
 
@@ -190,7 +197,13 @@ namespace LibreLancer.Render
 
             if (Model != null)
             {
+                Model.Update(sysr.Game.TotalTime);
                 visibleParts = new BitArray128();
+                if (lightingData == null ||
+                    lightingData.Length != Model.AllParts.Length)
+                {
+                    lightingData = new LightingInstance[Model.AllParts.Length];
+                }
 
                 for (var i = 0; i < Model.AllParts.Length; i++)
                 {
@@ -210,8 +223,19 @@ namespace LibreLancer.Render
 
                         if (camera.FrustumCheck(bsphere))
                         {
-                            visible = true;
-                            visibleParts[i] = true;
+                            var lighting = RenderHelpers.ApplyLights(sys.SystemLighting, LightGroup, center, part.GetRadius(), nr,
+                                LitAmbient, LitDynamic, NoFog);
+                            var canFogCullPart = lighting.FogMode == FogModes.Linear &&
+                                                 (nr == null || nr.FogTransitionOpacity() >= 1f || Nebula == nr);
+                            var r = part.GetRadius() + lighting.FogRange.Y;
+
+                            if (!canFogCullPart ||
+                                Vector3.DistanceSquared(camera.Position, center) <= (r * r))
+                            {
+                                visible = true;
+                                visibleParts[i] = true;
+                                lightingData[i] = sys.Commands.LightsBuffer.PushShaderData(ref lighting);
+                            }
                         }
                     }
                 }
@@ -229,7 +253,8 @@ namespace LibreLancer.Render
         {
             if (Model != null)
             {
-                Model.Update(sysr!.Game.TotalTime);
+                if (lightingData == null)
+                    throw new InvalidOperationException();
 
                 for (var i = 0; i < Model.AllParts.Length; i++)
                 {
@@ -248,19 +273,9 @@ namespace LibreLancer.Render
                         continue;
                     }
 
-                    var lighting = RenderHelpers.ApplyLights(lights, LightGroup, center, part.GetRadius(), nr,
-                        LitAmbient, LitDynamic, NoFog);
-                    var canFogCullPart = lighting.FogMode == FogModes.Linear &&
-                                         (nr == null || nr.FogTransitionOpacity() >= 1f || Nebula == nr);
-                    var r = part.GetRadius() + lighting.FogRange.Y;
-
-                    if (!canFogCullPart ||
-                        Vector3.DistanceSquared(camera.Position, center) <= (r * r))
-                    {
-                        var userData = ColorOverride is { } color ? BasicMaterial.SetDc(color) : 0;
-                        part.Mesh.DrawBuffer(lvl, sysr.ResourceManager, commands, w, ref lighting, Model.MaterialAnims,
-                            userData, null, OpacityMultiplier, EnvMapMaterial);
-                    }
+                    var userData = ColorOverride is { } color ? BasicMaterial.SetDc(color) : 0;
+                    part.Mesh.DrawBuffer(lvl, sysr.ResourceManager, commands, w, ref lightingData[i], Model.MaterialAnims,
+                        userData, null, OpacityMultiplier, EnvMapMaterial);
                 }
             }
         }

@@ -139,7 +139,7 @@ public class ZoneRenderer
             r.Dc = draw.Color;
             r.World = draw.W;
             r.RadiusRatio = draw.Ring;
-            r.Use(rstate, new VertexPositionNormal(), ref Lighting.Empty, 0);
+            r.Use(rstate, new VertexPositionNormal(), ref ShaderLightingUniform.Empty, 0);
             rstate.CullFace = draw.FlipNormals ? CullFaces.Front : CullFaces.Back;
             draw.VBO.Draw(PrimitiveTypes.TriangleList, draw.BaseVertex, draw.Start, draw.Count);
         }

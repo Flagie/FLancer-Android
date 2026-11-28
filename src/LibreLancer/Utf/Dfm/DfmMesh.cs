@@ -289,7 +289,7 @@ namespace LibreLancer.Utf.Dfm
             ready = true;
         }
 
-        public void DrawBuffer(CommandBuffer buffer, Matrix4x4 world, Lighting light, Material? overrideMat = null)
+        public void DrawBuffer(CommandBuffer buffer, Matrix4x4 world, ref LightingInstance light, Material? overrideMat = null)
         {
             var wh = buffer.WorldBuffer.SubmitMatrix(ref world);
 
@@ -312,7 +312,7 @@ namespace LibreLancer.Utf.Dfm
                     mat.Render,
                     null,
                     wh,
-                    light,
+                    ref light,
                     vertexBuffer,
                     1.0f,
                     primType,

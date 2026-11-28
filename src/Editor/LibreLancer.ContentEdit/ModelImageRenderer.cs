@@ -38,10 +38,9 @@ public class ModelImageRenderer
             }
         });
 
-        lighting.Lights.SourceLighting = src;
+        lighting.SourceLighting = src;
         lighting.Lights.SourceEnabled[0] = true;
         lighting.Lights.SourceEnabled[1] = true;
-        lighting.NumberOfTilesX = -1;
     }
 
     public static void RenderToPng(GameResourceManager resources, RigidModel model, int width, int height, string outfile, AntialiasMode aaMode = AntialiasMode.None)
@@ -75,8 +74,12 @@ public class ModelImageRenderer
         model.UpdateTransform();
 
         //Draw
+        commandBuffer.LightsBuffer.BeginStreaming();
+        var lights = commandBuffer.LightsBuffer.PushShaderData(ref lighting);
+        commandBuffer.LightsBuffer.EndStreaming();
+        commandBuffer.LightsBuffer.Bind(ref lights);
         commandBuffer.StartFrame(renderContext);
-        model.DrawBuffer(0, commandBuffer, resources, Matrix4x4.Identity, ref lighting);
+        model.DrawBuffer(0, commandBuffer, resources, Matrix4x4.Identity, ref lights);
         commandBuffer.DrawOpaque(renderContext);
         renderContext.DepthWrite = false;
         commandBuffer.DrawTransparent(renderContext);

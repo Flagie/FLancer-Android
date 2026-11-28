@@ -13,7 +13,6 @@ struct UniformBlock
     public int VersionSet;
     public int Version;
     public int SizeInBytes;
-    public int ForceSize;
     public bool ForceUpdate;
 }
 
@@ -62,8 +61,7 @@ class UniformBlockStore: IDisposable
         if (!b.ForceUpdate && b.Version == b.VersionSet) // SetUniformBlock<T> not called
             return false;
         b.VersionSet = b.Version;
-        size = b.ForceSize > 0 ? b.ForceSize : b.SizeInBytes;
-        b.ForceSize = 0;
+        size = b.SizeInBytes;
         var blockSet = new Span<byte>((void*)b.BlockSet, size);
         var blockCurrent = new Span<byte>((void*)b.BlockCurrent, size);
         if (!b.ForceUpdate && blockSet.SequenceEqual(blockCurrent))
@@ -73,17 +71,12 @@ class UniformBlockStore: IDisposable
         return true;
     }
 
-    public unsafe void SetUniformBlock<T>(int index, ref T data, bool forceUpdate = false, int forceSize = -1) where T : unmanaged
+    public unsafe void SetUniformBlock<T>(int index, ref T data, bool forceUpdate) where T : unmanaged
     {
         if ((BlocksSet & 1 << index) == 0)
             return;
         var dst = new Span<byte>((void*)Blocks[index].BlockCurrent, Blocks[index].SizeInBytes);
         var src = MemoryMarshal.Cast<T, byte>(MemoryMarshal.CreateSpan(ref data, 1));
-        if (forceSize > -1)
-        {
-            src = src.Slice(0, Math.Min(forceSize, dst.Length));
-            Blocks[index].ForceSize = Math.Min(forceSize, dst.Length);
-        }
         if (forceUpdate)
         {
             Blocks[index].ForceUpdate = true;

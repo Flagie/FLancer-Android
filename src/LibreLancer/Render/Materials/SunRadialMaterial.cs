@@ -19,7 +19,7 @@ public class SunRadialMaterial : RenderMaterial
     {
     }
 
-    public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+    public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
     {
         var shader = AllShaders.SunRadial.Get(0);
         shader.SetUniformBlock(3, ref SizeMultiplier);

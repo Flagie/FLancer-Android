@@ -106,10 +106,9 @@ public class ImportModelTab : EditorTab
                 Color = Color3f.White
             }
         });
-        lighting.Lights.SourceLighting = src;
+        lighting.SourceLighting = src;
         lighting.Lights.SourceEnabled[0] = true;
         lighting.Lights.SourceEnabled[1] = true;
-        lighting.NumberOfTilesX = -1;
         CloneModel();
         Import(popup);
     }
@@ -389,7 +388,7 @@ public class ImportModelTab : EditorTab
 
     private bool lit = false;
 
-    private void DrawModel(RenderContext rstate)
+    private void DrawModel(RenderContext rstate, ref LightingInstance lights)
     {
         var mat = wireframeMaterial3db.Render;
         rstate.Cull = true;
@@ -399,9 +398,9 @@ public class ImportModelTab : EditorTab
         bm.OcEnabled = true;
         uint i = 0;
         if(lit)
-            preview[previewLod].Draw(rstate, Matrix4x4.Identity, mat, ref lighting, ref i);
+            preview[previewLod].Draw(rstate, Matrix4x4.Identity, mat, ref lights, ref i);
         else
-            preview[previewLod].Draw(rstate, Matrix4x4.Identity, mat, ref Lighting.Empty, ref i);
+            preview[previewLod].Draw(rstate, Matrix4x4.Identity, mat, ref LightingInstance.Empty, ref i);
     }
 
     private void DrawPreviewPanel()
@@ -434,7 +433,11 @@ public class ImportModelTab : EditorTab
         win.RenderContext.ClearColor = Color4.Black;
         win.RenderContext.ClearAll();
         win.RenderContext.SetCamera(lookAtCam);
-        DrawModel(win.RenderContext);
+        win.Commands.LightsBuffer.BeginStreaming();
+        var lights = win.Commands.LightsBuffer.PushShaderData(ref lighting);
+        win.Commands.LightsBuffer.EndStreaming();
+        win.Commands.LightsBuffer.Bind(ref lights);
+        DrawModel(win.RenderContext, ref lights);
     }
 
     private void BuildPreview()
@@ -632,7 +635,7 @@ public class ImportModelTab : EditorTab
                 c.Dispose();
         }
 
-        public unsafe void Draw(RenderContext rstate, Matrix4x4 parentTransform, RenderMaterial mat, ref Lighting lighting, ref uint i)
+        public unsafe void Draw(RenderContext rstate, Matrix4x4 parentTransform, RenderMaterial mat, ref LightingInstance lighting, ref uint i)
         {
             Matrix4x4* trs = stackalloc Matrix4x4[2];
             trs[0] = Transform * parentTransform;
@@ -647,7 +650,7 @@ public class ImportModelTab : EditorTab
                     Source = trs
                 };
                 mat.World = whandle;
-                mat.Use(rstate, new VertexPositionNormalDiffuseTexture(), ref lighting, 0);
+                mat.Use(rstate, new VertexPositionNormalDiffuseTexture(), ref lighting.Uniform, 0);
                 foreach (var dc in Drawcalls)
                     Vertices.Draw(PrimitiveTypes.TriangleList, dc.BaseVertex, dc.StartIndex, dc.IndexCount / 3);
             }

@@ -312,7 +312,62 @@ namespace LibreLancer.Render
             [new Vector2(0.5f, 0.5f), new Vector2(1, 0), new Vector2(1, 1)]
         ];
 
-        public void Draw(ResourceManager res, SystemLighting lighting, CommandBuffer buffer, NebulaRenderer nr)
+        private LightingInstance lights;
+        private LightingInstance[] bandLights = new LightingInstance[SIDES];
+        private uint bandVisible = 0;
+
+        public void PrepareRender(SystemLighting lighting, CommandBuffer buffer, NebulaRenderer? nr)
+        {
+            if (Vector3.DistanceSquared(cameraPos, field.Zone!.Position) <= renderDistSq)
+            {
+                if (field.Cube!.Count > 0)
+                {
+                    var lt = RenderHelpers.ApplyLights(lighting, 0, cameraPos, field.FillDist, nr);
+                    lt.Ambient += field.AmbientIncrease.Rgb;
+                    lt.Ambient *= field.AmbientColor.Rgb;
+                    if (lt.FogMode == FogModes.Linear)
+                    {
+                        lastFog = lt.FogRange.Y;
+                    }
+                    else
+                    {
+                        lastFog = float.MaxValue;
+                    }
+                    lights = buffer.LightsBuffer.PushShaderData(ref lt);
+                }
+            }
+
+            bandVisible = 0;
+
+            if (renderBand)
+            {
+                CalculateBandTransform();
+                if (!_camera.FrustumCheck(new BoundingSphere(field.Zone.Position, lightingRadius)))
+                {
+                    return;
+                }
+                for (var i = 0; i < SIDES; i++)
+                {
+                    var p = bandCylinder.GetSidePosition(i);
+                    p = Vector3.Transform(p, bandTransform);
+                    var lt = RenderHelpers.ApplyLights(lighting, 0, p, lightingRadius, nr);
+
+                    var canFogCullBand = lt.FogMode == FogModes.Linear &&
+                                         (nr == null || nr.FogTransitionOpacity() >= 1f);
+
+                    if (!canFogCullBand || Vector3.DistanceSquared(cameraPos, p) <=
+                        (lightingRadius + lt.FogRange.Y) * (lightingRadius + lt.FogRange.Y))
+                    {
+                        bandVisible |= (1U << i);
+                        bandLights[i] = buffer.LightsBuffer.PushShaderData(ref lt);
+                    }
+                }
+            }
+
+
+        }
+
+        public void Draw(ResourceManager res, SystemLighting lighting, CommandBuffer buffer, NebulaRenderer? nr)
         {
             // Asteroids!
             if (Vector3.DistanceSquared(cameraPos, field.Zone!.Position) <= renderDistSq)
@@ -328,18 +383,6 @@ namespace LibreLancer.Render
                     }
 
                     asteroidsTask.Wait();
-                    var lt = RenderHelpers.ApplyLights(lighting, 0, cameraPos, field.FillDist, nr);
-                    lt.Ambient += field.AmbientIncrease.Rgb;
-                    lt.Ambient *= field.AmbientColor.Rgb;
-
-                    if (lt.FogMode == FogModes.Linear)
-                    {
-                        lastFog = lt.FogRange.Y;
-                    }
-                    else
-                    {
-                        lastFog = float.MaxValue;
-                    }
 
                     var fadeCount = 0;
                     var regCount = 0;
@@ -360,7 +403,7 @@ namespace LibreLancer.Render
                                     mat!.Render,
                                     null,
                                     buffer.WorldBuffer.SubmitMatrix(ref cubes[j].tr),
-                                    lt,
+                                    ref lights,
                                     cubeMesh.VertexBuffer,
                                     1.0f,
                                     PrimitiveTypes.TriangleList,
@@ -377,7 +420,7 @@ namespace LibreLancer.Render
                                 buffer.AddCommandFade(
                                     mat!.Render,
                                     buffer.WorldBuffer.SubmitMatrix(ref cubes[j].tr),
-                                    lt,
+                                    ref lights,
                                     cubeMesh.VertexBuffer,
                                     PrimitiveTypes.TriangleList,
                                     dc.BaseVertex,
@@ -429,33 +472,18 @@ namespace LibreLancer.Render
             }
 
             // Band is last
-            if (renderBand)
+            if (bandVisible != 0)
             {
-                CalculateBandTransform();
-
-                if (!_camera.FrustumCheck(new BoundingSphere(field.Zone.Position, lightingRadius)))
-                {
-                    return;
-                }
-
                 var bandHandle = buffer.WorldBuffer.SubmitMatrix(ref bandTransform);
 
                 for (var i = 0; i < SIDES; i++)
                 {
+                    if ((bandVisible & (1U << i)) == 0)
+                        continue;
                     var p = bandCylinder.GetSidePosition(i);
                     var zcoord = RenderHelpers.GetZ(bandTransform, cameraPos, p);
-                    p = Vector3.Transform(p, bandTransform);
-                    var lt = RenderHelpers.ApplyLights(lighting, 0, p, lightingRadius, nr);
-
-                    var canFogCullBand = lt.FogMode == FogModes.Linear &&
-                                         (nr == null || nr.FogTransitionOpacity() >= 1f);
-
-                    if (!canFogCullBand || Vector3.DistanceSquared(cameraPos, p) <=
-                        (lightingRadius + lt.FogRange.Y) * (lightingRadius + lt.FogRange.Y))
-                    {
-                        buffer.AddCommand(bandMaterial, null, bandHandle, lt, bandCylinder.VertexBuffer, 1.0f,
-                            PrimitiveTypes.TriangleList, 0, i * 6, 2, SortLayers.OBJECT, zcoord);
-                    }
+                    buffer.AddCommand(bandMaterial, null, bandHandle, ref bandLights[i], bandCylinder.VertexBuffer, 1.0f,
+                        PrimitiveTypes.TriangleList, 0, i * 6, 2, SortLayers.OBJECT, zcoord);
                 }
             }
         }

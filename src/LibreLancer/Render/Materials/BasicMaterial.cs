@@ -199,11 +199,11 @@ namespace LibreLancer.Render.Materials
         }
 
 
-        public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+        public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
         {
             var pbr = (!string.IsNullOrWhiteSpace(RtSampler) ||
                        !string.IsNullOrWhiteSpace(MtSampler) || Metallic != null || Roughness != null) &&
-                      lights.Enabled;
+                      lights.UseLighting > 0;
             var dxt1 = GetDxt1();
 
             bool envMapping = false;
@@ -305,7 +305,7 @@ namespace LibreLancer.Render.Materials
             }
 
             // Set lights
-            SetLights(shader, ref lights, rstate.FrameNumber);
+            SetLights(shader, ref lights);
             rstate.Shader = shader;
         }
 

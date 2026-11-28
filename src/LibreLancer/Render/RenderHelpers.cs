@@ -31,7 +31,6 @@ namespace LibreLancer.Render
             ldynamic = true;
             var lights = Lighting.Create();
             lights.Ambient = lambient ? new Color3f(src.Ambient.R, src.Ambient.G, src.Ambient.B) : Color3f.Black;
-            lights.NumberOfTilesX = src.NumberOfTilesX;
 			if (nofog)
 			{
 				lights.FogMode = FogModes.None;
@@ -52,7 +51,7 @@ namespace LibreLancer.Render
             var lc = 0;
 			if (ldynamic)
 			{
-                lights.Lights.SourceLighting = src;
+                lights.SourceLighting = src;
 				for (var i = 0; i < src.Lights.Count; i++)
 				{
 
@@ -108,14 +107,9 @@ namespace LibreLancer.Render
                 lights.FogRange = fogrange;
             }
 
-            if (lightning == null || src.NumberOfTilesX != -1)
+            if (lightning == null)
             {
                 return lights;
-            }
-
-            if ((lc + 1) > MAX_LIGHTS)
-            {
-                throw new Exception("Too many lights!");
             }
 
             lights.Lights.Nebula0 = lightning.Value;

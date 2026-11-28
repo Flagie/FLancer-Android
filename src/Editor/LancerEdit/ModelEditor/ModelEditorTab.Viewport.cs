@@ -76,10 +76,9 @@ namespace LancerEdit.ModelEditor
                     Color = Color3f.White
                 }
             });
-            lighting.Lights.SourceLighting = src;
+            lighting.SourceLighting = src;
             lighting.Lights.SourceEnabled[0] = true;
             lighting.Lights.SourceEnabled[1] = true;
-            lighting.NumberOfTilesX = -1;
             if (drawable is DF.DfmFile d)
             {
                 d.Initialize(res, _window.RenderContext);
@@ -225,7 +224,7 @@ namespace LancerEdit.ModelEditor
                 };
                 x++;
                 mat.World = whandle;
-                mat.Use(rstate, new VertexPositionColor(), ref Lighting.Empty, 0);
+                mat.Use(rstate, new VertexPositionColor(), ref ShaderLightingUniform.Empty, 0);
                 rstate.PolygonOffset = new Vector2(1, 1);
                 foreach (var dc in mdl.Draws)
                     mdl.Vertices.Draw(PrimitiveTypes.TriangleList, dc.BaseVertex, dc.Start, dc.Count);
@@ -234,7 +233,7 @@ namespace LancerEdit.ModelEditor
                     rstate.PolygonOffset = new Vector2(2, 2);
                     rstate.Wireframe = true;
                     bm.Dc = Color4.Black;
-                    mat.Use(rstate, new VertexPosition(), ref Lighting.Empty, 0);
+                    mat.Use(rstate, new VertexPosition(), ref ShaderLightingUniform.Empty, 0);
                     foreach (var dc in mdl.Draws)
                         mdl.Vertices.Draw(PrimitiveTypes.TriangleList, dc.BaseVertex, dc.Start, dc.Count);
                 }
@@ -296,6 +295,10 @@ namespace LancerEdit.ModelEditor
 
         ICamera DrawGL(int renderWidth, int renderHeight, bool viewport, bool bkgG)
         {
+            buffer.LightsBuffer.BeginStreaming();
+            var lights = buffer.LightsBuffer.PushShaderData(ref lighting);
+            buffer.LightsBuffer.EndStreaming();
+            buffer.LightsBuffer.Bind(ref lights);
             if (_window.Config.UseBackgroundGradient && bkgG)
             {
                 _window.Config.BackgroundGradient.Render(rstate, new(0, 0, renderWidth, renderHeight));
@@ -366,7 +369,8 @@ namespace LancerEdit.ModelEditor
                         tcam.frameNo++;
                         tcam.Update();
                     }
-                    DrawSimple(cam, false);
+
+                    DrawSimple(cam, false, ref lights);
                     buffer.DrawOpaque(rstate);
                     if (showGrid && viewport &&
                         !(drawable is SphFile) &&
@@ -395,7 +399,7 @@ namespace LancerEdit.ModelEditor
                 buffer.StartFrame(rstate);
                 rstate.PolygonOffset = new Vector2(1, 1);
                 rstate.Wireframe = true;
-                DrawSimple(cam, true);
+                DrawSimple(cam, true, ref lights);
                 rstate.PolygonOffset = new Vector2(0, 0);
                 buffer.DrawOpaque(rstate);
                 rstate.Wireframe = false;
@@ -499,7 +503,7 @@ namespace LancerEdit.ModelEditor
                 };
                 x++;
                 wireframeMaterial3db.Render.World = whandle;
-                wireframeMaterial3db.Render.Use(rstate, new VertexPositionColor(), ref Lighting.Empty, 0);
+                wireframeMaterial3db.Render.Use(rstate, new VertexPositionColor(), ref ShaderLightingUniform.Empty, 0);
                 normalVis.VertexBuffer.Draw(PrimitiveTypes.LineList, start, len / 2);
             }
         }
@@ -545,7 +549,7 @@ namespace LancerEdit.ModelEditor
 
         private int jColors = 0;
 
-        void DrawSimple(ICamera cam, bool wireFrame)
+        void DrawSimple(ICamera cam, bool wireFrame, ref LightingInstance lights)
         {
             Material mat = null;
             var matrix = Matrix4x4.Identity;
@@ -565,11 +569,11 @@ namespace LancerEdit.ModelEditor
             {
                 if (viewMode == M_LIT)
                 {
-                    dfm.DrawBuffer(buffer, matrix, ref lighting);
+                    dfm.DrawBuffer(buffer, matrix, ref lights);
                 }
                 else
                 {
-                    dfm.DrawBuffer(buffer, matrix, ref Lighting.Empty, mat);
+                    dfm.DrawBuffer(buffer, matrix, ref LightingInstance.Empty, mat);
                 }
             }
             else
@@ -594,23 +598,23 @@ namespace LancerEdit.ModelEditor
 
                         var lvl = GetLevel(part.Mesh.Switch2);
                         part.Mesh.DrawBuffer(lvl, res, buffer, part.LocalTransform.Matrix() * matrix,
-                            ref Lighting.Empty,
+                            ref LightingInstance.Empty,
                             null, userData, mat);
                     }
                 }
                 else if (viewMode == M_LIT)
                 {
                     if (useDistance)
-                        vmsModel.DrawBufferSwitch2(levelDistance, buffer, res, matrix, ref lighting, userData);
+                        vmsModel.DrawBufferSwitch2(levelDistance, buffer, res, matrix, ref lights, userData);
                     else
-                        vmsModel.DrawBuffer(level, buffer, res, matrix, ref lighting, userData);
+                        vmsModel.DrawBuffer(level, buffer, res, matrix, ref lights, userData);
                 }
                 else
                 {
                     if(useDistance)
-                        vmsModel.DrawBufferSwitch2(levelDistance, buffer, res, matrix, ref Lighting.Empty, userData);
+                        vmsModel.DrawBufferSwitch2(levelDistance, buffer, res, matrix, ref LightingInstance.Empty, userData);
                     else
-                        vmsModel.DrawBuffer(level, buffer, res, matrix, ref Lighting.Empty, userData, mat);
+                        vmsModel.DrawBuffer(level, buffer, res, matrix, ref LightingInstance.Empty, userData, mat);
                 }
             }
         }

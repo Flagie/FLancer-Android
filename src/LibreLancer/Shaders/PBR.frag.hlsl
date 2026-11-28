@@ -197,24 +197,24 @@ float4 main(Input input) : SV_Target0
         float attenuation;
         //LightsPos[i].w is the type of light
         //0: directional, 1: point, 2: pointattencurve
-        if (Lights[i].Type == 0)
+        if (FromBuffer(Lights, i).Type == 0)
         {
-            surfaceToLight = normalize(-Lights[i].Direction);
+            surfaceToLight = normalize(-FromBuffer(Lights, i).Direction);
             attenuation = 1.0;
         }
         else
         {
-            surfaceToLight = normalize(Lights[i].Position - input.worldPosition);
+            surfaceToLight = normalize(FromBuffer(Lights, i).Position - input.worldPosition);
             float distanceToLight = length(surfaceToLight);
-            float3 curve = Lights[i].Attenuation;
-            attenuation = Lights[i].Type == 1.0
+            float3 curve = FromBuffer(Lights, i).Attenuation;
+            attenuation = FromBuffer(Lights, i).Type == 1.0
                 ? 1.0 / (curve.x + curve.y * distanceToLight + curve.z * (distanceToLight * distanceToLight))
-                : quadratic(distanceToLight / max(Lights[i].Range,1.), curve);
-            if (Lights[i].Spotlight > 0)
+                : quadratic(distanceToLight / max(FromBuffer(Lights, i).Range,1.), curve);
+            if (FromBuffer(Lights, i).Spotlight > 0)
             {
-                float rho = dot(surfaceToLight, -Lights[i].Direction);
-                float spotlightFactor = pow(clamp((rho - Lights[i].Phi) / (Lights[i].Theta - Lights[i].Phi),0.,1.), Lights[i].Falloff);
-                float NdotL = max(dot(n, Lights[i].Direction), 0.0);
+                float rho = dot(surfaceToLight, -FromBuffer(Lights, i).Direction);
+                float spotlightFactor = pow(clamp((rho - FromBuffer(Lights, i).Phi) / (FromBuffer(Lights, i).Theta - FromBuffer(Lights, i).Phi),0.,1.), FromBuffer(Lights, i).Falloff);
+                float NdotL = max(dot(n, FromBuffer(Lights, i).Direction), 0.0);
                 if (NdotL > 0.0)
                 {
                     attenuation *= spotlightFactor;
@@ -253,7 +253,7 @@ float4 main(Input input) : SV_Target0
         // Calculation of analytical lighting contribution
         float3 diffuseContrib = (1.0 - F) * diffuseLambert(pbrInputs);
         float3 specContrib = F * G * D / (4.0 * NdotL * NdotV);
-        color += NdotL * Lights[i].Diffuse * attenuation * (diffuseContrib + specContrib);
+        color += NdotL * FromBuffer(Lights, i).Diffuse * attenuation * (diffuseContrib + specContrib);
     }
     color += AmbientColor.xyz * baseColor.xyz;
 

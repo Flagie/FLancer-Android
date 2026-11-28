@@ -110,7 +110,7 @@ namespace LibreLancer.Render
             var startPos = vertexCount - pointsCount;
 
             buffer.AddCommand(
-                material, null, buffer.WorldBuffer.Identity, Lighting.Empty,
+                material, null, buffer.WorldBuffer.Identity, ref LightingInstance.Empty,
                 vbo,
                 1.0f,
                 PrimitiveTypes.TriangleList,

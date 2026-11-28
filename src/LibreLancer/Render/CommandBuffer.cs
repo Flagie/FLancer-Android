@@ -4,7 +4,6 @@
 
 using System;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using LibreLancer.Graphics;
 using LibreLancer.Graphics.Vertices;
 using LibreLancer.Utf.Cmp;
@@ -28,6 +27,7 @@ namespace LibreLancer.Render
         private int sortCount = 0;
         private RenderContext rstate;
         public StorageBuffer BonesBuffer;
+        public LightingBuffer LightsBuffer;
         public int BonesMax;
         public int BonesOffset;
         public WorldMatrixBuffer WorldBuffer;
@@ -56,6 +56,7 @@ namespace LibreLancer.Render
             rstate = context;
             BonesBuffer = new StorageBuffer(context, 65536, 64);
             WorldBuffer = new WorldMatrixBuffer();
+            LightsBuffer = new(context);
         }
 
         public void StartFrame(RenderContext rstate)
@@ -87,7 +88,6 @@ namespace LibreLancer.Render
             {
                 Material = material,
                 MaterialAnim = null,
-                Lights = Lighting.Empty,
                 Buffer = buffer,
                 BaseVertex = startInstance,
                 InstanceCount = instanceCount,
@@ -105,7 +105,7 @@ namespace LibreLancer.Render
             RenderMaterial material,
             MaterialAnim? anim,
             WorldMatrixHandle world,
-            Lighting lights,
+            ref LightingInstance lights,
             VertexBuffer? buffer,
             float opacity,
             PrimitiveTypes primitive,
@@ -154,10 +154,10 @@ namespace LibreLancer.Render
                 {
                     material.Bones = null;
                 }
-
+                LightsBuffer.Bind(ref lights);
                 material.MaterialAnim = anim;
                 material.World = world;
-                material.Use(rstate, buffer.VertexType, ref lights, userData);
+                material.Use(rstate, buffer.VertexType, ref lights.Uniform, userData);
                 material.EnvMap = envMap;
                 if (material.DoubleSided)
                 {
@@ -179,7 +179,7 @@ namespace LibreLancer.Render
         public void AddCommandFade(
             RenderMaterial material,
             WorldMatrixHandle world,
-            Lighting lights,
+            ref LightingInstance lights,
             VertexBuffer? buffer,
             PrimitiveTypes primitive,
             int baseVertex,
@@ -265,7 +265,7 @@ namespace LibreLancer.Render
                         lastbb = null;
                     }
 
-                    Transparents[idx].Run(context);
+                    Transparents[idx].Run(context, LightsBuffer);
                 }
             }
 
@@ -305,7 +305,7 @@ namespace LibreLancer.Render
         public int Start;
         public int Count;
         public int InstanceCount;
-        public Lighting Lights;
+        public LightingInstance Lights;
         public MaterialAnim? MaterialAnim;
         public float FadeNear;
         public float FadeFar;
@@ -316,7 +316,7 @@ namespace LibreLancer.Render
         public RenderCmdType CmdType => (RenderCmdType)(Type >> 4);
         public PrimitiveTypes Primitive => (PrimitiveTypes)(Type & 0xF);
 
-        public void Run(RenderContext context)
+        public void Run(RenderContext context, LightingBuffer lights)
         {
             Material.MaterialAnim = MaterialAnim;
             Material.World = World;
@@ -326,16 +326,16 @@ namespace LibreLancer.Render
             Material.FadeNear = FadeNear;
             Material.FadeFar = FadeFar;
             Material.OpacityMultiplier = Opacity;
-
+            lights.Bind(ref Lights);
             if (Material.DisableCull || Material.DoubleSided) context.Cull = false;
             if (Buffer is InstanceBuffer ib)
             {
-                Material.Use(context, ib.Parent.VertexType, ref Lights, UserData);
+                Material.Use(context, ib.Parent.VertexType, ref Lights.Uniform, UserData);
                 ib.Draw(Primitive, Start, Count, BaseVertex, InstanceCount);
             }
             else if (Buffer is VertexBuffer vb)
             {
-                Material.Use(context, vb.VertexType, ref Lights, UserData);
+                Material.Use(context, vb.VertexType, ref Lights.Uniform, UserData);
                 if (BaseVertex != -1)
                     vb.Draw(Primitive, BaseVertex, Start, Count);
                 else
@@ -343,7 +343,7 @@ namespace LibreLancer.Render
             }
             else
             {
-                Material.Use(context, new VertexPositionColorTexture(), ref Lights, UserData);
+                Material.Use(context, new VertexPositionColorTexture(), ref Lights.Uniform, UserData);
                 context.DrawNoVertexBuffer(Primitive, Count);
             }
             if (Material.DisableCull || Material.DoubleSided) context.Cull = true;

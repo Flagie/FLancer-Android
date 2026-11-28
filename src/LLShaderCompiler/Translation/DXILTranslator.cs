@@ -6,11 +6,6 @@ using static SpvcHelpers;
 
 public static class DXILTranslator
 {
-    public static async Task<GPUProgram> TranslateProgram(GPUProgram source) => new(
-        await TranslateShader(source.Vertex, ShaderStage.Vertex),
-        await TranslateShader(source.Fragment, ShaderStage.Fragment)
-    );
-
     static (string source, string entry) RunSPIRVCross(ReflectedShader shader, ShaderStage stage)
     {
         using var ctx = ContextHandle.Create();
@@ -56,7 +51,7 @@ public static class DXILTranslator
         return (translatedSource, Spvc.compiler_get_cleansed_entry_point_name(compiler, shader.EntryPoint, model));
     }
 
-    static async Task<ReflectedShader> TranslateShader(ReflectedShader shader, ShaderStage stage)
+    public static async Task<ReflectedShader> TranslateShader(ReflectedShader shader, ShaderStage stage)
     {
         var (translatedSource, entryPointName) = RunSPIRVCross(shader, stage);
         var newCode = await DXC.CompileDXIL(translatedSource, stage);

@@ -25,7 +25,7 @@ public class QuadMaterial : RenderMaterial
 
     public QuadMaterial(ResourceManager? library) : base(library) { }
 
-    public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+    public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
     {
         var shader = AllShaders.Sprite.Get(0);
         rstate.Textures[0] = Parameters[userData].texture;

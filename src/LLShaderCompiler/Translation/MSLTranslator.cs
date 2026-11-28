@@ -6,11 +6,6 @@ namespace LLShaderCompiler;
 
 public static class MSLTranslator
 {
-    public static GPUProgram TranslateProgram(GPUProgram source) => new(
-        TranslateShader(source.Vertex, ShaderStage.Vertex),
-        TranslateShader(source.Fragment, ShaderStage.Fragment)
-    );
-
     static string GetName(spvc_compiler compiler, uint id, uint baseType)
     {
         var n = Spvc.compiler_get_name(compiler, id);
@@ -40,7 +35,7 @@ public static class MSLTranslator
         return descriptorSetIndex;
     }
 
-    static unsafe ReflectedShader TranslateShader(ReflectedShader shader, ShaderStage stage)
+    public static unsafe ReflectedShader TranslateShader(ReflectedShader shader, ShaderStage stage)
     {
         using var ctx = ContextHandle.Create();
         spvc_parsed_ir ir;

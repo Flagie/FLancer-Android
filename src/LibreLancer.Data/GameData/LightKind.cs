@@ -4,7 +4,7 @@
 
 namespace LibreLancer.Data.GameData;
 
-public enum LightKind : byte
+public enum LightKind
 {
     Directional = 0, //DX8 directional light - standard DX8 attenuation
     Point = 1, //Point light - standard DX8 attenuation

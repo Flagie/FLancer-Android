@@ -37,7 +37,7 @@ namespace LibreLancer.Render.Materials
             public float Fade;
         }
 
-        public override unsafe void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+        public override unsafe void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
         {
             var sh = AllShaders.Atmosphere.Get(VertexLighting ? 1U : 0U);
             SetWorld(sh);
@@ -50,7 +50,7 @@ namespace LibreLancer.Render.Materials
             var normalmat = w;
             Matrix4x4.Invert(normalmat, out normalmat);
             normalmat = Matrix4x4.Transpose(normalmat);
-            SetLights(sh, ref lights, rstate.FrameNumber);
+            SetLights(sh, ref lights);
             SetWorld(sh, w, normalmat);
 
             rstate.DepthEnabled = true;

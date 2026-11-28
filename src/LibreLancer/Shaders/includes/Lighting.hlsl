@@ -1,3 +1,8 @@
+// For syntax highlighting+rider's editor. FromBuffer is always defined by our compiler.
+#ifndef FromBuffer
+#define FromBuffer(buffer, offset) buffer[(offset)]
+#endif
+
 #define MAX_LIGHTS 9
 
 struct Light
@@ -24,6 +29,8 @@ struct Light
     float Phi;
 };
 
+StructuredBuffer<Light> Lights : register(t10, TEXTURE_SPACE);
+
 cbuffer Lighting : register(b2, UNIFORM_SPACE)
 {
     //[0]
@@ -36,8 +43,6 @@ cbuffer Lighting : register(b2, UNIFORM_SPACE)
     //[2]
     float3 FogColor;
     float _Padding; //3x float4
-    //[3]
-    Light Lights[MAX_LIGHTS];
 }
 
 
@@ -71,25 +76,25 @@ VertexLightTerms CalculateVertexLighting(float3 position, float3 normal)
         float attenuationFront;
         float attenuationBack;
 
-        if (Lights[i].Type == 0)
+        if (FromBuffer(Lights, i).Type == 0)
         {
-            surfaceToLight = normalize(-Lights[i].Direction);
+            surfaceToLight = normalize(-FromBuffer(Lights, i).Direction);
             attenuationFront = attenuationBack = 1.0;
         }
         else
         {
-            surfaceToLight = normalize(Lights[i].Position - position);
-            float distanceToLight = length(Lights[i].Position - position);
-            float3 curve = Lights[i].Attenuation;
-            float atten = Lights[i].Type == 1.0
+            surfaceToLight = normalize(FromBuffer(Lights, i).Position - position);
+            float distanceToLight = length(FromBuffer(Lights, i).Position - position);
+            float3 curve = FromBuffer(Lights, i).Attenuation;
+            float atten = FromBuffer(Lights, i).Type == 1.0
                 ? 1.0 / (curve.x + curve.y * distanceToLight + curve.z * (distanceToLight * distanceToLight))
-                : quadratic(distanceToLight / max(Lights[i].Range,1.), curve);
-            if (Lights[i].Spotlight > 0)
+                : quadratic(distanceToLight / max(FromBuffer(Lights, i).Range,1.), curve);
+            if (FromBuffer(Lights, i).Spotlight > 0)
             {
-                float rho = dot(surfaceToLight, -Lights[i].Direction);
-                float theta = Lights[i].Theta;
-                float phi = Lights[i].Phi;
-                float falloff = Lights[i].Falloff;
+                float rho = dot(surfaceToLight, -FromBuffer(Lights, i).Direction);
+                float theta = FromBuffer(Lights, i).Theta;
+                float phi = FromBuffer(Lights, i).Phi;
+                float falloff = FromBuffer(Lights, i).Falloff;
                 float spotAtten = rho - phi;
                 spotAtten = spotAtten / (theta - phi);
                 spotAtten = pow(spotAtten, falloff);
@@ -106,13 +111,13 @@ VertexLightTerms CalculateVertexLighting(float3 position, float3 normal)
         }
 
         float diffuseCoefficient = max(dot(n, surfaceToLight), 0.0);
-        float3 diffuse = diffuseCoefficient * Lights[i].Diffuse;
+        float3 diffuse = diffuseCoefficient * FromBuffer(Lights, i).Diffuse;
         diffuseFront += attenuationFront * diffuse;
-        ambientFront += attenuationFront * Lights[i].Ambient;
+        ambientFront += attenuationFront * FromBuffer(Lights, i).Ambient;
 
         float diffuseBackCoeff = max(dot(nBack, surfaceToLight), 0.0);
-        diffuseBack += diffuseBackCoeff * Lights[i].Diffuse;
-        ambientBack += attenuationBack * Lights[i].Ambient;
+        diffuseBack += diffuseBackCoeff * FromBuffer(Lights, i).Diffuse;
+        ambientBack += attenuationBack * FromBuffer(Lights, i).Ambient;
     }
     VertexLightTerms result;
     result.diffuseTermFront = clamp(diffuseFront, 0.0, 1.0);
@@ -183,24 +188,24 @@ float4 ApplyPixelLighting(
         float3 surfaceToLight;
         float attenuation;
 
-        if (Lights[i].Type == 0)
+        if (FromBuffer(Lights, i).Type == 0)
         {
-            surfaceToLight = normalize(-Lights[i].Direction);
+            surfaceToLight = normalize(-FromBuffer(Lights, i).Direction);
             attenuation = 1.0;
         }
         else
         {
-            surfaceToLight = normalize(Lights[i].Position - position);
-            float distanceToLight = length(Lights[i].Position - position);
-            float3 curve = Lights[i].Attenuation;
-            attenuation = Lights[i].Type == 1.0
+            surfaceToLight = normalize(FromBuffer(Lights, i).Position - position);
+            float distanceToLight = length(FromBuffer(Lights, i).Position - position);
+            float3 curve = FromBuffer(Lights, i).Attenuation;
+            attenuation = FromBuffer(Lights, i).Type == 1.0
                 ? 1.0 / (curve.x + curve.y * distanceToLight + curve.z * (distanceToLight * distanceToLight))
-                : quadratic(distanceToLight / max(Lights[i].Range,1.), curve);
-            if (Lights[i].Spotlight > 0)
+                : quadratic(distanceToLight / max(FromBuffer(Lights, i).Range,1.), curve);
+            if (FromBuffer(Lights, i).Spotlight > 0)
             {
-                float rho = dot(surfaceToLight, -Lights[i].Direction);
-                float spotlightFactor = pow(clamp((rho - Lights[i].Phi) / (Lights[i].Theta - Lights[i].Phi),0.,1.), Lights[i].Falloff);
-                float NdotL = max(dot(n, Lights[i].Direction), 0.0);
+                float rho = dot(surfaceToLight, -FromBuffer(Lights, i).Direction);
+                float spotlightFactor = pow(clamp((rho - FromBuffer(Lights, i).Phi) / (FromBuffer(Lights, i).Theta - FromBuffer(Lights, i).Phi),0.,1.), FromBuffer(Lights, i).Falloff);
+                float NdotL = max(dot(n, FromBuffer(Lights, i).Direction), 0.0);
                 if (NdotL > 0.0)
                 {
                     attenuation *= spotlightFactor;
@@ -212,9 +217,9 @@ float4 ApplyPixelLighting(
             }
         }
         float diffuseCoefficient = max(dot(n, surfaceToLight), 0.0);
-        float3 diffuse = diffuseCoefficient  * Lights[i].Diffuse;
+        float3 diffuse = diffuseCoefficient  * FromBuffer(Lights, i).Diffuse;
         diffuseTerm += attenuation * diffuse;
-        ambientTerm += attenuation * Lights[i].Ambient;
+        ambientTerm += attenuation * FromBuffer(Lights, i).Ambient;
     }
     float3 color = clamp(diffuseTerm + ac.rgb * (AmbientColor + ambientTerm), 0.0f, 1.0f);
     float3 objectColor = (ec.rgb * tex.rgb) + (tex.rgb * dc.rgb * color);

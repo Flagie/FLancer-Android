@@ -43,7 +43,7 @@ namespace LancerEdit
             var to = Vector3.Zero;
             cam.Update(w,h, viewport.CameraOffset, to, rot);
             mw.RenderContext.SetCamera(cam);
-            material.Use(mw.RenderContext, new VertexPositionNormalTexture(), ref Lighting.Empty, 0);
+            material.Use(mw.RenderContext, new VertexPositionNormalTexture(), ref ShaderLightingUniform.Empty, 0);
             for (int i = 0; i < 6; i++)
             {
                 sphere.GetDrawParameters((CubeMapFace) i, out int start, out int count, out _);

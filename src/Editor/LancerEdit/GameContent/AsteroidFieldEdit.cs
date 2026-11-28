@@ -66,7 +66,6 @@ public class AsteroidFieldEdit
         viewport.ResetControls();
         renderer = new SystemRenderer(camera, mw.OpenDataContext.Resources, mw);
         renderer.SystemLighting.Ambient = Color4.White;
-        renderer.SystemLighting.NumberOfTilesX = -1;
         renderer.SystemLighting.Lights.Add(new DynamicLight()
         {
             Active = true,

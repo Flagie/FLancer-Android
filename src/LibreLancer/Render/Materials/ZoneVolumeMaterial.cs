@@ -37,7 +37,7 @@ namespace LibreLancer.Render.Materials
             public float RadiusRatio;
         }
 
-        public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+        public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
         {
             rstate.BlendMode = BlendMode.Normal;
             var shader = AllShaders.ZoneVolume.Get(0);

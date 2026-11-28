@@ -57,7 +57,7 @@ namespace LibreLancer.Render.Materials
             Dm1Sampler = dm1Sampler;
         }
 
-		public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+		public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
 		{
             rstate.DepthEnabled = true;
             rstate.BlendMode = BlendMode.Opaque;
@@ -69,7 +69,7 @@ namespace LibreLancer.Render.Materials
             BindTexture (rstate, 0, DtSampler, 0, DtFlags);
             BindTexture (rstate, 1, Dm0Sampler, 1, Dm0Flags);
             BindTexture (rstate, 2, Dm1Sampler, 2, Dm1Flags);
-            SetLights(sh, ref lights, rstate.FrameNumber);
+            SetLights(sh, ref lights);
             rstate.Shader = sh;
         }
 

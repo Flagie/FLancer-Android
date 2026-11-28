@@ -192,7 +192,7 @@ namespace LibreLancer.Fx
             // Section one
             cmd.AddCommand(
                 beamMaterial, null,
-                cmd.WorldBuffer.Identity, Lighting.Empty,
+                cmd.WorldBuffer.Identity, ref LightingInstance.Empty,
                 null, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 0,
                 beamMaterial.AddParameters(texture, blendInfo, false, start, count)
@@ -200,7 +200,7 @@ namespace LibreLancer.Fx
             // Rotated section
             cmd.AddCommand(
                 beamMaterial, null,
-                cmd.WorldBuffer.Identity, Lighting.Empty,
+                cmd.WorldBuffer.Identity, ref LightingInstance.Empty,
                 null, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 1,
                 beamMaterial.AddParameters(texture, blendInfo, true, start, count)

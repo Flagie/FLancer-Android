@@ -1,5 +1,3 @@
-using System;
-using System.Numerics;
 using LibreLancer.Graphics;
 using LibreLancer.Graphics.Vertices;
 using LibreLancer.Resources;
@@ -19,7 +17,7 @@ public class NebulaInteriorMaterial : RenderMaterial
         Dc = dc;
     }
 
-    public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+    public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
     {
         var shader = AllShaders.NebulaInterior.Get(0);
         SetWorld(shader);

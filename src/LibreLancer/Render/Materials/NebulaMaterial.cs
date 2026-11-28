@@ -30,7 +30,7 @@ namespace LibreLancer.Render.Materials
             return AllShaders.NebulaMaterial.Get(0);
         }
 
-		public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+		public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
 		{
             // fragment shader you multiply tex sampler rgb by vertex color and alpha the same (that is should texture have alpha of its own, sometimes they may as well)
 			rstate.BlendMode = BlendMode.Additive;

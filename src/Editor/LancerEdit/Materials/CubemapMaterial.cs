@@ -19,7 +19,7 @@ namespace LancerEdit.Materials
 
         public CubemapMaterial(ResourceManager library) : base(library) { }
 
-        public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+        public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
         {
             var sh = EditorShaders.EnvMapTest.Get(0);
             rstate.Textures[0] = Texture;

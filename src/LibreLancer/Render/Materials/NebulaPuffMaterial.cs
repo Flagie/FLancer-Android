@@ -17,7 +17,7 @@ public class NebulaPuffMaterial : RenderMaterial
         Texture = texture;
     }
 
-    public override unsafe void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+    public override unsafe void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
     {
         var shader = AllShaders.NebulaExtPuff.Get(0);
         SetWorld(shader);

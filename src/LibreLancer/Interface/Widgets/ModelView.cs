@@ -44,10 +44,9 @@ namespace LibreLancer.Interface
                     Color = Color3f.White
                 }
             });
-            lighting.Lights.SourceLighting = src;
+            lighting.SourceLighting = src;
             lighting.Lights.SourceEnabled[0] = true;
             lighting.Lights.SourceEnabled[1] = true;
-            lighting.NumberOfTilesX = -1;
 
             OrbitPan = new Vector2(-10.29f, -0.53f);
         }
@@ -84,10 +83,13 @@ namespace LibreLancer.Interface
             var cam = GetCamera(model!.GetRadius() * 2f, context, rect);
             context.RenderContext.SetCamera(cam);
             context.CommandBuffer.Camera = cam;
+            context.CommandBuffer.LightsBuffer.BeginStreaming();
+            var lights = context.CommandBuffer.LightsBuffer.PushShaderData(ref lighting);
+            context.CommandBuffer.LightsBuffer.EndStreaming();
             context.CommandBuffer.StartFrame(context.RenderContext);
             model.UpdateTransform();
             model.Update(context.GlobalTime);
-            model.DrawBuffer(0, context.CommandBuffer, context.Data.ResourceManager, Matrix4x4.Identity, ref lighting);
+            model.DrawBuffer(0, context.CommandBuffer, context.Data.ResourceManager, Matrix4x4.Identity, ref lights);
             context.CommandBuffer.DrawOpaque(context.RenderContext);
             context.RenderContext.DepthWrite = false;
             context.CommandBuffer.DrawTransparent(context.RenderContext);

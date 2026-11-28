@@ -24,7 +24,7 @@ public class ParticleMaterial() : RenderMaterial(null)
         return Parameters.Count - 1;
     }
 
-    public override void Use(RenderContext rstate, IVertexType vertextype, ref Lighting lights, int userData)
+    public override void Use(RenderContext rstate, IVertexType vertextype, ref ShaderLightingUniform lights, int userData)
     {
         var shader = AllShaders.Particle.Get(0);
         rstate.Textures[0] = Parameters[userData].texture;

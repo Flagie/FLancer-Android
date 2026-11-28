@@ -209,9 +209,9 @@ internal class GLShader : IShader
         }
     }
 
-    public void SetUniformBlock<T>(int index, ref T data, bool forceUpdate = false, int forceSize = -1) where T : unmanaged
+    public void SetUniformBlock<T>(int index, ref T data, bool forceUpdate) where T : unmanaged
     {
-        blocks.SetUniformBlock(index, ref data, forceUpdate, forceSize);
+        blocks.SetUniformBlock(index, ref data, forceUpdate);
     }
 
     public bool HasUniformBlock(int index) => blocks.HasUniformBlock(index);
