@@ -49,7 +49,7 @@ public class LightingBuffer : IDisposable
         LightsStorage.BeginStreaming();
         LightsStorage.Data<PackedLight>(0) = default;
         arrayIndices.Clear();
-        idx = 1;
+        idx = LightsStorage.GetAlignedIndex(1);
     }
 
     static float TypeIndex(LightKind lt) => lt switch

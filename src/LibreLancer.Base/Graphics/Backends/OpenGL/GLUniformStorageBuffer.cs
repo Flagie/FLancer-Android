@@ -30,10 +30,6 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
 
         var lval = stride % align;
         gAlignment = lval == 0 ? 0 : align;
-#if DEBUG
-        if (align < 256 && 256 % align != 0)
-            gAlignment = 256; //Set larger alignment on debug for testing
-#endif
     }
 
     public int GetAlignedIndex(int input)

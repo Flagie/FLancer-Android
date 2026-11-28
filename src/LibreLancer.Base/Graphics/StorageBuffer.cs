@@ -10,6 +10,10 @@ namespace LibreLancer.Graphics;
 public class StorageBuffer : IDisposable
 {
     private IStorageBuffer impl;
+    #if DEBUG
+    private int stride;
+    private const int DebugAlignment = 256;
+    #endif
     public StorageBuffer(RenderContext renderContext, int size, int stride)
     {
         if (stride % 16 != 0)
@@ -17,13 +21,35 @@ public class StorageBuffer : IDisposable
             throw new Exception("StorageBuffer must be aligned to minimum 16");
         }
         impl = renderContext.Backend.CreateStorageBuffer(size, stride);
+        #if DEBUG
+        this.stride = stride;
+        #endif
     }
 
-    public int GetAlignedIndex(int input) => impl.GetAlignedIndex(input);
+
+
+    public int GetAlignedIndex(int input)
+    {
+        #if DEBUG
+        int offset = input * stride;
+        var aOffset = (offset + (DebugAlignment - 1)) & ~(DebugAlignment - 1);
+        return aOffset / stride;
+        #else
+        return impl.GetAlignedIndex(input);
+        #endif
+    }
 
 
     public void BindTo(int binding, int start = 0, int count = 0)
-        => impl.BindTo(binding, start, count);
+    {
+        #if DEBUG
+        if (GetAlignedIndex(start) != start)
+        {
+            throw new InvalidOperationException("Uniform buffer alignment error");
+        }
+        #endif
+        impl.BindTo(binding, start, count);
+    }
 
     public ref T Data<T>(int i) where T : unmanaged
         => ref impl.Data<T>(i);
