@@ -198,6 +198,7 @@ namespace LibreLancer
         private int drawCallsPerFrame = 0;
 		protected override void Draw (double elapsed)
 		{
+			SetVSync(Config.Settings.VSync); 
 			RenderContext.ReplaceViewport(0, 0, Width, Height);
 			fps_updatetimer -= elapsed;
 			if (fps_updatetimer <= 0) {

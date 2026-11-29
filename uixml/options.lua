@@ -90,6 +90,7 @@ class options : options_Designer with Modal
 
         e.musicvol.Value = this.opts.MusicVolume
         e.ppl.Selected = this.opts.PerPixelLighting
+        e.vsync.Selected = this.opts.VSync
         this.AnisotropyLevels = this.opts.AnisotropyLevels()
         local anisotropy = { "NONE" }
         for (i in this.AnisotropyLevels)
@@ -113,6 +114,7 @@ class options : options_Designer with Modal
         this.opts.MusicVolume = e.musicvol.Value
         this.opts.VoiceVolume = e.voicevol.Value
         this.opts.PerPixelLighting = e.ppl.Selected
+        this.opts.VSync = e.vsync.Selected
         this.opts.Antialias = this.Antialias.vcurrent - 1
         this.opts.Anisotropy = idx_to_anisotropy(this.AF.vcurrent)
         this.keymap.Save();
