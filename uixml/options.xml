@@ -53,6 +53,7 @@
                 <TextBlock id="af_display" X="204" Y="60" Height="22" Width="150" TextColor="text" TextShadow="black" TextSize="12" Text="AF SELECTION"/>
                 <!-- Toggles -->
                 <Checkbox id="ppl" X="18" Y="92" Width="200" Text="PER-PIXEL LIGHTING"/>
+                <Checkbox id="vsync" X="18" Y="124" Width="200" Text="VERTICAL SYNC"/>
             </Panel>
         </Panel>
     </Panel>
