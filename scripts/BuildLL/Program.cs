@@ -218,12 +218,12 @@ namespace BuildLL
                 return;
             }
 
-            var rid = GetLinuxRid();
-            if (rid == "linux-x64")
+            var configDxc = Config["DXC_" + GetLinuxRid().Replace("-", "").ToUpperInvariant()];
+            if (!string.IsNullOrWhiteSpace(configDxc))
             {
                 if (!File.Exists("obj/dxc.tar.gz"))
                 {
-                    DownloadFile(Config["DXC_LINUXX64"], "obj/dxc.tar.gz");
+                    DownloadFile(configDxc, "obj/dxc.tar.gz");
                 }
                 using var tar = new GZipStream(File.OpenRead("obj/dxc.tar.gz"), CompressionMode.Decompress);
                 TarFile.ExtractToDirectory(tar, "bin/builddeps", true);
