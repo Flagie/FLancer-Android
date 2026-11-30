@@ -21,16 +21,11 @@ struct Output
 Output main(VSInput input)
 {
     float4x4 view = Camera.View;
-    float3 srcRight = float3(
-        view[0][0],
-        view[1][0],
-        view[2][0]
-    );
-    float3 srcUp = float3(
-        view[0][1],
-        view[1][1],
-        view[2][1]
-    );
+
+    float3 camForward = float3(view[0][2], view[1][2], view[2][2]);
+    float3 flatForward = normalize(float3(camForward.x, 0.0, camForward.z));
+    float3 srcRight = cross(float3(0.0, 1.0, 0.0), flatForward);
+    float3 srcUp = normalize(cross(camForward, srcRight));
 
     float3 worldPos = mul(float4(input.position, 1.0), World).xyz;
 
