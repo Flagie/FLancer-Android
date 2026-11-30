@@ -492,7 +492,7 @@ public static class GLTranslator
 
         if (source.Contains("gl_Position.y = -gl_Position.y;"))
         {
-            source = "uniform float __spv_vertex_flip;\n" + source.Replace("gl_Position.y = -gl_Position.y;", "gl_Position.y = gl_Position.y * __spv_vertex_flip;");
+            source = "uniform float _spv_vertex_flip;\n" + source.Replace("gl_Position.y = -gl_Position.y;", "gl_Position.y = gl_Position.y * _spv_vertex_flip;");
         }
 
         return (source, varyingResults);

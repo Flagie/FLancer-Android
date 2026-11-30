@@ -129,7 +129,7 @@ internal class GLShader : IShader
         GL.DeleteShader(vertexHandle);
         GL.DeleteShader(fragmentHandle);
         // Set up uniforms
-        flipLocation = GetLocation("__spv_vertex_flip");
+        flipLocation = GetLocation("_spv_vertex_flip");
         int blockMax = 0;
         int bSet = 0;
         foreach (var uniform in uniforms)
