@@ -10,7 +10,7 @@ using LibreLancer.ImUI;
 using LibreLancer.Render;
 using LibreLancer.Thn;
 
-namespace LancerEdit.GameContent;
+namespace LancerEdit.Thn;
 
 public class ThnPlayerTab : GameContentTab
 {
@@ -41,6 +41,12 @@ public class ThnPlayerTab : GameContentTab
         viewport = new Viewport3D(mw);
         viewport.EnableAntiAliasing = false;
         viewport.Draw3D = DrawGL;
+    }
+
+    public ThnPlayerTab(GameDataContext gameData, MainWindow mw, params string[] files)
+        : this(gameData, mw)
+    {
+        Open(files);
     }
 
     void Open(params string[] files)
@@ -171,6 +177,7 @@ public class ThnPlayerTab : GameContentTab
                 }
                 ImGui.EndTabBar();
             }
+            ImGui.End();
         }
     }
 

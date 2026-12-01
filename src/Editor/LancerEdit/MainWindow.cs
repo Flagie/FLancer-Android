@@ -16,6 +16,7 @@ using LancerEdit.GameContent;
 using LancerEdit.GameContent.MissionEditor;
 using LancerEdit.ModelEditor;
 using LancerEdit.Shaders;
+using LancerEdit.Thn;
 using LancerEdit.Updater;
 using LancerEdit.Utf.Popups;
 using LibreLancer;
@@ -26,6 +27,7 @@ using LibreLancer.Data;
 using LibreLancer.Data.Ini;
 using LibreLancer.Data.Schema;
 using LibreLancer.Data.Schema.Pilots;
+using LibreLancer.Data.Schema.Save;
 using LibreLancer.Dialogs;
 using LibreLancer.Graphics;
 using LibreLancer.Graphics.Text;
@@ -35,6 +37,7 @@ using LibreLancer.Media;
 using LibreLancer.Render;
 using LibreLancer.Resources;
 using LibreLancer.Shaders;
+using LibreLancer.Thn;
 using LibreLancer.Utf.Ale;
 
 namespace LancerEdit
@@ -311,15 +314,34 @@ namespace LancerEdit
                         guiHelper.ResetRenderTimer();
                         break;
                     case FileType.Thn:
-                    case FileType.Lua:
-                        var lt = new ThornTab(this, f);
+                    {
                         recentFiles.FileOpened(f);
-                        AddTab(lt);
+                        if (OpenDataContext != null)
+                        {
+                            AddTab(new ThnPlayerTab(OpenDataContext, this, f));
+                        }
+                        else
+                        {
+                            AddTab(new TextFileTab(f, ThnDecompile.Decompile(f), true));
+                        }
+                        break;
+                    }
+                    case FileType.Lua:
+                        recentFiles.FileOpened(f);
+                        if (OpenDataContext != null)
+                        {
+                            AddTab(new ThnPlayerTab(OpenDataContext, this, f));
+                        }
+                        else
+                        {
+                            AddTab(new TextFileTab(f, File.ReadAllText(f), true));
+                        }
                         break;
                     case FileType.SaveGame:
-                        var st = new SaveGameTab(f);
-                        recentFiles.FileOpened(f);
-                        AddTab(st);
+                        using (var reader = new StreamReader(new MemoryStream(FlCodec.ReadFile(f))))
+                        {
+                            AddTab(new TextFileTab(f, reader.ReadToEnd(), false));
+                        }
                         break;
                     case FileType.Blender:
                     case FileType.Other:
