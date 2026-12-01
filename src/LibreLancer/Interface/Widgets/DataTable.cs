@@ -321,6 +321,8 @@ namespace LibreLancer.Interface
 
                     if (c.Contains(context.MouseX, context.MouseY))
                     {
+                        data.Selected = (row + childOffset);
+                        onSelect?.Invoke();
                         onDoubleClicked?.Invoke(row + childOffset, column);
                         break;
                     }
