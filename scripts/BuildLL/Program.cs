@@ -462,6 +462,43 @@ namespace BuildLL
 
             Target("BuildAndTest", DependsOn("BuildAll", "Test"));
 
+            Target("LinuxArmDaily", DependsOn("BuildEngine", "BuildSdk"), async () =>
+            {
+                RmDir("packaging/packages/a");
+                RmDir("packaging/packages/b");
+                Directory.CreateDirectory("packaging/packages/a");
+                Directory.CreateDirectory("packaging/packages/b");
+                var lastCommit = Git.ShaTip(".");
+                Console.WriteLine("Packaging Linux");
+                string engineNamePrefix = "librelancer-" + (versionSetting == "git"
+                    ? lastCommit.Substring(0, 7)
+                    : versionSetting);
+                string sdkNamePrefix = "librelancer-" + (versionSetting == "git"
+                    ? lastCommit.Substring(0, 7)
+                    : versionSetting);
+                //Engine
+                var name = $"{engineNamePrefix}-ubuntu-arm64";
+                var linuxEngine = Task.Run(() =>
+                {
+                    CopyDirContents("bin/librelancer-" + GetLinuxRid(), "packaging/packages/a/" + name, true);
+                    TarDirectory("packaging/packages/librelancer-daily-ubuntu-arm64.tar.gz", "packaging/packages/a");
+                    RmDir("packaging/packages/a");
+                });
+                //Sdk
+                name = $"{sdkNamePrefix}-ubuntu-arm64";
+                var linuxSdk = Task.Run(() =>
+                {
+                    CopyDirContents("bin/librelancer-sdk-" + GetLinuxRid(), "packaging/packages/b/" + name, true);
+                    TarDirectory("packaging/packages/librelancer-sdk-daily-ubuntu-arm64.tar.gz",
+                        "packaging/packages/b");
+                    RmDir("packaging/packages/b");
+                });
+                await linuxEngine;
+                await linuxSdk;
+                var unixTime = (long)((Invoked - new DateTime(1970, 1, 1, 0, 0, 0)).TotalSeconds);
+                File.WriteAllText("packaging/packages/arm64-timestamp.txt", unixTime.ToString());
+            });
+
             Target("LinuxDaily", DependsOn("BuildEngine", "BuildSdk", "Test"), async () =>
             {
                 RmDir("packaging/packages/a");
