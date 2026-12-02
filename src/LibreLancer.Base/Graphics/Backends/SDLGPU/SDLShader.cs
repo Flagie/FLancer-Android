@@ -63,7 +63,7 @@ class SDLShader : IShader
         {
             vtxUniforms[i] = new(reader.ReadVarUInt32(), reader.ReadVarUInt32(), (int)i, -1);
         }
-        if (vtxCreate.num_storage_buffers > 0)
+        if (vtxCreate.num_storage_buffers > (vertCameraBuffer ? 1 : 0))
         {
             vertStorageOffsets = vtxCreate.num_uniform_buffers;
             vtxCreate.num_uniform_buffers++;
@@ -89,7 +89,7 @@ class SDLShader : IShader
         {
             fragUniforms[i] = new(reader.ReadVarUInt32(), reader.ReadVarUInt32(), -1, (int)i);
         }
-        if (fragCreate.num_storage_buffers > 0)
+        if (fragCreate.num_storage_buffers > (fragCameraBuffer ? 1 : 0))
         {
             fragStorageOffsets = fragCreate.num_uniform_buffers;
             fragCreate.num_uniform_buffers++;
@@ -273,7 +273,7 @@ class SDLShader : IShader
             {
                 SDL3.SDL_PushGPUFragmentUniformData(commandBuffer, fragStorageOffsets, (IntPtr)(&offsets[start]),
                     (uint)(4 * len));
-                data.FragmentSlots[(int)vertStorageOffsets] = default;
+                data.FragmentSlots[(int)fragStorageOffsets] = default;
             }
         }
     }

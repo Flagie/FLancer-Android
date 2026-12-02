@@ -233,6 +233,8 @@ public static class MSLTranslator
 
         var newCode = new byte[len + 1];
         Marshal.Copy((IntPtr)translatedSource, newCode, 0, len);
-        return shader.CloneWithCode(newCode);
+        var sh = shader.CloneWithCode(newCode);
+        sh.EntryPoint = Spvc.compiler_get_cleansed_entry_point_name(compiler, shader.EntryPoint, model);
+        return sh;
     }
 }
