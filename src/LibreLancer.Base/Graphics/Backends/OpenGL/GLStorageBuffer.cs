@@ -35,7 +35,7 @@ class GLStorageBuffer : GLAbstractStorage, IStorageBuffer
         var length = (IntPtr)((count <= 0 ? size : count) * stride);
         if ((long)startPtr + (long)length > (size * stride))
             throw new IndexOutOfRangeException();
-        ctx.RequestedStores[binding] = new(this, startPtr, length);
+        ctx.RequestedStores[binding - 8] = new(this, startPtr, length);
     }
 
     public override void BindCurrent(int index, IntPtr start, IntPtr length)

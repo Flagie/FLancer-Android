@@ -188,9 +188,9 @@ internal class GLShader : IShader
                 var index = GL.GetProgramResourceIndex(programID, GL.GL_SHADER_STORAGE_BLOCK, buf.Identifier);
                 if (index != GL.GL_INVALID_INDEX)
                 {
-                    if(!UsedStorageBindings.Contains(buf.Location))
-                        UsedStorageBindings.Add(buf.Location);
-                    GL.ShaderStorageBlockBinding(programID, (uint)index, (uint)buf.Location);
+                    if(!UsedStorageBindings.Contains(buf.Location - 8))
+                        UsedStorageBindings.Add(buf.Location - 8);
+                    GL.ShaderStorageBlockBinding(programID, (uint)index, (uint)(buf.Location - 8));
                 }
             }
         }
@@ -201,9 +201,9 @@ internal class GLShader : IShader
                 var index = GL.GetUniformBlockIndex(programID, buf.Identifier);
                 if (index != GL.GL_INVALID_INDEX)
                 {
-                    if(!UsedStorageBindings.Contains(buf.Location))
-                        UsedStorageBindings.Add(buf.Location);
-                    GL.UniformBlockBinding(programID, (uint)index, (uint)buf.Location);
+                    if(!UsedStorageBindings.Contains(buf.Location - 8))
+                        UsedStorageBindings.Add(buf.Location - 8);
+                    GL.UniformBlockBinding(programID, (uint)index, (uint)(buf.Location - 8));
                 }
             }
         }

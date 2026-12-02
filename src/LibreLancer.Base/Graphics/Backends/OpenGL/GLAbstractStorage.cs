@@ -8,7 +8,7 @@ abstract class GLAbstractStorage(GLRenderContext ctx) : IDisposable
 
     public virtual void Dispose()
     {
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < ctx.RequestedStores.Length; i++)
         {
             if (ctx.RequestedStores[i].Binding == this)
             {

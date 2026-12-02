@@ -60,7 +60,7 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
         var length = (IntPtr)((count <= 0 ? size : count) * stride);
         if ((long)startPtr + (long)length > (size * stride))
             throw new IndexOutOfRangeException();
-        ctx.RequestedStores[binding] = new(this, startPtr, length);
+        ctx.RequestedStores[binding - 8] = new(this, startPtr, length);
     }
 
     public unsafe ref T Data<T>(int i) where T : unmanaged

@@ -53,8 +53,8 @@ internal class GLRenderContext : IRenderContext
 
     public record struct StorageBinding(GLAbstractStorage? Binding, IntPtr Start, IntPtr Length);
 
-    internal StorageBinding[] RequestedStores = new StorageBinding[16];
-    internal StorageBinding[] BoundStores = new StorageBinding[16];
+    internal StorageBinding[] RequestedStores = new StorageBinding[8];
+    internal StorageBinding[] BoundStores = new StorageBinding[8];
 
     private GraphicsState requested;
     private GraphicsState applied;
