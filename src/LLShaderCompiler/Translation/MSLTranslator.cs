@@ -183,13 +183,11 @@ public static class MSLTranslator
             numBufferBindings++;
         }
 
-        uint maxTexture = 0;
         // Textures first
         for (int i = 0; i < numTextureBindings; i++)
         {
             textureBindings[i].msl_texture = textureBindings[i].binding;
             textureBindings[i].msl_sampler = textureBindings[i].binding;
-            maxTexture = Math.Max(maxTexture, textureBindings[i].binding);
             var b = textureBindings[i];
             RC(ctx, Spvc.compiler_msl_add_resource_binding_2(compiler, &b));
         }
@@ -217,7 +215,7 @@ public static class MSLTranslator
             {
                 // Subtract by the texture count because the textures precede the storage buffers in the descriptor set
                 bufferBindings[i].msl_buffer =
-                    (uint)(uniformBufferCount + (bufferBindings[i].binding - maxTexture));
+                    (uint)(uniformBufferCount + (bufferBindings[i].binding - shader.NumSamplers));
             }
             var b = bufferBindings[i];
             RC(ctx, Spvc.compiler_msl_add_resource_binding_2(compiler, &b));
