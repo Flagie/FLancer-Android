@@ -55,7 +55,7 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
 
     public unsafe ref T Data<T>(int i) where T : unmanaged
     {
-        if (i >= size)
+        if (i >= (size * stride))
         {
             throw new IndexOutOfRangeException();
         }
