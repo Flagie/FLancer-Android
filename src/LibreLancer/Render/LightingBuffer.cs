@@ -41,7 +41,7 @@ public class LightingBuffer : IDisposable
         // Set default buffer state, 1x null light at 0
         LightsStorage.BeginStreaming();
         LightsStorage.Data<PackedLight>(0) = default;
-        LightsStorage.EndStreaming(1);
+        LightsStorage.EndStreaming(LightsStorage.Stride);
     }
 
     public void BeginStreaming()
@@ -49,7 +49,7 @@ public class LightingBuffer : IDisposable
         LightsStorage.BeginStreaming();
         LightsStorage.Data<PackedLight>(0) = default;
         arrayIndices.Clear();
-        idx = LightsStorage.GetAlignedIndex(1);
+        idx = LightsStorage.GetAlignedOffset(LightsStorage.Stride);
     }
 
     static float TypeIndex(LightKind lt) => lt switch
@@ -63,9 +63,9 @@ public class LightingBuffer : IDisposable
 
     void AddLight(ref RenderLight lt)
     {
-        if (idx + 1 > MaxLights)
+        if (idx + LightsStorage.Stride > LightsStorage.SizeInBytes)
             throw new Exception("Lighting overflow");
-        LightsStorage.Data<PackedLight>(idx++) = new()
+        LightsStorage.Data<PackedLight>(idx) = new()
         {
             Type = TypeIndex(lt.Kind),
             Position = lt.Position,
@@ -79,6 +79,7 @@ public class LightingBuffer : IDisposable
             Phi = MathF.Cos(MathHelper.DegreesToRadians(lt.Phi) * 0.5f),
             Falloff = lt.Falloff
         };
+        idx += LightsStorage.Stride;
     }
 
     public LightingInstance PushNoCache(ref Lighting lighting)
@@ -99,6 +100,7 @@ public class LightingBuffer : IDisposable
             return new(data, 0);
         }
         int enabledCount = 0;
+        idx = LightsStorage.GetAlignedOffset(idx);
         int start = idx;
         for (var i = 0; i < lighting.SourceLighting.Lights.Count; i++)
         {
@@ -109,7 +111,6 @@ public class LightingBuffer : IDisposable
             AddLight(ref lighting.SourceLighting.Lights[i].Light);
             enabledCount++;
         }
-        idx = LightsStorage.GetAlignedIndex(idx);
         data.LightCount = enabledCount;
         return new(data, start);
     }
@@ -150,7 +151,7 @@ public class LightingBuffer : IDisposable
                 AddLight(ref lighting.Lights.Nebula0);
                 enabledCount++;
             }
-            idx = LightsStorage.GetAlignedIndex(idx);
+            idx = LightsStorage.GetAlignedOffset(idx);
             instance = new(start, enabledCount);
             arrayIndices[lighting.Lights] = instance;
         }
@@ -160,7 +161,7 @@ public class LightingBuffer : IDisposable
 
     public void Bind(ref LightingInstance instance)
     {
-        LightsStorage.BindTo(10, instance.BufferOffset, Math.Max((int)instance.Uniform.LightCount, 1));
+        LightsStorage.BindTo(10, instance.BufferOffset, Math.Max((int)instance.Uniform.LightCount, 1) * LightsStorage.Stride);
     }
 
     public void EndStreaming()

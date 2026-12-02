@@ -8,14 +8,14 @@ namespace LibreLancer.Render.Materials;
 
 public class ParticleBeamMaterial(StorageBuffer buffer) : RenderMaterial(null)
 {
-    public List<(Texture texture, ushort blendMode, bool rotate, int drawStart, int drawCount)> Parameters = [];
+    public List<(Texture texture, ushort blendMode, bool rotate, int offset, int length)> Parameters = [];
 
     public StorageBuffer Buffer = buffer;
 
 
-    public int AddParameters(Texture texture, ushort blendMode, bool rotate, int drawStart, int drawCount)
+    public int AddParameters(Texture texture, ushort blendMode, bool rotate, int offset, int length)
     {
-        Parameters.Add((texture, blendMode, rotate, drawStart, drawCount));
+        Parameters.Add((texture, blendMode, rotate, offset, length));
         return Parameters.Count - 1;
     }
 
@@ -28,7 +28,7 @@ public class ParticleBeamMaterial(StorageBuffer buffer) : RenderMaterial(null)
         shader.SetUniformBlock(3, ref dk);
         rstate.BlendMode = Parameters[userData].blendMode;
         rstate.Shader = shader;
-        Buffer.BindTo(9, Parameters[userData].drawStart,  Parameters[userData].drawCount);
+        Buffer.BindTo(9, Parameters[userData].offset,  Parameters[userData].length);
     }
 
     public override bool IsTransparent => true;

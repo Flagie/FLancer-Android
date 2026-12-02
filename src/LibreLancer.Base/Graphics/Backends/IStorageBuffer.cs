@@ -4,9 +4,9 @@ namespace LibreLancer.Graphics.Backends;
 
 internal interface IStorageBuffer : IDisposable
 {
-    int GetAlignedIndex(int input);
-    void BindTo(int binding, int start = 0, int count = 0);
+    int GetAlignedOffset(int input);
+    void BindTo(int binding, int offset, int length);
     ref T Data<T>(int i) where T : unmanaged;
     IntPtr BeginStreaming();
-    void EndStreaming(int count);
+    void EndStreaming(int length);
 }

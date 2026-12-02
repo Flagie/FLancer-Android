@@ -13,13 +13,13 @@ class SDLStorageBuffer : IStorageBuffer
     private SDLRenderContext ctx;
 
     private int stride;
-    private int size;
 
-    public int GetAlignedIndex(int input) => input;
+    public int GetAlignedOffset(int input) => (input + stride - 1) / stride * stride;
+
+
 
     public SDLStorageBuffer(int size, int stride, SDLRenderContext ctx)
     {
-        this.size = size;
         this.stride = stride;
         this.ctx = ctx;
         uint sizeInBytes = (uint)(size * stride);
@@ -38,22 +38,18 @@ class SDLStorageBuffer : IStorageBuffer
     }
 
 
-    public void BindTo(int binding, int start = 0, int count = 0)
+    public void BindTo(int binding, int start, int count)
     {
-        ctx.StorageBindings[binding] = new(this, start);
+        ctx.StorageBindings[binding] = new(this, start / stride);
     }
 
     public unsafe ref T Data<T>(int i) where T : unmanaged
     {
-        if (i >= size)
-        {
-            throw new IndexOutOfRangeException();
-        }
         if (mapping == IntPtr.Zero)
         {
             throw new InvalidOperationException();
         }
-        return ref ((T*)mapping)[i];
+        return ref ((T*)(mapping + i))[0];
     }
 
     public IntPtr BeginStreaming()
@@ -62,11 +58,11 @@ class SDLStorageBuffer : IStorageBuffer
         return mapping;
     }
 
-    public void EndStreaming(int count)
+    public void EndStreaming(int length)
     {
         SDL3.SDL_UnmapGPUTransferBuffer(ctx.Device, transferBuffer);
         mapping = IntPtr.Zero;
-        if (count > 0)
+        if (length > 0)
         {
             SDL3.SDL_UploadToGPUBuffer(
                 ctx.CopyPass,
@@ -77,7 +73,7 @@ class SDLStorageBuffer : IStorageBuffer
                 new() {
                     buffer = Buffer,
                     offset = 0,
-                    size = (uint)(count * stride)
+                    size = (uint)length
                 },
                 true);
         }

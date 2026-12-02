@@ -9,11 +9,12 @@ namespace LibreLancer.Graphics;
 
 public class StorageBuffer : IDisposable
 {
+    public int Stride { get; }
+    public int Size { get; }
+    public int SizeInBytes => Stride * Size;
+
     private IStorageBuffer impl;
-    #if DEBUG
-    private int stride;
-    private const int DebugAlignment = 256;
-    #endif
+
     public StorageBuffer(RenderContext renderContext, int size, int stride)
     {
         if (stride % 16 != 0)
@@ -21,38 +22,36 @@ public class StorageBuffer : IDisposable
             throw new Exception("StorageBuffer must be aligned to minimum 16");
         }
         impl = renderContext.Backend.CreateStorageBuffer(size, stride);
-        #if DEBUG
-        this.stride = stride;
-        #endif
+        Stride = stride;
+        Size = size;
     }
 
 
-
-    public int GetAlignedIndex(int input)
+    public int GetAlignedOffset(int input)
     {
-        #if DEBUG
-        int offset = input * stride;
-        var aOffset = (offset + (DebugAlignment - 1)) & ~(DebugAlignment - 1);
-        return aOffset / stride;
-        #else
-        return impl.GetAlignedIndex(input);
-        #endif
+        return impl.GetAlignedOffset(input);
     }
 
 
-    public void BindTo(int binding, int start = 0, int count = 0)
+    public void BindTo(int binding, int offset, int length)
     {
-        #if DEBUG
-        if (GetAlignedIndex(start) != start)
+        if (GetAlignedOffset(offset) != offset)
         {
             throw new InvalidOperationException("Uniform buffer alignment error");
         }
-        #endif
-        impl.BindTo(binding, start, count);
+        if (length == 0)
+            throw new InvalidOperationException();
+        impl.BindTo(binding, offset, length);
     }
 
     public ref T Data<T>(int i) where T : unmanaged
-        => ref impl.Data<T>(i);
+    {
+        if (i + Stride > SizeInBytes)
+        {
+            throw new IndexOutOfRangeException();
+        }
+        return ref impl.Data<T>(i);
+    }
 
     public IntPtr BeginStreaming() => impl.BeginStreaming();
 

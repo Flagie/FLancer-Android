@@ -110,12 +110,12 @@ namespace LibreLancer.Fx
             instancePtr = (ParticleInstance*)particleIbo.BeginStreaming();
             particleMaterial.Parameters.Clear();
             beamMaterial.Parameters.Clear();
-            lastBeam = nextBeam = 0;
+            lastBeam = beamPtr = 0;
             lastParticle = nextParticle = 0;
         }
 
         private int lastBeam = 0;
-        private int nextBeam = 0;
+        private int beamPtr = 0;
         private int lastParticle = 0;
         private int nextParticle = 0;
 
@@ -159,7 +159,7 @@ namespace LibreLancer.Fx
             Color4 color
         )
         {
-            beamSbo.Data<BeamData>(nextBeam++) = new()
+            beamSbo.Data<BeamData>(beamPtr) = new()
             {
                 Position = position,
                 Normal = forward,
@@ -167,12 +167,14 @@ namespace LibreLancer.Fx
                 TextureCoordinates = textureCoordinates,
                 Color = color
             };
+            beamPtr += beamSbo.Stride;
         }
 
         public void DrawBeamBuffer(Texture texture, ushort blendInfo, float z)
         {
-            int start = lastBeam;
-            int count = nextBeam - lastBeam;
+            int offset = lastBeam;
+            int length = beamPtr - lastBeam;
+            int count = length / beamSbo.Stride;
 
             if (count > 256)
             {
@@ -182,11 +184,11 @@ namespace LibreLancer.Fx
             var triCount = (count - 1) * 2;
             if (triCount == 0)
             {
-                if (nextBeam != MaxParticles)
+                if (beamPtr != MaxParticles)
                 {
-                    nextBeam = beamSbo.GetAlignedIndex(nextBeam);
+                    beamPtr = beamSbo.GetAlignedOffset(beamPtr);
                 }
-                lastBeam = nextBeam;
+                lastBeam = beamPtr;
                 return;
             }
             // Section one
@@ -195,7 +197,7 @@ namespace LibreLancer.Fx
                 cmd.WorldBuffer.Identity, ref LightingInstance.Empty,
                 null, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 0,
-                beamMaterial.AddParameters(texture, blendInfo, false, start, count)
+                beamMaterial.AddParameters(texture, blendInfo, false, offset, length)
             );
             // Rotated section
             cmd.AddCommand(
@@ -203,13 +205,13 @@ namespace LibreLancer.Fx
                 cmd.WorldBuffer.Identity, ref LightingInstance.Empty,
                 null, 1.0f, PrimitiveTypes.TriangleStrip, -1, 0, triCount,
                 SortLayers.OBJECT, z, null, 1,
-                beamMaterial.AddParameters(texture, blendInfo, true, start, count)
+                beamMaterial.AddParameters(texture, blendInfo, true, offset, length)
             );
-            if (nextBeam != MaxParticles)
+            if (beamPtr != MaxParticles)
             {
-                nextBeam = beamSbo.GetAlignedIndex(nextBeam);
+                beamPtr = beamSbo.GetAlignedOffset(beamPtr);
             }
-            lastBeam = nextBeam;
+            lastBeam = beamPtr;
         }
 
 

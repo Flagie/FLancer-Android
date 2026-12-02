@@ -252,7 +252,7 @@ namespace LibreLancer.Render.Materials
 
             if (Bones != null && vertextype is DfmVertex)
             {
-                Bones.BindTo(9, BufferOffset, 200);
+                Bones.BindTo(9, BufferOffset, 200 * 64);
             }
 
             // EtSampler

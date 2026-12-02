@@ -146,20 +146,21 @@ namespace LibreLancer.Render
 
             for (var i = 0; i < Instances.Length; i++)
             {
+                var ptr = offset + (i * bonesBuffer.Stride);
                 if (Instances[i] != null)
                 {
-                    bonesBuffer.Data<Matrix4x4>(i + offset) = Instances[i]!.BoneMatrix;
+                    bonesBuffer.Data<Matrix4x4>(ptr) = Instances[i]!.BoneMatrix;
                 }
                 else
                 {
-                    bonesBuffer.Data<Matrix4x4>(i + offset) = cb.Matrix();
+                    bonesBuffer.Data<Matrix4x4>(ptr) = cb.Matrix();
                 }
             }
 
             BufferOffset = offset;
-            offset += Instances.Length;
+            offset += Instances.Length * bonesBuffer.Stride;
             lastSet = offset;
-            offset = bonesBuffer.GetAlignedIndex(offset);
+            offset = bonesBuffer.GetAlignedOffset(offset);
         }
 
         private static readonly Vector3[] cubeVerts =

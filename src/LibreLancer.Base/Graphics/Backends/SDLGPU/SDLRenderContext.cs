@@ -258,7 +258,7 @@ class SDLRenderContext : IRenderContext
             cameraBuffer = new SDLStorageBuffer(1, sizeof(CameraMatrices), this);
             cameraBuffer.BeginStreaming();
             cameraBuffer.Data<CameraMatrices>(0) = matrices;
-            cameraBuffer.EndStreaming(1);
+            cameraBuffer.EndStreaming(sizeof(CameraMatrices));
             uploadCameraTag = cameraTag;
         }
         StorageBindings[8] = new(cameraBuffer, 0);
@@ -1175,7 +1175,7 @@ class SDLRenderContext : IRenderContext
         {
             cameraBuffer.BeginStreaming();
             cameraBuffer.Data<CameraMatrices>(0) = matrices;
-            cameraBuffer.EndStreaming(1);
+            cameraBuffer.EndStreaming(sizeof(CameraMatrices));
             uploadCameraTag = cameraTag;
         }
         // State provided to the drawcall

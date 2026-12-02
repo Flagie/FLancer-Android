@@ -10,7 +10,7 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
 {
     private int stride;
     private int size;
-    private int gAlignment;
+    private int alignment;
     private IntPtr mapping;
     private GLRenderContext ctx;
 
@@ -26,22 +26,18 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
         GLBind.UniformBuffer(ID);
         GL.BufferData(GL.GL_UNIFORM_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
 
-        GL.GetIntegerv(GL.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, out int align);
-
-        var lval = stride % align;
-        gAlignment = lval == 0 ? 0 : align;
+        GL.GetIntegerv(GL.GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, out alignment);
     }
 
-    public int GetAlignedIndex(int input)
+    public int GetAlignedOffset(int input)
     {
-        if (gAlignment == 0)
+        if (alignment <= 16)
         {
             return input;
         }
 
-        int offset = input * stride;
-        var aOffset = (offset + (gAlignment - 1)) & ~(gAlignment - 1);
-        return aOffset / stride;
+        int offset = input;
+        return (offset + alignment - 1) / alignment * alignment;
     }
 
     public override void BindCurrent(int index, IntPtr start, IntPtr length)
@@ -49,18 +45,12 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
         GL.BindBufferRange(GL.GL_UNIFORM_BUFFER, (uint) index,ID, start, length);
     }
 
-    public void BindTo(int binding, int start = 0, int count = 0)
+    public void BindTo(int binding, int offset, int length)
     {
-        if (GetAlignedIndex(start) != start)
-        {
-            throw new InvalidOperationException("Uniform buffer alignment error");
-        }
-
-        var startPtr = (IntPtr)(start * stride);
-        var length = (IntPtr)((count <= 0 ? size : count) * stride);
-        if ((long)startPtr + (long)length > (size * stride))
+        var startPtr = (IntPtr)offset;
+        if (startPtr + (long)length > size * stride)
             throw new IndexOutOfRangeException();
-        ctx.RequestedStores[binding - 8] = new(this, startPtr, length);
+        ctx.RequestedStores[binding - 8] = new(this, offset, length);
     }
 
     public unsafe ref T Data<T>(int i) where T : unmanaged
@@ -75,7 +65,7 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
             throw new InvalidOperationException();
         }
 
-        return ref ((T*)mapping)[i];
+        return ref ((T*)(mapping + i))[0];
     }
 
 
@@ -89,7 +79,7 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
         return mapping;
     }
 
-    public void EndStreaming(int count)
+    public void EndStreaming(int length)
     {
         if (mapping == IntPtr.Zero) throw new InvalidOperationException("Not mapped!");
         mapping = IntPtr.Zero;

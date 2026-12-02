@@ -12,7 +12,7 @@ public class NullStorageBuffer(int size, int stride) : IStorageBuffer
         buffer.Dispose();
     }
 
-    public int GetAlignedIndex(int input) => input;
+    public int GetAlignedOffset(int input) => input;
 
     public void SetData<T>(T[] array, int start = 0, int length = -1) where T : unmanaged
     {

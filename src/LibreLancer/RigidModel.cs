@@ -231,8 +231,7 @@ namespace LibreLancer
                 WorldMatrixHandle handle;
                 handle.Source = (Matrix4x4*) &src;
                 handle.ID = ulong.MaxValue;
-                ltBuffer.LightsStorage.BindTo(10, lightHandle.BufferOffset,
-                    Math.Min(1, (int)lightHandle.Uniform.LightCount));
+                ltBuffer.Bind(ref lightHandle);
                 mat.Render.World = handle;
                 mat.Render.MaterialAnim = ma;
                 mat.Render.OpacityMultiplier = opacity;

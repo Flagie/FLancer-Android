@@ -280,9 +280,9 @@ internal class GLRenderContext : IRenderContext
             cameraBuffer = CreateStorageBuffer(1, sizeof(CameraMatrices));
             cameraBuffer.BeginStreaming();
             cameraBuffer.Data<CameraMatrices>(0) = matrices;
-            cameraBuffer.EndStreaming(1);
+            cameraBuffer.EndStreaming(sizeof(CameraMatrices));
             uploadCameraTag = cameraTag;
-            cameraBuffer.BindTo(8,0,1);
+            cameraBuffer.BindTo(8,0,sizeof(CameraMatrices));
         }
     }
 
@@ -372,7 +372,7 @@ internal class GLRenderContext : IRenderContext
         matrices.CameraPosition = Vector3.Zero;
     }
 
-    public void ApplyShader(IShader shader)
+    public unsafe void ApplyShader(IShader shader)
     {
         // Set camera.
         if (cameraTag != uploadCameraTag)
@@ -381,7 +381,7 @@ internal class GLRenderContext : IRenderContext
             cameraBuffer.Data<CameraMatrices>(0) = matrices;
             cameraBuffer.EndStreaming(1);
             uploadCameraTag = cameraTag;
-            cameraBuffer.BindTo(8, 0, 1);
+            cameraBuffer.BindTo(8, 0, sizeof(CameraMatrices));
         }
 
         var gShader = (GLShader)shader;
