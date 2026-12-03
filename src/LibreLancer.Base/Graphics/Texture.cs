@@ -81,6 +81,7 @@ public abstract class Texture : IDisposable
                 default:
                     throw new NotImplementedException();
             }
+            return rgba;
         }
         return bytes;
     }
