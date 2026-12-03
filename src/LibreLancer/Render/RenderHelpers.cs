@@ -112,7 +112,7 @@ namespace LibreLancer.Render
                 return lights;
             }
 
-            lights.Lights.Nebula0 = lightning.Value;
+            lights.Lights.Nebula[0] = lightning.Value;
             lights.Lights.NebulaCount = 1;
             return lights;
 		}

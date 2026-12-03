@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using LibreLancer.Data.Schema.Universe;
 
 namespace LibreLancer.Data.GameData.World;
@@ -105,22 +106,24 @@ public class Zone : NicknameItem
 
     public float ScaledDistance(Vector3 point)
     {
+        if(data.Shape == ShapeKind.Sphere)
+            return Vector3.Distance(data.Position, point) / data.Size.X;
+
+        var offset = point - data.Position;
+        var local = data.Shape == ShapeKind.Sphere
+            ? offset
+            : Vector3.Transform(offset, Matrix4x4.Transpose(data.RotationMatrix));
+
         switch (data.Shape)
         {
-            case ShapeKind.Sphere:
-                return Vector3.Distance(data.Position, point) / data.Size.X;
             case ShapeKind.Box:
             {
-                //Not really right
-                var max = Math.Max(Math.Max(data.Size.X, data.Size.Y), data.Size.Z);
-                return Vector3.Distance(data.Position, point) / max;
+                var t = Vector3.Abs(local) / (data.Size * 0.5f);
+                return float.MaxNative(t.X, float.MaxNative(t.Y, t.Z));
             }
             case ShapeKind.Ellipsoid:
             {
-                //Transform point
-                point = Vector3.Transform(point, _shape.Box.R) - _shape.Box.P;
-                //Test
-                return PrimitiveMath.EllipsoidFunction(Vector3.Zero, data.Size, point);
+                return (local / data.Size).Length();
             }
             //We don't support cylinder/ring scaled distance
             default:

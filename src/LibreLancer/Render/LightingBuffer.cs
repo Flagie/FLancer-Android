@@ -135,24 +135,8 @@ public class LightingBuffer : IDisposable
 
         if (!arrayIndices.TryGetValue(lighting.Lights, out var instance))
         {
-            int enabledCount = 0;
-            int start = idx;
-            for (var i = 0; i < lighting.SourceLighting.Lights.Count; i++)
-            {
-                if (!lighting.Lights.SourceEnabled[i])
-                {
-                    continue;
-                }
-                AddLight(ref lighting.SourceLighting.Lights[i].Light);
-                enabledCount++;
-            }
-            if (lighting.Lights.NebulaCount > 0)
-            {
-                AddLight(ref lighting.Lights.Nebula0);
-                enabledCount++;
-            }
-            idx = LightsStorage.GetAlignedOffset(idx);
-            instance = new(start, enabledCount);
+            var ltInstance = PushNoCache(ref lighting);
+            instance = new(ltInstance.BufferOffset, (int)ltInstance.Uniform.LightCount);
             arrayIndices[lighting.Lights] = instance;
         }
         data.LightCount = instance.Count;

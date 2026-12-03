@@ -49,10 +49,19 @@ namespace LibreLancer.Render
         [StructLayout(LayoutKind.Sequential)]
         public struct LightsArray : IEquatable<LightsArray>
         {
+            public const int NebulaMax = 1; // Increase if we enable more than one nebula lightning
+
             public int SourceID;
             public int NebulaCount;
             public BitArray128 SourceEnabled;
-            public RenderLight Nebula0;
+            public InlineDirectionalLight Nebula;
+
+            [System.Runtime.CompilerServices.InlineArray(NebulaMax)]
+            public struct InlineDirectionalLight
+            {
+                public DirectionalLight _0;
+            }
+            private InlineDirectionalLight nebulaArray;
 
             public static bool operator ==(LightsArray left, LightsArray right)
             {

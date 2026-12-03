@@ -7,12 +7,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using LibreLancer.Data;
-using LibreLancer.Data.GameData;
 using LibreLancer.Data.GameData.World;
 using LibreLancer.Graphics;
 using LibreLancer.Render.Materials;
 using LibreLancer.Resources;
-using ZoneShape = LibreLancer.Data.Schema.Universe.ZoneShape;
 
 namespace LibreLancer.Render
 {
@@ -22,20 +20,23 @@ namespace LibreLancer.Render
         private Random rand;
         private Billboards billboards;
         private List<ExteriorPuff> Exterior = [];
+        private List<CloudRenderer> Interior = [];
         private SystemRenderer sysr;
         private TexturePanelCollection sprites;
 
         private int puffId = 0;
         private int puffsIdx = -1;
         private VertexBillboardColor2[] puffVertices = [];
-        private InteriorPuff[] interiorPuffs = null!;
 
         private double dynLightningTimer = 0.0;
         private bool dynLightningActive = false;
-        private Vector3 dynamicLightningPos = Vector3.Zero;
+        private Vector3 dynamicLightningDirection = Vector3.UnitZ;
 
         private double cldLightningTimer = 0.0;
         private bool cldLightningActive = false;
+
+        private uint noiseFrame;
+        private uint seed;
 
 
 		public NebulaRenderer(Nebula n, Game g, SystemRenderer sysr)
@@ -44,6 +45,7 @@ namespace LibreLancer.Render
             billboards = g.GetService<Billboards>()!;
             this.sysr = sysr;
             sprites = new TexturePanelCollection();
+            seed = CrcTool.FLModelCrc(Nebula.Zone!.Nickname);
             foreach (var f in n.TexturePanels)
             {
                 f.Load(sysr.ResourceManager);
@@ -51,17 +53,21 @@ namespace LibreLancer.Render
             }
 
             rand = new Random();
-			if (n.HasInteriorClouds)
-			{
-				interiorPuffs = new InteriorPuff[n.InteriorCloudCount];
-				for (var i = 0; i < n.InteriorCloudCount; i++)
-					interiorPuffs[i].Spawned = false;
-			}
 
 			GenerateExteriorPuffs();
+            ResetInteriorPuffs();
 			// Set Timers
-			dynLightningTimer = Nebula.DynamicLightningGap;
-			bckLightningTimer = Nebula.BackgroundLightningGap;
+			dynLightningTimer = -Nebula.DynamicLightningGap;
+			bckLightningTimer = -Nebula.BackgroundLightningGap;
+        }
+
+        public void ResetInteriorPuffs()
+        {
+            Interior = new();
+            foreach (var cld in Nebula.InteriorClouds)
+            {
+                Interior.Add(new CloudRenderer(this, cld, sprites, rand));
+            }
         }
 
 		public bool FogTransitioned()
@@ -75,6 +81,8 @@ namespace LibreLancer.Render
                 return 1f;
             return CalculateTransition(Nebula.Zone);
         }
+
+        float GetZoneEntryPercent(Zone zone) => MathHelper.Clamp(1 - zone.ScaledDistance(sysr.Camera.Position), 0, 1);
 
         private float CalculateTransition(Zone zone)
 		{
@@ -93,37 +101,28 @@ namespace LibreLancer.Render
 
         private Color4 GetFogColor()
         {
-            return bckLightningActive ? Nebula.BackgroundLightningColor : Nebula.FogColor;
+            var color = Nebula.FogColor.Rgb;
+            if (bckLightningActive)
+                color += Nebula.BackgroundLightningColor.Rgb * RenderNoise.SampleLightning((int)(noiseFrame >> 1));
+            return new Color4(color, 1.0f);
         }
 
-		public void Update(double elapsed)
+		public void Update(double elapsed, double totalTime)
         {
-            if (!Nebula.Zone!.ContainsPoint(sysr.Camera.Position))
+            noiseFrame = (uint)((long)(totalTime * 60.0) + seed);
+            var pos = sysr.Camera.Position;
+            if (!Nebula.Zone!.ContainsPoint(pos))
             {
                 return;
             }
 
             UpdateBackgroundLightning(elapsed);
             UpdateDynamicLightning(elapsed);
-            UpdateCloudLightning(elapsed);
+            var ep = GetZoneEntryPercent(Nebula.Zone);
 
-            if (!Nebula.HasInteriorClouds)
+            for (int i = 0; i < Interior.Count; i++)
             {
-                return;
-            }
-
-            for (var i = 0; i < Nebula.InteriorCloudCount; i++)
-            {
-                if (!interiorPuffs[i].Spawned ||
-                    Vector3.Distance(interiorPuffs[i].Position, sysr.Camera.Position) > Nebula.InteriorCloudMaxDistance)
-                {
-                    interiorPuffs[i].Color = GetPuffColor();
-                    interiorPuffs[i].Shape = sprites.GetShape(Nebula.InteriorCloudShapes!.GetNext(rand));
-                    interiorPuffs[i].Position = sysr.Camera.Position + RandomPointSphere(Nebula.InteriorCloudMaxDistance);
-                    interiorPuffs[i].Spawned = true;
-                    interiorPuffs[i].Velocity = rand.NextUnitVector() * Nebula.InteriorCloudDrift;
-                }
-                interiorPuffs[i].Position += interiorPuffs[i].Velocity * (float)elapsed;
+                Interior[i].Update(elapsed, sysr.Camera, ep, noiseFrame, rand);
             }
         }
 
@@ -135,77 +134,24 @@ namespace LibreLancer.Render
             // Vanilla St03 has lightning but with 0 duration
 			if (!Nebula.BackgroundLightning || Nebula.BackgroundLightningDuration == 0)
 				return;
-			bckLightningTimer -= elapsed;
-			if (!bckLightningActive)
-			{
-				if (bckLightningTimer <= 0.0)
-				{
-					bckLightningActive = true;
-					bckLightningTimer = Nebula.BackgroundLightningDuration;
-				}
-			}
-			else
-			{
-				if (bckLightningTimer <= 0.0)
-				{
-					bckLightningActive = false;
-					bckLightningTimer = Nebula.BackgroundLightningGap;
-				}
-			}
+            bckLightningActive = VariedTimer.Timestep(ref bckLightningTimer, elapsed, Nebula.BackgroundLightningDuration,
+                Nebula.BackgroundLightningGap, rand);
 		}
 
         private void UpdateDynamicLightning(double elapsed)
 		{
 			if (!Nebula.DynamicLightning)
 				return;
-			dynLightningTimer -= elapsed;
-			if (!dynLightningActive)
-			{
-				if (dynLightningTimer <= 0.0)
-				{
-					dynLightningActive = true;
-					dynLightningTimer = Nebula.DynamicLightningDuration;
-					// spawn dynamic lightning
-					dynamicLightningPos = sysr.Camera.Position + RandomPointSphere(Nebula.FogRange.Y);
-				}
-			}
-			else
-			{
-				if (dynLightningTimer <= 0.0)
-				{
-					dynLightningActive = false;
-					dynLightningTimer = Nebula.DynamicLightningGap;
-				}
-			}
-		}
-
-        private void UpdateCloudLightning(double elapsed)
-		{
-			if (!Nebula.CloudLightning)
+            var newActive = VariedTimer.Timestep(ref dynLightningTimer, elapsed, Nebula.DynamicLightningDuration,
+                Nebula.DynamicLightningGap, rand);
+            if (dynLightningActive == false && newActive)
             {
-                return;
+                dynamicLightningDirection = rand.NextUnitVector();
             }
+            dynLightningActive = newActive;
+        }
 
-            cldLightningTimer -= elapsed;
-			if (!cldLightningActive)
-			{
-				if (cldLightningTimer <= 0.0)
-				{
-					cldLightningActive = true;
-					cldLightningTimer = Nebula.CloudLightningDuration;
-				}
-			}
-			else
-			{
-				if (cldLightningTimer <= 0.0)
-				{
-					cldLightningActive = false;
-					cldLightningTimer = Nebula.CloudLightningGap;
-				}
-			}
-		}
-
-		public void GetLighting(out bool FogEnabled, out Color4? Ambient, out Vector2 FogRange, out Color4 FogColor, out RenderLight? lightning)
+		public void GetLighting(out bool FogEnabled, out Color4? Ambient, out Vector2 FogRange, out Color4 FogColor, out DirectionalLight? lightning)
 		{
 			Ambient = Nebula.AmbientColor;
 			FogEnabled = Nebula.FogEnabled;
@@ -217,41 +163,21 @@ namespace LibreLancer.Render
 				var factor = CalculateTransition(ex.Zone!);
 				FogRange.Y = MathHelper.Lerp(FogRange.Y, ex.FogFar, factor);
 			}
-
-			lightning = null;
 			if (dynLightningActive)
 			{
-				var rl = new RenderLight
-                {
-                    Kind = LightKind.Point,
-                    Color = new Color3f(Nebula.DynamicLightningColor.R,
-                        Nebula.DynamicLightningColor.G,
-                        Nebula.DynamicLightningColor.B),
-                    Position = dynamicLightningPos,
-                    Attenuation = new Vector3(1, 0, 0.0000055f),
-                    Range = (int)Nebula.FogRange.Y
-                };
-                lightning = rl;
+                lightning = new(dynamicLightningDirection,
+                    new Color3f(Nebula.DynamicLightningColor.R,
+                    Nebula.DynamicLightningColor.G,
+                    Nebula.DynamicLightningColor.B) * RenderNoise.SampleLightning((int)noiseFrame));
 			}
+            else
+            {
+                lightning = null;
+            }
 		}
 
-		public bool DoLightning(out PointLight lt)
-		{
-			lt = new PointLight();
-			if (dynLightningActive)
-			{
-				lt.Position = new Vector4(dynamicLightningPos, 1);
-				lt.ColorRange = new Vector4(
-					Nebula.DynamicLightningColor.R,
-					Nebula.DynamicLightningColor.G,
-					Nebula.DynamicLightningColor.B,
-					Nebula.FogRange.Y
-				);
-				lt.Attenuation = new Vector4(1, 0, 0.0000055f, 0);
-				return true;
-			}
-			return false;
-		}
+        public bool InExclusionZone(Vector3 position) =>
+            GetExclusion(position) != null;
 
         private NebulaExclusionZone? GetExclusion(Vector3 position)
 		{
@@ -269,11 +195,13 @@ namespace LibreLancer.Render
 			{
 				var ex = GetExclusion(sysr.Camera.Position);
 				if (ex != null)
-				{
 					RenderExclusionZone(buffer, ex);
-				}
-				else
-					RenderInteriorPuffs();
+                var ep = GetZoneEntryPercent(Nebula.Zone);
+                for (int i = 0; i < Interior.Count; i++)
+                {
+                    Interior[i].Draw(sysr.Billboards, sysr.ResourceManager,
+                        ep, noiseFrame);
+                }
 			}
 		}
 
@@ -389,8 +317,8 @@ namespace LibreLancer.Render
 		}
 
         private void GenerateExteriorPuffs()
-		{
-			var rn = new Random((int)CrcTool.FLModelCrc(Nebula.Zone!.Nickname));
+        {
+            var rn = new Random((int)seed);
             var verts = new List<VertexBillboardColor2>();
             GeneratePuffRing(0.25f, rn, verts);
             GeneratePuffRing(0.5f, rn, verts);
@@ -453,84 +381,6 @@ namespace LibreLancer.Render
             public Vector3 Position;
             public NebulaPuffMaterial Material;
         }
-
-        private struct InteriorPuff
-		{
-			public bool Spawned;
-			public Vector3 Position;
-			public Vector3 Velocity;
-			public Color3f Color;
-			public TextureShape Shape;
-		}
-
-        private void RenderInteriorPuffs()
-		{
-			if (Nebula.HasInteriorClouds)
-			{
-				for (var i = 0; i < Nebula.InteriorCloudCount; i++)
-				{
-					if (!interiorPuffs[i].Spawned)
-						continue;
-					var distance = Vector3.Distance(interiorPuffs[i].Position, sysr.Camera.Position);
-					var alpha = Nebula.InteriorCloudMaxAlpha;
-					if (distance > Nebula.InteriorCloudFadeDistance.X && distance < Nebula.InteriorCloudFadeDistance.Y)
-					{
-						var distanceDiff = Nebula.InteriorCloudFadeDistance.Y - Nebula.InteriorCloudFadeDistance.X;
-						var current = distance - Nebula.InteriorCloudFadeDistance.X;
-						alpha -= (alpha * (distanceDiff - current) / distanceDiff);
-					}
-					if (distance < Nebula.InteriorCloudFadeDistance.X)
-						alpha = 0;
-					var shape = interiorPuffs[i].Shape;
-					Color4 c = new Color4(interiorPuffs[i].Color, alpha);
-					if (cldLightningActive)
-					{
-						c *= Nebula.CloudLightningColor;
-					}
-					billboards.Draw(
-						(Texture2D)sysr.ResourceManager.FindTexture(shape.Texture)!,
-						interiorPuffs[i].Position,
-						new Vector2(Nebula.InteriorCloudRadius),
-						c,
-						new Vector2(shape.Dimensions.X, shape.Dimensions.Y),
-						new Vector2(shape.Dimensions.X + shape.Dimensions.Width, shape.Dimensions.Y),
-						new Vector2(shape.Dimensions.X, shape.Dimensions.Y + shape.Dimensions.Height),
-						new Vector2(shape.Dimensions.X + shape.Dimensions.Width, shape.Dimensions.Y + shape.Dimensions.Height),
-						0,
-						SortLayers.OBJECT
-					);
-				}
-			}
-		}
-
-        private Vector3 RandomPointSphere(float radius)
-		{
-			var phi = (rand.NextDouble() * (2 * Math.PI));
-			var costheta = (-1 + (rand.NextDouble() * 2));
-			var u = rand.NextDouble();
-
-			var theta = Math.Acos(costheta);
-			var r = radius * Math.Pow(u, 1.0 / 3.0);
-
-			var x = r * Math.Sin(theta) * Math.Cos(phi);
-			var y = r * Math.Sin(theta) * Math.Sin(phi);
-			var z = r * Math.Cos(theta);
-			return new Vector3((float)x, (float)y, (float)z);
-		}
-
-        private Color3f GetPuffColor()
-		{
-			var lerpval = rand.NextDouble();
-			var c = Easing.EaseColorRGB(
-				EasingTypes.Linear,
-				(float)lerpval,
-				0,
-				1,
-				Nebula.InteriorCloudColorA,
-				Nebula.InteriorCloudColorB
-			);
-			return new Color3f(c.R, c.G, c.B);
-		}
 
         private NebulaInteriorMaterial? fillMaterial;
 

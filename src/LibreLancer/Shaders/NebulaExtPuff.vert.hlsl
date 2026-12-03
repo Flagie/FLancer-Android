@@ -31,7 +31,7 @@ Output main(VSInput input)
 
     float2 dim = input.dimensions.xy;
     float s = sin(input.dimensions.z);
-    float c = sin(input.dimensions.z);
+    float c = cos(input.dimensions.z);
     float3 up = c * srcRight - s * srcUp;
     float3 right = s * srcRight + c * srcUp;
     float3 pos = worldPos + (right * dim.x) + (up * dim.y);

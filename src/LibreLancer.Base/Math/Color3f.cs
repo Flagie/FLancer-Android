@@ -4,6 +4,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace LibreLancer;
 
@@ -51,32 +52,20 @@ public struct Color3f : IEquatable<Color3f>
         return $"[R:{R}, G:{G}, B:{B}]";
     }
 
-    public static Color3f operator *(Color3f a, Color3f b)
-    {
-        return new Color3f(
-            a.R * b.R,
-            a.G * b.G,
-            a.B * b.B
-        );
-    }
+    public static implicit operator Vector3(Color3f c) => Unsafe.BitCast<Color3f, Vector3>(c);
+    public static implicit operator Color3f(Vector3 v) => Unsafe.BitCast<Vector3, Color3f>(v);
 
-    public static Color3f operator *(Color3f a, float b)
-    {
-        return new Color3f(
-            a.R * b,
-            a.G * b,
-            a.B * b
-        );
-    }
+    public static Color3f operator *(Color3f a, Color3f b) => (Vector3)a * (Vector3)b;
 
-    public static Color3f operator +(Color3f a, Color3f b)
-    {
-        return new Color3f(
-            a.R + b.R,
-            a.G + b.G,
-            a.B + b.B
-        );
-    }
+    public static Color3f operator *(Color3f a, float b) => (Vector3)a * b;
+
+    public static Color3f operator +(Color3f a, Color3f b) => (Vector3)a + (Vector3)b;
+
+    public static Color3f operator -(Color3f a, Color3f b) => (Vector3)a - (Vector3)b;
+
+    public static Color3f Clamp(Color3f n, Color3f min, Color3f max) => MathHelper.Clamp(n, min, max);
+
+
 
     public override int GetHashCode()
     {

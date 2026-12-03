@@ -2012,26 +2012,25 @@ public class GameItemDb
             n.SunBurnthroughIntensity = nbl.NebulaLights[0].SunBurnthroughIntensity ?? 1f;
         }
 
-        if (nbl.Clouds.Count > 0)
+        foreach (var clds in nbl.Clouds)
         {
-            var clds = nbl.Clouds[0];
-
-            if (clds.PuffShape.Count > 0)
+            n.InteriorClouds.Add(new()
             {
-                n.HasInteriorClouds = true;
-                n.InteriorCloudShapes = new WeightedRandomCollection<string>(
-                    clds.PuffShape.ToArray(),
-                    clds.PuffWeights
-                );
-                n.InteriorCloudColorA = clds.PuffColorA!.Value;
-                n.InteriorCloudColorB = clds.PuffColorB!.Value;
-                n.InteriorCloudRadius = clds.PuffRadius!.Value;
-                n.InteriorCloudCount = clds.PuffCount!.Value;
-                n.InteriorCloudMaxDistance = clds.MaxDistance!.Value;
-                n.InteriorCloudMaxAlpha = clds.PuffMaxAlpha ?? 1f;
-                n.InteriorCloudFadeDistance = clds.NearFadeDistance!.Value;
-                n.InteriorCloudDrift = clds.PuffDrift!.Value;
-            }
+                Shapes = new WeightedRandomCollection<string>( clds.PuffShape.ToArray(), clds.PuffWeights),
+
+                Count = clds.PuffCount,
+                Drift = clds.PuffDrift,
+                ColorA = clds.PuffColorA,
+                ColorB = clds.PuffColorB ?? clds.PuffColorA,
+                PuffRadius = clds.PuffRadius,
+                MaxDistance = clds.MaxDistance,
+                MaxAlpha = clds.PuffMaxAlpha,
+                FadeDistance = clds.NearFadeDistance,
+                LightningDuration = clds.LightningDuration,
+                LightningGap = clds.LightningGap,
+                LightningColor = clds.LightningColor,
+                LightningIntensity = clds.LightningIntensity
+            });
         }
 
         if (nbl.Exterior is { Shape.Count: > 0 })
@@ -2095,15 +2094,6 @@ public class GameItemDb
             n.DynamicLightningGap = nbl.DynamicLightning.Gap;
             n.DynamicLightningColor = nbl.DynamicLightning.Color;
             n.DynamicLightningDuration = nbl.DynamicLightning.Duration;
-        }
-
-        if (nbl.Clouds.Count > 0 && nbl.Clouds[0].LightningDuration != null)
-        {
-            n.CloudLightning = true;
-            n.CloudLightningDuration = nbl.Clouds[0].LightningDuration!.Value;
-            n.CloudLightningColor = nbl.Clouds[0].LightningColor!.Value;
-            n.CloudLightningGap = nbl.Clouds[0].LightningGap!.Value;
-            n.CloudLightningIntensity = nbl.Clouds[0].LightningIntensity!.Value;
         }
 
         foreach (var ex in n.ExclusionZones)

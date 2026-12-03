@@ -2,10 +2,13 @@ using System;
 
 namespace LibreLancer.Render;
 
-partial class TractorBeamRenderer
+public static class RenderNoise
 {
-    private static float SampleNoise(int index) =>
-        _noise[index & 0xFFF] * (1.0f / 255f);
+    public static float Sample(int index) =>
+        _noise[index & 0xFFF] * (1.0f / 255f); //Max value in array is 0xAA/170. Return [0, 0.667] interval.
+
+    public static float SampleLightning(int index) =>
+        _noise[index & 0xFFF] * (1.0f / 170f); //Max value in array is 0xAA/170. Return [0,1] interval.
 
     private static ReadOnlySpan<byte> _noise =>
     [

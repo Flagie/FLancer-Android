@@ -46,8 +46,8 @@ public partial class TractorBeamRenderer : ObjectRenderer
 
         for (var i = 1; i <= segCount; i++)
         {
-            var noise0 = SampleNoise(noiseOffset + i - 1);
-            var noise1 = SampleNoise(noiseOffset + i);
+            var noise0 = RenderNoise.Sample(noiseOffset + i - 1);
+            var noise1 = RenderNoise.Sample(noiseOffset + i);
 
             var offset0 = (-2.5f + (noise0) * 5f) * offsetDir;
             var offset1 = (-2.5f + (noise1) * 5f) * offsetDir;

@@ -38,23 +38,8 @@ public class Nebula
     public float BackgroundLightningDuration;
     public float BackgroundLightningGap;
     public Color4 BackgroundLightningColor;
-    //Cloud Lightning
-    public bool CloudLightning;
-    public float CloudLightningDuration;
-    public float CloudLightningGap;
-    public float CloudLightningIntensity;
-    public Color4 CloudLightningColor;
     //Interior
-    public bool HasInteriorClouds = false;
-    public WeightedRandomCollection<string>? InteriorCloudShapes;
-    public Color3f InteriorCloudColorA;
-    public Color3f InteriorCloudColorB;
-    public int InteriorCloudRadius;
-    public int InteriorCloudCount;
-    public int InteriorCloudMaxDistance;
-    public Vector2 InteriorCloudFadeDistance;
-    public float InteriorCloudMaxAlpha;
-    public float InteriorCloudDrift;
+    public List<NebulaClouds> InteriorClouds = [];
     //Sun burnthrough
     public float SunBurnthroughScale;
     public float SunBurnthroughIntensity;
@@ -68,7 +53,7 @@ public class Nebula
             ? null
             : newZones!.GetValueOrDefault(Zone.Nickname);
         o.ExteriorCloudShapes = ExteriorCloudShapes?.Clone();
-        o.InteriorCloudShapes = InteriorCloudShapes?.Clone();
+        o.InteriorClouds = InteriorClouds.Select(x => x.Clone()).ToList();
         if (ExclusionZones != null)
             o.ExclusionZones = ExclusionZones.Select(x => x.Clone(newZones)).ToList();
         return o;

@@ -59,6 +59,9 @@ public static class MathHelper
     public static T Clamp<T>(T n, T min, T max) where T : IBinaryNumber<T>
         => T.MinNative(T.MaxNative(n, min), max);
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector3 Clamp(Vector3 n, Vector3 min, Vector3 max)
+        => Vector3.MinNative(Vector3.MaxNative(n, min), max);
 
     public static float Lerp(float value1, float value2, float amount) =>
         float.MultiplyAddEstimate(amount, value2 - value1, value1);

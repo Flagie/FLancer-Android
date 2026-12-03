@@ -177,14 +177,14 @@ namespace LibreLancer.Render
                 model.Update(game.TotalTime);
             }
 
-            foreach (var field in AsteroidFields!)
+            foreach (var field in AsteroidFields)
             {
                 field.Update(camera);
             }
 
             foreach (var nebula in Nebulae)
             {
-                nebula.Update(elapsed);
+                nebula.Update(elapsed, game.TotalTime);
             }
 
             for (var i = tempFx.Count - 1; i >= 0; i--)
@@ -488,6 +488,7 @@ namespace LibreLancer.Render
                 rstate.DepthRange = new Vector2(0, 1);
             }
 
+            Commands.LightsBuffer.Bind(ref LightingInstance.Empty);
             OpaqueHook?.Invoke();
             // Transparent Pass
             rstate.DepthWrite = false;

@@ -12,31 +12,31 @@ namespace LibreLancer.Data.Schema.Universe;
 public partial class NebulaClouds
 {
     [Entry("max_distance")]
-    public int? MaxDistance;
+    public int MaxDistance = 1500;
     [Entry("puff_count")]
-    public int? PuffCount;
+    public int PuffCount;
     [Entry("puff_radius")]
-    public int? PuffRadius;
+    public int PuffRadius = 50;
     [Entry("puff_colora")]
-    public Color3f? PuffColorA;
+    public Color3f PuffColorA;
     [Entry("puff_colorb")]
     public Color3f? PuffColorB;
     [Entry("puff_max_alpha")]
-    public float? PuffMaxAlpha;
+    public float PuffMaxAlpha = 0.75f;
     [Entry("puff_shape", Multiline = true)]
     public List<string> PuffShape = [];
     [Entry("puff_weights")]
     public int[] PuffWeights = [];
     [Entry("puff_drift")]
-    public float? PuffDrift;
+    public float PuffDrift = 0;
     [Entry("near_fade_distance")]
-    public Vector2? NearFadeDistance;
+    public Vector2 NearFadeDistance = new (50, 100);
     [Entry("lightning_intensity")]
-    public float? LightningIntensity;
+    public float LightningIntensity;
     [Entry("lightning_color")]
-    public Color4? LightningColor;
+    public Color3f LightningColor;
     [Entry("lightning_gap")]
-    public float? LightningGap;
+    public float LightningGap;
     [Entry("lightning_duration")]
-    public float? LightningDuration;
+    public float LightningDuration;
 }

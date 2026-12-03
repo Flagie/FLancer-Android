@@ -48,4 +48,30 @@ public static class RandomExtensions
         var res = Vector128.MultiplyAddEstimate(s, Vector128.Create<float>(Multiplier), Vector128.Create<float>(-1));
         return Vector3.Normalize(res.AsVector3());
     }
+
+    public static Vector3 NextOnUnitSphere(this Random rnd)
+    {
+        var cos = rnd.NextFloat(-1, 1);
+        var theta = MathF.Acos(cos);
+        var phi = rnd.NextSingle() * (2 * MathF.PI);
+        var sin = MathF.Sin(theta);
+        return new Vector3(
+            MathF.Sin(phi) * sin,
+            MathF.Cos(theta),
+            MathF.Cos(phi) * sin
+        );
+    }
+
+    public static Vector3 NextInsideSphere(this Random rnd, float radius)
+    {
+        var scaled = MathF.Pow(rnd.NextSingle(), 1f / 3f) * radius;
+        var cos = rnd.NextFloat(-1, 1);
+        var sin = MathF.Sqrt(1f - cos * cos) * scaled;
+        var phi = rnd.NextSingle() * (2 * MathF.PI);
+        return new Vector3(
+            MathF.Sin(phi) * sin,
+            cos * scaled,
+            MathF.Cos(phi) * sin
+        );
+    }
 }

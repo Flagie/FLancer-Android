@@ -9,7 +9,9 @@ namespace LibreLancer;
 
 public class WeightedRandomCollection<T>
 {
-    private T[] items;
+    public int Count => Items.Length;
+
+    public T[] Items;
     private float[] cutoffs = null!;
     private int[] weights = null!;
     private float max;
@@ -28,7 +30,7 @@ public class WeightedRandomCollection<T>
         }
 
         CalculateCutoffs(weights);
-        this.items = items.ShallowCopy() ?? [];
+        this.Items = items.ShallowCopy() ?? [];
     }
 
     private void CalculateCutoffs(int[] inWeights)
@@ -46,21 +48,26 @@ public class WeightedRandomCollection<T>
 
     private WeightedRandomCollection(WeightedRandomCollection<T> collection)
     {
-        items = collection.items.ShallowCopy() ?? [];
+        Items = collection.Items.ShallowCopy() ?? [];
         cutoffs = collection.cutoffs.ShallowCopy() ?? [];
         max = collection.max;
         weights = collection.weights;
     }
 
-    public T GetNext(Random random)
+    public int GetNextIndex(Random random)
     {
-        var val = (float)(random.NextDouble() * max);
+        var val = random.NextSingle() * max;
         for (var i = 0; i < cutoffs.Length; i++)
         {
             if (val < cutoffs[i])
-                return items[i];
+                return i;
         }
-        return items[^1];
+        return Items.Length - 1;
+    }
+
+    public T GetNext(Random random)
+    {
+        return Items[GetNextIndex(random)];
     }
 
     public WeightedRandomCollection<T> Clone() => new(this);
