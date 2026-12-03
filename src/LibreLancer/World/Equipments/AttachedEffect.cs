@@ -8,7 +8,7 @@ namespace LibreLancer.World.Equipments;
 public class AttachedEffect : EquipmentObject<EffectEquipment>
 {
     private AttachedSound? sfx;
-    private ParticleEffectRenderer? pfx;
+    public ParticleEffectRenderer? Particles;
 
     static bool UseEffect(EquipmentType type) =>
         type != EquipmentType.Cutscene &&
@@ -35,7 +35,7 @@ public class AttachedEffect : EquipmentObject<EffectEquipment>
         var particles = equipment.Effect?.GetEffect(resources);
         if (particles != null)
         {
-            pfx = new ParticleEffectRenderer(particles);
+            Particles = new ParticleEffectRenderer(particles);
         }
     }
 
@@ -51,17 +51,17 @@ public class AttachedEffect : EquipmentObject<EffectEquipment>
 
     public override void RenderUpdate(double delta)
     {
-        if (pfx != null)
+        if (Particles != null)
         {
             var tr = GetTransform();
-            pfx.SParam = Parent.CoreEquipment.Engine?.Speed ?? 0;
-            pfx.Update(delta, tr);
+            Particles.SParam = Parent.CoreEquipment.Engine?.Speed ?? 0;
+            Particles.Update(delta, tr);
         }
     }
 
     public override void PrepareRender(ICamera camera, NebulaRenderer? nr, SystemRenderer sys, bool parentCull)
     {
-        pfx?.PrepareRender(camera, nr, sys, parentCull);
+        Particles?.PrepareRender(camera, nr, sys, parentCull);
     }
 
     public override void OnRemoved()

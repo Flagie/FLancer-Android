@@ -9,6 +9,7 @@ using LibreLancer.Render.Cameras;
 using LibreLancer.Resources;
 using LibreLancer.Utf.Mat;
 using LibreLancer.World;
+using LibreLancer.World.Equipments;
 
 namespace LancerEdit;
 
@@ -73,20 +74,26 @@ public class PreviewRenderer : IDisposable
         var obj = new GameObject(mdl, resources, true, false);
         obj.SetTransform(Transform3D.Identity);
         world.AddObject(obj);
-        return RenderWorldAndDispose(obj, world, width, height);
+        return RenderWorldAndDispose( world, width, height);
     }
 
-    Texture2D RenderWorldAndDispose(GameObject obj, GameWorld world, int width, int height)
+    Texture2D RenderWorldAndDispose(GameWorld world, int width, int height)
     {
         var restoreTarget = win.RenderContext.RenderTarget;
         var renderTarget = new RenderTarget2D(win.RenderContext, width, height);
         win.RenderContext.RenderTarget = renderTarget;
         win.RenderContext.PushViewport(0, 0, width, height);
         win.RenderContext.Cull = true;
-        //HACK: Fix up renderer objects to not need this step
-        renderer.objects = new List<ObjectRenderer>();
-        obj.PrepareRender(camera, null, renderer);
         //Update preview world
+        // This is a hack, to be fixed when ObjectRenderer and RenderUpdate are next
+        // refactored.
+        foreach (var obj in world.Objects)
+        {
+            foreach (var c in obj.EquipmentOfType<AttachedEffect>())
+            {
+                c.Particles?.Instance?.Pool = renderer.FxPool;
+            }
+        }
         world.Update(1 / 60.0f);
         for(int i = 0; i < 120; i++)
             world.RenderUpdate(1 / 30.0f);
@@ -125,7 +132,7 @@ public class PreviewRenderer : IDisposable
         obj.SetTransform(Transform3D.Identity);
         world.AddObject(obj);
         obj.Register(world); //no physics but register method called
-        return RenderWorldAndDispose(obj, world, width, height);
+        return RenderWorldAndDispose( world, width, height);
     }
 
     public void Dispose()

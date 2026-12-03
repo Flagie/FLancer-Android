@@ -14,7 +14,7 @@ namespace LibreLancer.Render
 		public float SParam = 0f;
 		public bool Active = true;
         private SystemRenderer sys = null!;
-        private ParticleEffectInstance? fx;
+        public ParticleEffectInstance? Instance;
         public bool Finished = false;
         public int Index; // needed to fix fuses spawning multiple fx on top of each-other
         public Hardpoint? Attachment;
@@ -34,17 +34,17 @@ namespace LibreLancer.Render
                 return;
             }
 
-            fx = new ParticleEffectInstance(effect);
+            Instance = new ParticleEffectInstance(effect);
 		}
 
         public void Restart()
         {
-            fx?.Reset();
+            Instance?.Reset();
         }
 
         public override bool PrepareRender(ICamera camera, NebulaRenderer? nr, SystemRenderer sys, bool forceCull)
         {
-            if (fx == null)
+            if (Instance == null)
             {
                 return false;
             }
@@ -52,22 +52,22 @@ namespace LibreLancer.Render
             this.sys = sys;
             cameraPos = camera.Position;
             dist = Vector3.DistanceSquared(pos, camera.Position);
-            fx.Resources = sys.ResourceManager;
+            Instance.Resources = sys.ResourceManager;
             if (Active && dist < Math.Pow(20000, 2) && !forceCull)
             {
                 sys.AddObject(this);
-                fx.Pool = sys.FxPool;
-                fx.UpdateCull(camera);
+                Instance.Pool = sys.FxPool;
+                Instance.UpdateCull(camera);
                 return true;
             }
 
-            fx.Pool = null!;
+            Instance.Pool = null!;
             return false;
         }
 
 		public override void Update(double time, Transform3D transform)
 		{
-            if (fx == null)
+            if (Instance == null)
             {
                 return;
             }
@@ -84,9 +84,9 @@ namespace LibreLancer.Render
             }
 
             tr = transform.Matrix();
-            fx.Update(time, tr, SParam);
-            fx.DrawIndex = Index;
-            if (fx.IsFinished())
+            Instance.Update(time, tr, SParam);
+            Instance.DrawIndex = Index;
+            if (Instance.IsFinished())
             {
                 Finished = true;
             }
@@ -94,21 +94,21 @@ namespace LibreLancer.Render
 
 		public override void Draw(ICamera camera, CommandBuffer commands, SystemLighting lights, NebulaRenderer nr)
 		{
-            if (fx == null)
+            if (Instance == null)
             {
                 return;
             }
 
-            if(!fx.Culled)
+            if(!Instance.Culled)
             {
-                fx.Draw(tr,SParam);
+                Instance.Draw(tr,SParam);
             }
         }
 
         // nice name in debugger window
         public override string ToString()
         {
-            return fx == null ? "Null ParticleFx" : $"[{this.GetType().Name}] {fx.Effect.Nickname}";
+            return Instance == null ? "Null ParticleFx" : $"[{this.GetType().Name}] {Instance.Effect.Nickname}";
         }
     }
 }

@@ -21,6 +21,7 @@ namespace LibreLancer.Render
         private int NebulaVersion = -1;
 
         private Vector3 pos;
+        private Vector3 nebulaCheckPos;
         private bool inited = false;
         private SystemRenderer? sysr;
 
@@ -39,12 +40,8 @@ namespace LibreLancer.Render
 
         public override void Update(double elapsed, Transform3D transform)
         {
-            if (sysr == null)
-            {
-                return;
-            }
-
             World = transform.Matrix();
+            pos = transform.Position;
             if (RenderScale != 1f)
             {
                 World = Matrix4x4.CreateScale(RenderScale) * World;
@@ -72,13 +69,6 @@ namespace LibreLancer.Render
                 {
                     spinZ -= 2 * Math.PI;
                 }
-            }
-
-            if (NebulaVersion != sysr.ZoneVersion || pos != transform.Position && sysr != null)
-            {
-                pos = transform.Position;
-                Nebula = sysr.ObjectInNebula(pos);
-                NebulaVersion = sysr.ZoneVersion;
             }
         }
 
@@ -172,6 +162,13 @@ namespace LibreLancer.Render
             }
 
             this.sysr = sys;
+
+            if (NebulaVersion != sysr.ZoneVersion || pos != nebulaCheckPos && sysr != null)
+            {
+                nebulaCheckPos = pos;
+                Nebula = sysr.ObjectInNebula(pos);
+                NebulaVersion = sysr.ZoneVersion;
+            }
 
             if ((sys.DrawNebulae && nr != null && nr.FogTransitionOpacity() >= 1f && Nebula != nr) ||
                 (forceCull && InheritCull))
