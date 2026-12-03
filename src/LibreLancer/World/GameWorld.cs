@@ -434,7 +434,7 @@ namespace LibreLancer.World
 
         const float SelectionDistance = 20000;
 
-        public GameObject? GetSelection(ICamera camera, GameObject self, float x, float y, float vpWidth,
+        public GameObject? GetSelection(ICamera camera, GameObject? self, float x, float y, float vpWidth,
             float vpHeight)
         {
             if (Physics == null)
@@ -447,7 +447,7 @@ namespace LibreLancer.World
             var end = Vector3Ex.UnProject(new Vector3(x, y, 1f), camera.Projection, camera.View, vp);
             var dir = (end - start).Normalized();
 
-            if (!Physics.PointRaycast(self.PhysicsComponent?.Body, start, dir, 50000, false,
+            if (!Physics.PointRaycast(self?.PhysicsComponent?.Body, start, dir, 50000, false,
                     out var point, out var body, out _))
             {
                 return null;
