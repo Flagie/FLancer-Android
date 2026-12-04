@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
-# Configure dotnet cli
+
+# Friendly human greeting.
+echo "Welcome to BuildLL: the build system for LibreLancer."
+echo "Initialising..."
+
+# Configure dotnet CLI.
 export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export MSBUILDTERMINALLOGGER=off
-# Workaround for redhat based systems
+
+# Workaround for Redhat-based systems.
 export OPENSSL_ENABLE_SHA1_SIGNATURES=1
+
 # Define directories.
 SCRIPT_DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )
 source "$SCRIPT_DIR/build.config"
 
-# Dependency Check (Librelancer)
+# Dependency Check (Librelancer).
 "$SCRIPT_DIR/scripts/depcheck_unix" || { echo >&2 "ERROR: Dependency check failed."; exit 1; }
 
-# Check for submodules
+# Check for git submodules.
 if [ ! -f "$SCRIPT_DIR/extern/thorncompiler/CMakeLists.txt" ]; then
     echo "WARNING: Submodules not present Attempting to clone."
     ( cd "$SCRIPT_DIR" ; git submodule update --init --recursive )
@@ -27,6 +34,8 @@ fi
 ere_quote() {
     sed 's/[][\.|$(){}?+*^]/\\&/g' <<< "$*"
 }
+
+# Check available dotnet version.
 DOTNET_GREP="^`ere_quote $DOTNET_VERSION`"
 dotnet --list-sdks | grep -E $DOTNET_GREP > /dev/null
 
@@ -35,5 +44,6 @@ if [ $? -ne 0 ]; then
     exit 2
 fi
 
+# Start BuildLL.
 cd "$SCRIPT_DIR"
 dotnet run --project ./scripts/BuildLL/BuildLL.csproj -p:RestoreUseStaticGraphEvaluation=true -- "$@"
