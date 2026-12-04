@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using ImGuiNET;
 using LibreLancer.Physics;
+using LibreLancer.World;
 using LibreLancer.World.Components;
 
 namespace LibreLancer;
@@ -20,6 +21,8 @@ Roll: {10:0.00}
 Mouse Flight: {11}
 World Time: {12:F2}
 ";
+
+    private GameObject? debugSelected;
 
     unsafe void DrawDebugWindow(double delta)
     {
@@ -150,7 +153,7 @@ World Time: {12:F2}
 
             if (showObjectList)
             {
-                Game.Debug.ObjectsWindow(world.Objects);
+                Game.Debug.ObjectsWindow(world.Objects, ref debugSelected);
             }
         });
     }

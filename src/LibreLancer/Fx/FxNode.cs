@@ -16,6 +16,20 @@ namespace LibreLancer.Fx
 		public float NodeLifeSpan = float.MaxValue;
         public AlchemyTransform Transform;
 
+        public FxNode(uint crc, string name)
+        {
+            CRC = crc;
+            Transform = new();
+            NodeName = name;
+        }
+
+        public FxNode(string nodename)
+        {
+            NodeName = nodename;
+            CRC = CrcTool.FLAleCrc(nodename);
+            Transform = new();
+        }
+
 		public FxNode(AlchemyNode ale)
 		{
             if (ale.TryGetParameter (AleProperty.Node_Name, out var temp))
@@ -36,19 +50,6 @@ namespace LibreLancer.Fx
 			if (ale.TryGetParameter (AleProperty.Node_LifeSpan, out temp))
             {
 				NodeLifeSpan = (float)temp.Value;
-			}
-		}
-
-        protected static Matrix4x4 GetAttachment(NodeReference reference, Matrix4x4 attachment)
-		{
-			if (reference.IsAttachmentNode) {
-                return attachment;
-			}
-			else if (reference.Parent == null) {
-				return Matrix4x4.Identity;
-			}
-			else {
-                return GetAttachment(reference.Parent, attachment);
 			}
 		}
 
@@ -73,13 +74,6 @@ namespace LibreLancer.Fx
         public override string ToString()
         {
             return NodeName;
-        }
-
-        public FxNode(string nodename)
-		{
-			NodeName = nodename;
-            CRC = CrcTool.FLAleCrc(nodename);
-            Transform = new();
         }
 	}
 }

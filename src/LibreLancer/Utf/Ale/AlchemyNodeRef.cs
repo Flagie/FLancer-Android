@@ -20,7 +20,7 @@ namespace LibreLancer.Utf.Ale
 			Parent = parent;
 			Index = idx;
 		}
-		public bool IsAttachmentNode {
+		public bool IsEmptyNode {
 			get {
 				return Flag == 1;
 			}

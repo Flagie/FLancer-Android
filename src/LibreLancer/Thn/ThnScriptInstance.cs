@@ -169,7 +169,7 @@ namespace LibreLancer.Thn
                         obj.Object = new GameObject(new ModelResource(drawable, default), Cutscene.ResourceManager,
                             true, false)
                         {
-                            Name = new ObjectName(kv.Value.Name)
+                            Nickname = $"thnobj;{kv.Value.Name}"
                         };
 
                         if (getHpMount)
@@ -199,6 +199,7 @@ namespace LibreLancer.Thn
                     {
                         obj.Object = new GameObject
                         {
+                            Nickname = $"thnpsys;{kv.Value.Name}",
                             RenderComponent = new ParticleEffectRenderer(fx.GetEffect(resman)) { Active = false }
                         };
                     }
@@ -245,8 +246,7 @@ namespace LibreLancer.Thn
                     {
                         obj.Object = new GameObject
                         {
-                            Name = new ObjectName("Marker"),
-                            Nickname = ""
+                            Nickname = $"thnmarker;{kv.Value.Name}"
                         };
                     }
                 }
@@ -256,7 +256,7 @@ namespace LibreLancer.Thn
                     // TODO: Hacky with fidget/placement scripts
                     if (string.IsNullOrEmpty(kv.Value.Actor) || !objects.ContainsKey(kv.Value.Actor))
                     {
-                        obj.Object = new GameObject();
+                        obj.Object = new GameObject() { Nickname = $"thnactor;{kv.Value.Name}" };
                         var costume = gameData.Items.Costumes.Get(template)!;
 
                         var skel = new DfmSkeletonManager(
