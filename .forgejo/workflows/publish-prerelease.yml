@@ -1,13 +1,16 @@
-name: "Publish Release"
+name: "Publish prerelease"
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Development builds"]
+    types: [completed]
+
 jobs:
   date-check:
-    runs-on: codeberg-small #-lazy
+    runs-on: codeberg-tiny-lazy
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Get date
         id: get-date
@@ -23,15 +26,6 @@ jobs:
           pip install requests
           python .forgejo/workflows/remove_prereleases.py -t "${{ secrets.FORGEJO_TOKEN }}" -u "${{ env.FORGEJO_REPOSITORY }}"
 
-      # - name: Publish prerelease
-      #   uses: https://codeberg.org/clambin/publish@v0.9.0
-      #   with:
-      #     github_token: ${{ secrets.FORGEJO_TOKEN }}
-      #     #head: "daily-${{ steps.get-date.outputs.date }}"
-      #     base: "2025.11"
-      #     prerelease: true
-      #     emoji: false
-
       - name: Publish prerelease
         id: publish-release
         shell: bash
@@ -40,7 +34,7 @@ jobs:
             -H 'accept: application/json' \
             -H 'Content-Type: application/json' \
             --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
-            -d '{"body": "Librelancer is split into an SDK and engine-only download to save space and bandwidth. If you are looking to use modding tools, please download the SDK build.\n\nThis is a daily build and may contain bugs. For the latest stable build, please see [here](https://codeberg.org/${{ env.FORGEJO_REPOSITORY }}/releases/latest)", "draft": false, "hide_archive_links": false, "name": "daily-${{ steps.get-date.outputs.date }}",  "prerelease": true,"tag_name": "daily-${{ steps.get-date.outputs.date }}"}' \
+            -d '{"body": "Librelancer is split into an SDK and engine-only download to save space and bandwidth. If you are looking to use modding tools, please download the SDK build.\n\nThis is a daily build and may contain bugs. For the latest stable build, please see [here](https://codeberg.org/${{ env.FORGEJO_REPOSITORY }}/releases/latest)", "draft": false, "hide_archive_links": false, "name": "daily-${{ steps.get-date.outputs.date }}",  "prerelease": true,"tag_name": "daily"}' \
             -X 'POST' \
             'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases'| jq -r '.id')" >> "$FORGEJO_OUTPUT"
 
@@ -98,14 +92,3 @@ jobs:
             -F 'external_url=https://librelancer.net/builds/librelancer-daily-win64.zip' \
             -X 'POST' \
             'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}/assets?name=librelancer-daily-win64.zip'
-
-      # - name: Update description
-      #   shell: bash
-      #   run: |
-      #     curl --fail --no-progress-meter \
-      #       -H 'accept: application/json' \
-      #       -H 'Content-Type: application/jsonv' \
-      #       --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
-      #       -d '{"body": "Librelancer is split into an SDK and engine-only download to save space and bandwidth. If you are looking to use modding tools, please download the SDK build.\n\nThis is a daily build and may contain bugs. For the latest stable build, please see [here](https://codeberg.org/${{ env.FORGEJO_REPOSITORY }}/releases/latest)"' \
-      #       -X 'PATCH' \
-      #       'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}'
