@@ -18,7 +18,7 @@ jobs:
         id: remove-prereleases
         shell: bash
         run: |
-          python -m venv /.venv
+          python -m venv .venv
           source .venv/bin/activate
           pip install requests
           python .forgejo/workflows/remove_prereleases.py
