@@ -40,16 +40,16 @@ jobs:
             -H 'accept: application/json' \
             -H 'Content-Type: application/json' \
             --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
-            -d '{"body": "Librelancer is split into an SDK and engine-only download to save space and bandwidth. If you are looking to use modding tools, please download the SDK build.\n\nThis is a daily build and may contain bugs. For the latest stable build, please see [here](https://codeberg.org/${{ env.FORGEJO_REPOSITORY }}/releases/latest)", "draft": false, "hide_archive_links": false, "name": "daily-${{ steps.get-date.outputs.date }}",  "prerelease": true,"tag_name": "daily-12345"}' \
+            -d '{"body": "Librelancer is split into an SDK and engine-only download to save space and bandwidth. If you are looking to use modding tools, please download the SDK build.\n\nThis is a daily build and may contain bugs. For the latest stable build, please see [here](https://codeberg.org/${{ env.FORGEJO_REPOSITORY }}/releases/latest)", "draft": false, "hide_archive_links": false, "name": "daily-${{ steps.get-date.outputs.date }}",  "prerelease": true,"tag_name": "daily-${{ steps.get-date.outputs.date }}"}' \
             -X 'POST' \
             'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases'| jq -r '.id')" >> "$FORGEJO_OUTPUT"
 
       - name: Attach Ubuntu arm64 SDK daily link to release
         shell: bash
         run: |
-          echo ${{ steps.publish-release.id }}
+          echo ${{ steps.publish-release.outputs.id }}
           curl --fail --no-progress-meter -X 'POST' \
-          'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-ubuntu-arm64.tar.gz' \
+          'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}/assets?name=librelancer-sdk-daily-ubuntu-arm64.tar.gz' \
           -H 'accept: application/json' \
           -H 'Content-Type: multipart/form-data' \
           --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
@@ -64,7 +64,7 @@ jobs:
             --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
             -F 'external_url=https://librelancer.net/builds/librelancer-sdk-daily-ubuntu-amd64.tar.gz' \
             -X 'POST' \
-            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-ubuntu-amd64.tar.gz'
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}/assets?name=librelancer-sdk-daily-ubuntu-amd64.tar.gz'
 
       - name: Attach Windows 64-bit SDK daily link to release
         shell: bash
@@ -75,7 +75,7 @@ jobs:
             --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
             -F 'external_url=https://librelancer.net/builds/librelancer-sdk-daily-win64.zip' \
             -X 'POST' \
-            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-win64.zip'
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}/assets?name=librelancer-sdk-daily-win64.zip'
 
       - name: Attach Linux amd64 engine daily link to release
         shell: bash
@@ -86,7 +86,7 @@ jobs:
             --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
             -F 'external_url=https://librelancer.net/builds/librelancer-daily-ubuntu-amd64.tar.gz' \
             -X 'POST' \
-            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-daily-ubuntu-amd64.tar.gz'
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}/assets?name=librelancer-daily-ubuntu-amd64.tar.gz'
 
       - name: Attach Windows 64-bit engine daily link to release
         shell: bash
@@ -97,7 +97,7 @@ jobs:
             --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
             -F 'external_url=https://librelancer.net/builds/librelancer-daily-win64.zip' \
             -X 'POST' \
-            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-daily-win64.zip'
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}/assets?name=librelancer-daily-win64.zip'
 
       # - name: Update description
       #   shell: bash
@@ -108,4 +108,4 @@ jobs:
       #       --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
       #       -d '{"body": "Librelancer is split into an SDK and engine-only download to save space and bandwidth. If you are looking to use modding tools, please download the SDK build.\n\nThis is a daily build and may contain bugs. For the latest stable build, please see [here](https://codeberg.org/${{ env.FORGEJO_REPOSITORY }}/releases/latest)"' \
       #       -X 'PATCH' \
-      #       'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}'
+      #       'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.outputs.id }}'
