@@ -46,13 +46,12 @@ jobs:
       - name: Attach Ubuntu arm64 SDK daily link to release
         shell: bash
         run: |
-          curl --fail --no-progress-meter \
-            -H 'accept: application/json' \
-            -H 'Content-Type: multipart/form-data' \
-            --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
-            -F 'external_url=https://librelancer.net/builds/librelancer-sdk-daily-ubuntu-arm64.tar.gz' \
-            -X 'POST' \
-            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-ubuntu-arm64.tar.gz'
+          curl --fail --no-progress-meter -X 'POST' \
+          'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-ubuntu-arm64.tar.gz' \
+          -H 'accept: application/json' \
+          -H 'Content-Type: multipart/form-data' \
+          --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+          -F 'external_url=https://librelancer.net/builds/librelancer-sdk-daily-ubuntu-arm64.tar.gz'
 
       - name: Attach Linux amd64 SDK daily link to release
         shell: bash
