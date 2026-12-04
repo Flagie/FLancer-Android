@@ -1,0 +1,96 @@
+name: "Publish Release"
+on:
+  workflow_dispatch:
+jobs:
+  date-check:
+    runs-on: codeberg-small-lazy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get date
+        id: get-date
+        shell: bash
+        run: echo "date=$(date +'%Y.%m.%d.%H.%M')" >> "$FORGEJO_OUTPUT"
+
+      - name: Remove existing prereleases
+        id: remove-prereleases
+        shell: bash
+        run: |
+          pip install requests
+          python .forgejo/workflows/remove_prereleases.py
+
+      - name: Publish prerelease
+        uses: https://codeberg.org/clambin/publish@v0.9.0
+        with:
+          github_token: ${{ secrets.FORGEJO_TOKEN }}
+          head: "nightly-${{ steps.date.outputs.date }}"
+          prerelease: true
+          emoji: false
+
+      - name: Attach Ubuntu arm64 SDK daily link to release
+        shell: bash
+        run: |
+          curl --fail --no-progress-meter \
+            -H 'accept: application/json' \
+            -H 'Content-Type: multipart/form-data' \
+            --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+            -F 'external_url=https://librelancer.net/builds/librelancer-sdk-daily-ubuntu-arm64.tar.gz' \
+            -X 'POST' \
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-ubuntu-arm64.tar.gz'
+
+      - name: Attach Linux amd64 SDK daily link to release
+        shell: bash
+        run: |
+          curl --fail --no-progress-meter \
+            -H 'accept: application/json' \
+            -H 'Content-Type: multipart/form-data' \
+            --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+            -F 'external_url=https://librelancer.net/builds/librelancer-sdk-daily-ubuntu-amd64.tar.gz' \
+            -X 'POST' \
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-ubuntu-amd64.tar.gz'
+
+      - name: Attach Windows 64-bit SDK daily link to release
+        shell: bash
+        run: |
+          curl --fail --no-progress-meter \
+            -H 'accept: application/json' \
+            -H 'Content-Type: multipart/form-data' \
+            --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+            -F 'external_url=https://librelancer.net/builds/librelancer-sdk-daily-win64.zip' \
+            -X 'POST' \
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-sdk-daily-win64.zip'
+
+      - name: Attach Linux amd64 engine daily link to release
+        shell: bash
+        run: |
+          curl --fail --no-progress-meter \
+            -H 'accept: application/json' \
+            -H 'Content-Type: multipart/form-data' \
+            --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+            -F 'external_url=https://librelancer.net/builds/librelancer-daily-ubuntu-amd64.tar.gz' \
+            -X 'POST' \
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-daily-ubuntu-amd64.tar.gz'
+
+      - name: Attach Windows 64-bit engine daily link to release
+        shell: bash
+        run: |
+          curl --fail --no-progress-meter \
+            -H 'accept: application/json' \
+            -H 'Content-Type: multipart/form-data' \
+            --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+            -F 'external_url=https://librelancer.net/builds/librelancer-daily-win64.zip' \
+            -X 'POST' \
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}/assets?name=librelancer-daily-win64.zip'
+
+      - name: Update description
+        shell: bash
+        run: |
+          curl --fail --no-progress-meter \
+            -H 'accept: application/json' \
+            -H 'Content-Type: application/jsonv' \
+            --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+            -d '{"body": "Librelancer is split into an SDK and engine-only download to save space and bandwidth. If you are looking to use modding tools, please download the SDK build.\n\nThis is a daily build and may contain bugs. For the latest stable build, please see [here](https://codeberg.org/${{ env.FORGEJO_REPOSITORY }}/releases/latest)"' \
+            -X 'PATCH' \
+            'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/releases/${{ steps.publish-release.release }}'
