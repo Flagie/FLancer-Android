@@ -27,7 +27,8 @@ jobs:
         uses: https://codeberg.org/clambin/publish@v0.9.0
         with:
           github_token: ${{ secrets.FORGEJO_TOKEN }}
-          #head: "daily-${{ steps.get-date.outputs.date }}"
+          head: "daily-${{ steps.get-date.outputs.date }}"
+          base: "2025.11"
           prerelease: true
           emoji: false
 
