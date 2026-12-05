@@ -37,30 +37,40 @@ namespace LibreLancer.Fx
                 List<EmitterReference> emitters = [];
                 List<AppearanceReference> appearances = [];
                 List<FieldReference> fields = [];
+                NodeReference? controlRoot = null;
 
                 foreach (var nodeRef in effect.Fx)
                 {
-                    FxNode? node = null;
-
-                    if (!nodeRef.IsAttachmentNode)
+                    FxNode node;
+                    bool isControlRoot = false;
+                    if (nodeRef.IsEmptyNode)
                     {
-                        if (!nodesByCrc.TryGetValue(nodeRef.CRC, out node))
+                        isControlRoot = nodeRef.CRC == ControlRootCrc;
+                        node = new FxNode(nodeRef.CRC, isControlRoot
+                            ? "Control Root"
+                            : "Empty Node");
+                    }
+                    else
+                    {
+                        if (!nodesByCrc.TryGetValue(nodeRef.CRC, out var found))
                         {
                             var errorNode = "_error_node_0";
                             var i = 1;
-
                             while (Nodes.ContainsKey(errorNode))
                             {
                                 errorNode = $"_error_node_{i++}";
                             }
 
-                            node = new FxNode(errorNode);
-                            Nodes[errorNode] = node;
+                            found = new FxNode(errorNode);
+                            Nodes[errorNode] = found;
                             FLLog.Error("Fx", effect.Name + " bad node CRC 0x" + nodeRef.CRC.ToString("x"));
                         }
+                        node = found;
                     }
 
-                    NodeReference reference = NodeReference.Create(node!);
+                    NodeReference reference = NodeReference.Create(node);
+                    if (isControlRoot)
+                        controlRoot = reference;
 
                     switch (reference)
                     {
@@ -72,7 +82,7 @@ namespace LibreLancer.Fx
                             break;
                     }
 
-                    reference.IsAttachmentNode = nodeRef.IsAttachmentNode;
+                    reference.IsAttachmentNode = isControlRoot;
                     nodesByIndex.Add(nodeRef.Index, reference);
                 }
 
@@ -80,7 +90,7 @@ namespace LibreLancer.Fx
                 {
                     var nd = nodesByIndex[nodeRef.Index];
 
-                    if (nodeRef.Parent == 32768)
+                    if (nodeRef.Parent >= 32768)
                     {
                         continue;
                     }
@@ -106,12 +116,25 @@ namespace LibreLancer.Fx
                     }
                 }
 
+
+                var topLevel = nodesByIndex.Values.Where(x => x.Parent == null).ToList();
+
+                if (controlRoot == null)
+                {
+                    var addedRoot = new FxNode(ControlRootCrc, "Control Root");
+                    var rootReference = new EmptyNodeReference(addedRoot) { IsAttachmentNode = true };
+                    rootReference.Children = topLevel;
+                    foreach (var t in rootReference.Children)
+                        t.Parent = rootReference;
+                    topLevel = [rootReference];
+                }
+
                 Effects.Add(new ParticleEffect(
                     effect.CRC,
                     effect.Name,
                     emitters,
                     appearances,
-                    nodesByIndex.Values.Where(x => x.Parent == null).ToList()
+                    topLevel
                 ));
             }
         }
@@ -158,7 +181,7 @@ namespace LibreLancer.Fx
             return null;
         }
 
-        public const uint CRC_ATTACHMENT_NODE = 0xEE223B51;
+        public const uint ControlRootCrc = 0xEE223B51; //'Control Root' as a crc
 
         public (ALEffectLib, AlchemyNodeLibrary) Serialize()
         {
@@ -186,7 +209,7 @@ namespace LibreLancer.Fx
                     // Init with 32768 for empty parent
                     if (nr.IsAttachmentNode)
                     {
-                        alfx.Fx.Add(new AlchemyNodeRef(1, CRC_ATTACHMENT_NODE, 32768, tree[nr]));
+                        alfx.Fx.Add(new AlchemyNodeRef(1, ControlRootCrc, 32768, tree[nr]));
                     }
                     else if (!nodes.ContainsKey(nr.Node))
                     {

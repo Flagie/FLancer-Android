@@ -67,7 +67,7 @@ namespace LibreLancer.Interface
                     ImGui.Text(a);
                 ImGui.EndChild();
             }
-            
+
             ImGui.End();
         }
 
@@ -75,14 +75,21 @@ namespace LibreLancer.Interface
         private bool lastAmbient;
         private bool lastDynamic;
 
-        public void ObjectsWindow(IReadOnlyCollection<GameObject> objects)
+        public void ObjectsWindow(IReadOnlyCollection<GameObject> objects, ref GameObject? selected)
         {
+            if(selected != null && (selected.Flags & GameObjectFlags.Exists) == 0)
+            {
+                selected = null;
+            }
             ImGui.SetNextWindowSize(new Vector2(300, 500), ImGuiCond.FirstUseEver);
             ImGui.Begin("Objects");
             ObjectRenderer? toHighlight = null;
             foreach (var obj in objects)
             {
-                ImGui.Selectable(obj.ToString());
+                if (ImGui.Selectable(obj.ToString()))
+                {
+                    selected = obj;
+                }
                 if (ImGui.IsItemHovered() && obj.RenderComponent != null)
                 {
                     toHighlight = obj.RenderComponent;
@@ -95,6 +102,10 @@ namespace LibreLancer.Interface
                 {
                     lastHighlight.LitAmbient = lastAmbient;
                     lastHighlight.LitDynamic = lastDynamic;
+                    if (lastHighlight is ParticleEffectRenderer pren)
+                    {
+                        pren.DrawBounds = false;
+                    }
                 }
 
                 if (toHighlight != null)
@@ -103,11 +114,29 @@ namespace LibreLancer.Interface
                     lastDynamic = toHighlight.LitDynamic;
                     toHighlight.LitAmbient = false;
                     toHighlight.LitDynamic = false;
+                    if (toHighlight is ParticleEffectRenderer pren)
+                    {
+                        pren.DrawBounds = true;
+                    }
                 }
 
                 lastHighlight = toHighlight;
             }
 
+            ImGui.End();
+
+            if (selected == null)
+                return;
+            ImGui.SetNextWindowSize(new Vector2(300, 500), ImGuiCond.FirstUseEver);
+            ImGui.Begin("Selected");
+            ImGui.Text(selected.ToString());
+            ImGui.Text(selected.Transform.ToString());
+            bool visible = (selected.Flags & GameObjectFlags.Hidden) == 0;
+            ImGui.Checkbox("Visible", ref visible);
+            if (visible)
+                selected.Flags &= ~GameObjectFlags.Hidden;
+            else
+                selected.Flags |= GameObjectFlags.Hidden;
             ImGui.End();
         }
 

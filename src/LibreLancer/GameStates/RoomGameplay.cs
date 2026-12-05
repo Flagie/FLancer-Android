@@ -55,6 +55,7 @@ namespace LibreLancer
         private Cutscene? scene;
         private UiContext ui;
         private Action<NetBaseNpcDialog>? baseNpcDialogHandler;
+        private GameObject? debugSelected;
 
         private CGameSession session;
         private string baseId;
@@ -1559,7 +1560,7 @@ namespace LibreLancer
             }, () =>
             {
                 Game.Debug.MissionWindow(session.GetTriggerInfo());
-                Game.Debug.ObjectsWindow(scene!.World.Objects);
+                Game.Debug.ObjectsWindow(scene!.World.Objects, ref debugSelected);
             });
 
             if (ui is { Visible: true, HasModal: false } && nextObjectiveUpdate != 0 && waitObjectiveFrames <= 0)

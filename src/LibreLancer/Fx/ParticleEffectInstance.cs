@@ -211,11 +211,19 @@ namespace LibreLancer.Fx
             }
         }
 
-        public void Draw(Matrix4x4 transform, float sparam)
+        public void Draw(Matrix4x4 transform, float sparam, bool drawBounds = false)
         {
             if ((ParticleEffectPool?)Pool == null)
             {
                 return;
+            }
+
+            if (drawBounds)
+            {
+                Pool.Debug?.DrawCube(Matrix4x4.CreateTranslation(Position),
+                    Math.Min(Effect.Radius / 2, 4), Color4.Red);
+                Pool.Debug?.DrawCube(Matrix4x4.CreateTranslation(Position),
+                    Math.Min(Effect.Radius, 200), Color4.Yellow);
             }
 
             for (var i = 0; i < Effect.Appearances.Count; i++)

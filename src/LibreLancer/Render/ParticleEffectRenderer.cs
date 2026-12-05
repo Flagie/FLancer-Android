@@ -13,7 +13,6 @@ namespace LibreLancer.Render
 	{
 		public float SParam = 0f;
 		public bool Active = true;
-        private SystemRenderer sys = null!;
         public ParticleEffectInstance? Instance;
         public bool Finished = false;
         public int Index; // needed to fix fuses spawning multiple fx on top of each-other
@@ -26,6 +25,8 @@ namespace LibreLancer.Render
         private const float CULL = CULL_DISTANCE * CULL_DISTANCE;
 
         private Vector3 cameraPos;
+
+        public bool DrawBounds;
 
 		public ParticleEffectRenderer(ParticleEffect? effect)
 		{
@@ -49,7 +50,6 @@ namespace LibreLancer.Render
                 return false;
             }
 
-            this.sys = sys;
             cameraPos = camera.Position;
             dist = Vector3.DistanceSquared(pos, camera.Position);
             Instance.Resources = sys.ResourceManager;
@@ -101,7 +101,7 @@ namespace LibreLancer.Render
 
             if(!Instance.Culled)
             {
-                Instance.Draw(tr,SParam);
+                Instance.Draw(tr, SParam, DrawBounds);
             }
         }
 
