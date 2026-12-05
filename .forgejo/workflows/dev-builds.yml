@@ -41,3 +41,16 @@ jobs:
         daily.json \
         webupload@librelancer.net:/var/www/librelancer.net/builds/
         rm /tmp/upload_key
+    - name: Run daily prerelease workflow
+      shell: bash
+      run: |
+        curl -X 'POST' \
+          'https://codeberg.org/api/v1/repos/${{ env.FORGEJO_REPOSITORY }}/actions/workflows/publish-prerelease.yml/dispatches' \
+          -H 'accept: application/json' \
+          --header "Authorization: Bearer ${{ secrets.FORGEJO_TOKEN }}" \
+          -H 'Content-Type: application/json' \
+          -d '{
+          "ref": "main",
+          "return_run_info": false
+        }'
+

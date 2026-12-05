@@ -1,9 +1,6 @@
 name: "Publish prerelease"
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Development builds"]
-    types: [completed]
 
 jobs:
   date-check:
