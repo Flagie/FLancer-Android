@@ -110,6 +110,12 @@ public class ThornEditor : GameContentTab
 
     private void DrawMain()
     {
+        if (ImGui.BeginTable("##editor", 2))
+        {
+
+        }
+
+        ImGui.EndTable();
 
     }
 
