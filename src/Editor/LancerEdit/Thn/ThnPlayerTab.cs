@@ -27,7 +27,6 @@ public class ThnPlayerTab : GameContentTab
     private GameDataContext gameData;
 
     private List<string> openFiles = new List<string>();
-    private string[] toReload = null;
 
     private Viewport3D viewport;
     private bool useFreeCamera = false;
@@ -42,6 +41,7 @@ public class ThnPlayerTab : GameContentTab
     private bool showPaths = true;
     private bool showCameras = true;
     private bool ShowLightLabels = true;
+    private bool ShowLightRadius = true;
     private bool showAudioLabels = true;
     private bool showPSysLabels = true;
 
@@ -76,7 +76,6 @@ public class ThnPlayerTab : GameContentTab
     private void OnFileSelected(string[] paths)
     {
         var files = paths.Select(x => new FileInfo(x));
-        toReload = paths;
         foreach (var file in files)
         {
             var script = new ThnSceneLayer()
@@ -107,12 +106,16 @@ public class ThnPlayerTab : GameContentTab
         var ctx = new ThnScriptContext(null);
         cutscene = new Cutscene(ctx, gameData.GameData,  gameData.Resources, gameData.Sounds, new Rectangle(0,0,240,240), win);
         cutscene.BeginScene(activeLayers.Select(x => new ThnScript(File.ReadAllBytes(x.File.FullName), gameData.GameData.Items.ThornReadCallback, x.File.FullName)));
-
     }
 
     void Reload()
     {
-        if (toReload != null) OnFileSelected(toReload);
+        List<string> toReload = [];
+        foreach (var layer in activeLayers)
+        {
+            toReload.Add(layer.File.FullName);
+        }
+        OnFileSelected(toReload.ToArray());
     }
 
     public override void Update(double elapsed)
@@ -236,12 +239,17 @@ public class ThnPlayerTab : GameContentTab
                     var labelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.05f);
                     if (!thnObject.Light.Active)
                     {
-                        coreLabelColor =  new Vector4(0.799f, 0.828f, 0.008f, 0.7f);
-                        labelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0f);
+                        coreLabelColor =  new Vector4(0.920f, 0.0828f, 0.167f, 0.7f);
+                        labelColor = new Vector4(0.920f, 0.0828f, 0.167f, 0f);
                     }
                     var lightRadius = thnObject.Light.Light.Range;
                     draw.AddCircleFilled(pos, 25, ImGui.GetColorU32(coreLabelColor), 5);
-                    draw.AddCircleFilled(pos, lightRadius, ImGui.GetColorU32(labelColor), 36);
+
+                    if (ShowLightRadius)
+                    {
+                        draw.AddCircleFilled(pos, lightRadius, ImGui.GetColorU32(labelColor), 36);
+                    }
+
                     _drawTextLabel(pos, draw, thnObject.Name);
                 }
                 break;
@@ -391,6 +399,7 @@ public class ThnPlayerTab : GameContentTab
         ImGui.Checkbox("Show Markers", ref showMarkers);
         ImGui.Checkbox("Show PSys Labels", ref showPSysLabels);
         ImGui.Checkbox("Show Light Labels", ref ShowLightLabels);
+        ImGui.Checkbox("Show Light Radius", ref ShowLightRadius);
 
     }
 
