@@ -17,8 +17,7 @@ namespace LancerEdit.Thn;
 public class ThnPlayerTab : GameContentTab
 {
     private MainWindow win;
-
-    private DecompiledThn[] decompiled;
+    
     private bool decompiledOpen = false;
 
     private List<ThnSceneLayer> activeLayers = [];
@@ -84,11 +83,8 @@ public class ThnPlayerTab : GameContentTab
                 FriendlyName = file.Name,
                 Script = new ThnScript(File.ReadAllBytes(file.FullName), gameData.GameData.Items.ThornReadCallback, file.FullName),
                 IsActiveLayer = false,
-                Decompiled = new DecompiledThn()
-                {
-                    Name = file.FullName,
-                    Text = ThnDecompile.Decompile(file.FullName, gameData.GameData.Items.ThornReadCallback)
-                }
+                Decompiled = ThnDecompile.Decompile(file.FullName, gameData.GameData.Items.ThornReadCallback).ToString()
+
             };
             FLLog.Info("ThnPlayer", $"Added script {script.File} into player scene list");
             FLLog.Debug("ThnPlayer", $"Parsed {script.Script.Entities.Count} entities and {script.Script.Events.Count} events in script");
@@ -239,8 +235,8 @@ public class ThnPlayerTab : GameContentTab
                     var labelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.05f);
                     if (!thnObject.Light.Active)
                     {
-                        coreLabelColor =  new Vector4(0.920f, 0.0828f, 0.167f, 0.7f);
-                        labelColor = new Vector4(0.920f, 0.0828f, 0.167f, 0f);
+                        coreLabelColor =  new Vector4(0.279f, 0.282f, 0.118f, 0.7f);
+                        labelColor = new Vector4(0.279f, 0.282f, 0.118f, 0f);
                     }
                     var lightRadius = thnObject.Light.Light.Range;
                     draw.AddCircleFilled(pos, 25, ImGui.GetColorU32(coreLabelColor), 5);
@@ -478,14 +474,14 @@ public class ThnPlayerTab : GameContentTab
                     {
                         if (ImGui.Button("Copy"))
                         {
-                            win.SetClipboardText(file.Decompiled.Text);
+                            win.SetClipboardText(file.Decompiled);
                         }
 
                         ImGui.SetNextItemWidth(-1);
                         var th = ImGui.GetWindowHeight() - 100;
                         ImGui.PushFont(ImGuiHelper.SystemMonospace, 0);
-                        var bufSize = Encoding.UTF8.GetByteCount(file.Decompiled.Text) + 1;
-                        ImGui.InputTextMultiline("##src", ref file.Decompiled.Text, (uint)bufSize, new Vector2(0, th),
+                        var bufSize = Encoding.UTF8.GetByteCount(file.Decompiled) + 1;
+                        ImGui.InputTextMultiline("##src", ref file.Decompiled, (uint)bufSize, new Vector2(0, th),
                             ImGuiInputTextFlags.ReadOnly);
                         ImGui.PopFont();
                         ImGui.EndTabItem();
@@ -511,5 +507,5 @@ public class ThnSceneLayer
     public required string FriendlyName;
     public required ThnScript Script;
     public required bool IsActiveLayer;
-    public required ThnPlayerTab.DecompiledThn Decompiled;
+    public required string Decompiled;
 }
