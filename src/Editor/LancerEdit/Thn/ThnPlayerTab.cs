@@ -17,45 +17,38 @@ namespace LancerEdit.Thn;
 public class ThnPlayerTab : GameContentTab
 {
     private MainWindow win;
-    
+
     private bool decompiledOpen = false;
 
     private List<ThnSceneLayer> activeLayers = [];
     private ThnSceneLayer currentLayer;
     private Cutscene cutscene;
     private GameDataContext gameData;
-
-    private List<string> openFiles = new List<string>();
-
     private Viewport3D viewport;
-    private bool useFreeCamera = false;
+    private bool useFreeCamera;
 
     private int selectedScript = -1;
     private string selectedScriptName = "None";
     private int lastWidth = 1, lastHeight = 1;
-    private int cameraMode = 0;
+    private int cameraMode;
 
     private bool showMarkers = true;
     private bool showCompoundLabels = true;
     private bool showPaths = true;
     private bool showCameras = true;
-    private bool ShowLightLabels = true;
-    private bool ShowLightRadius = true;
+    private bool showLightLabels = true;
+    private bool showLightRadius;
     private bool showAudioLabels = true;
     private bool showPSysLabels = true;
 
-    private static readonly DropdownOption[] camModes= new[]
-    {
+    private bool isPlaying = true;
+
+    private static readonly DropdownOption[] _camModes=
+    [
         new DropdownOption("Arcball", Icons.Globe, CameraModes.Arcball),
-        new DropdownOption("Walkthrough", Icons.StreetView, CameraModes.Walkthrough),
-    };
-
-    public class DecompiledThn
-    {
-        public string Name;
-        public string Text;
-    }
-
+        new DropdownOption("Walkthrough", Icons.StreetView, CameraModes.Walkthrough)
+    ];
+    
     public ThnPlayerTab(GameDataContext gameData, MainWindow mw)
     {
         Title = "Thn Player";
@@ -130,7 +123,6 @@ public class ThnPlayerTab : GameContentTab
     };
 
     private int selectedDfmMode = 0;
-
     private double drawElapsed;
 
     void DrawGL(int w, int h)
@@ -179,8 +171,7 @@ public class ThnPlayerTab : GameContentTab
         return true;
     }
 
-
-    private void _drawTextLabel(Vector2 pos, ImDrawListPtr draw, string label)
+    private static void _drawTextLabel(Vector2 pos, ImDrawListPtr draw, string label)
     {
         draw.AddText(pos + new Vector2(8, -8), ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.9f)), label);
     }
@@ -199,6 +190,7 @@ public class ThnPlayerTab : GameContentTab
             case EntityTypes.PSys:
                 if(showPSysLabels)
                 {
+                    // TODO: Draw filled w/ transparancy triangle when FX is active
                     draw.AddCircle(pos, 10, ImGui.GetColorU32(new Vector4(0.0968f, 0.0828f, 0.920f, 0.9f)), 3);
                     _drawTextLabel(pos, draw, thnObject.Name);
                 }
@@ -229,7 +221,7 @@ public class ThnPlayerTab : GameContentTab
                 }
                 break;
             case EntityTypes.Light:
-                if(ShowLightLabels)
+                if(showLightLabels)
                 {
                     var coreLabelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.7f);
                     var labelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.05f);
@@ -241,7 +233,7 @@ public class ThnPlayerTab : GameContentTab
                     var lightRadius = thnObject.Light.Light.Range;
                     draw.AddCircleFilled(pos, 25, ImGui.GetColorU32(coreLabelColor), 5);
 
-                    if (ShowLightRadius)
+                    if (showLightRadius)
                     {
                         draw.AddCircleFilled(pos, lightRadius, ImGui.GetColorU32(labelColor), 36);
                     }
@@ -283,7 +275,6 @@ public class ThnPlayerTab : GameContentTab
             var pos = min + screen;
             DrawIndividualLabel(pos, draw, thnObject);
         }
-
     }
 
     private static readonly FileDialogFilters _thnFilters = new(new FileFilter("LUA files", "thn", "lua"));
@@ -315,7 +306,6 @@ public class ThnPlayerTab : GameContentTab
 
         ImGui.TableSetupColumn("##tbl_label", ImGuiTableColumnFlags.WidthStretch, 8);
         ImGui.TableSetupColumn("##tbl_dismiss", ImGuiTableColumnFlags.WidthStretch, 2);
-
 
         if (activeLayers.Count == 0)
         {
@@ -375,15 +365,50 @@ public class ThnPlayerTab : GameContentTab
 
         ImGui.EndTable();
         ImGui.EndChild();
+    }
 
+    public void DrawToolbar()
+    {
+
+        if (ImGuiExt.DropdownButton($"{Icons.Eye} View"))
+        {
+            ImGui.OpenPopup("viewpanel");
+        }
+        if (ImGui.BeginPopup("viewpanel"))
+        {
+            ViewPanel();
+            ImGui.EndPopup();
+        }
+        ImGui.SameLine();
+        using (var tb = Toolbar.Begin("##toolbar", true))
+        {
+            ImGui.BeginDisabled(!useFreeCamera);
+            tb.DropdownButtonItem("Camera Mode", ref cameraMode, _camModes);
+            viewport.Mode = (CameraModes) _camModes[cameraMode].Tag;
+            ImGui.EndDisabled();
+            tb.CheckItem("Free Cam", ref useFreeCamera);
+            tb.ToggleButtonItem("Decompiled", ref decompiledOpen);
+            if (tb.ButtonItem("Reload", cutscene != null))
+            {
+                Reload();
+            }
+        }
+
+        ImGui.SameLine();
+        ImGui.BeginDisabled();
+        ImGui.Button($"T: {(cutscene?.CurrentTime ?? 0):F4}");
+        ImGui.EndDisabled();
     }
 
     public void DrawMain()
     {
         viewport.SetInputsEnabled(cutscene != null && useFreeCamera);
         ImGuiHelper.AnimatingElement();
+        var cpos = ImGui.GetCursorPos();
         viewport.Draw();
+        ImGui.SetCursorPos(cpos + ImGui.GetStyle().FramePadding);
         DrawMarkerOverlay();
+        DrawToolbar();
     }
 
     private void ViewPanel()
@@ -394,8 +419,8 @@ public class ThnPlayerTab : GameContentTab
         ImGui.Checkbox("Show Paths", ref showPaths);
         ImGui.Checkbox("Show Markers", ref showMarkers);
         ImGui.Checkbox("Show PSys Labels", ref showPSysLabels);
-        ImGui.Checkbox("Show Light Labels", ref ShowLightLabels);
-        ImGui.Checkbox("Show Light Radius", ref ShowLightRadius);
+        ImGui.Checkbox("Show Light Labels", ref showLightLabels);
+        ImGui.Checkbox("Show Light Radius", ref showLightRadius);
 
     }
 
@@ -416,35 +441,6 @@ public class ThnPlayerTab : GameContentTab
             DrawSidebar();
 
             ImGui.TableNextColumn();
-            if(ImGuiExt.Button("Reload", cutscene != null))
-                Reload();
-            ImGui.SameLine();
-            ImGui.Text($"T: {(cutscene?.CurrentTime ?? 0):F4}");
-            ImGui.SameLine();
-            if(ImGuiExt.ToggleButton("Decompiled", decompiledOpen, activeLayers.Count > 0))
-                decompiledOpen = !decompiledOpen;
-            ImGui.SameLine();
-            ImGuiExt.DropdownButton("Dfm Mode", ref selectedDfmMode, dfmOptions);
-            ImGui.SameLine();
-
-            if (ImGuiExt.DropdownButton($"{Icons.Eye} View"))
-            {
-                ImGui.OpenPopup("viewpanel");
-            }
-            if (ImGui.BeginPopup("viewpanel"))
-            {
-                ViewPanel();
-                ImGui.EndPopup();
-            }
-            ImGui.SameLine();
-
-            ImGui.Checkbox("Free Cam", ref useFreeCamera);
-            ImGui.SameLine();
-            ImGui.BeginDisabled(!useFreeCamera);
-            ImGuiExt.DropdownButton("Camera Mode", ref cameraMode, camModes);
-            viewport.Mode = (CameraModes) camModes[cameraMode].Tag;
-            ImGui.EndDisabled();
-
             if (cutscene != null && activeLayers.Count > 0)
             {
                 drawElapsed = elapsed;
