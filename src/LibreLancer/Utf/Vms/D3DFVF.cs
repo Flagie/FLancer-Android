@@ -37,7 +37,7 @@ namespace LibreLancer.Utf.Vms
 
         // SPECULAR = 0x0080,
 
-        // TEXCOUNT_MASK = 0x0f00,
+        TEXCOUNT_MASK = 0x0f00,
         // TEX0 = 0x0000,
 
         /// <summary>
