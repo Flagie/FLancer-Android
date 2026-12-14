@@ -9,10 +9,15 @@ namespace LibreLancer.Graphics;
 
 public class DepthBuffer : IDisposable
 {
+    public int Width { get; }
+    public int Height { get; }
+
     internal IDepthBuffer Backing;
     public DepthBuffer(RenderContext context, int width, int height, bool stencil = false)
     {
         Backing = context.Backend.CreateDepthBuffer(width, height, stencil);
+        Width = width;
+        Height = height;
     }
     public void Dispose()
     {

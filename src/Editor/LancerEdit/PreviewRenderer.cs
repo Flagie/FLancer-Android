@@ -43,6 +43,7 @@ public class PreviewRenderer : IDisposable
     private GameResourceManager resources;
     private LookAtCamera camera;
     private SystemRenderer renderer;
+    private DepthBuffer? depthTarget;
 
     public GameResourceManager Resources => resources;
     public PreviewRenderer(MainWindow win, GameResourceManager resources)
@@ -80,7 +81,14 @@ public class PreviewRenderer : IDisposable
     Texture2D RenderWorldAndDispose(GameWorld world, int width, int height)
     {
         var restoreTarget = win.RenderContext.RenderTarget;
-        var renderTarget = new RenderTarget2D(win.RenderContext, width, height);
+        if (depthTarget == null ||
+            depthTarget?.Width  != width ||
+            depthTarget?.Height != height)
+        {
+            depthTarget?.Dispose();
+            depthTarget = new DepthBuffer(win.RenderContext, width, height);
+        }
+        var renderTarget = new RenderTarget2D(win.RenderContext, width, height, depthTarget, false);
         win.RenderContext.RenderTarget = renderTarget;
         win.RenderContext.PushViewport(0, 0, width, height);
         win.RenderContext.Cull = true;
@@ -145,5 +153,6 @@ public class PreviewRenderer : IDisposable
     public void Dispose()
     {
         renderer.Dispose();
+        depthTarget?.Dispose();
     }
 }
