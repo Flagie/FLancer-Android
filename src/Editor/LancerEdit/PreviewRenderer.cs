@@ -95,7 +95,7 @@ public class PreviewRenderer : IDisposable
             }
         }
         world.Update(1 / 60.0f);
-        for(int i = 0; i < 120; i++)
+        for(int i = 0; i < 60; i++)
             world.RenderUpdate(1 / 30.0f);
         renderer.Draw(width, height);
         //Clean state
@@ -111,27 +111,34 @@ public class PreviewRenderer : IDisposable
 
     public Texture2D Render(Archetype archetype, int width, int height)
     {
-        var mdl = archetype.ModelFile?.LoadFile(resources, MeshLoadMode.GPU | MeshLoadMode.NoCollision).Drawable;
-        var radius = 10f;
-        if (mdl is IRigidModelFile rmf)
-        {
-            radius = rmf.CreateRigidModel(true, resources).GetRadius();
-        }
-        if (mdl is SphFile)
-        {
-            radius *= 1.17f; //render planets a little smaller, looks better
-        }
-
-        var mat = Matrix4x4.CreateFromYawPitchRoll(2.62f, -0.24f, 0);
-        var res = Vector3.Transform(new Vector3(0, 0, radius* 2.35f), mat);
-        camera.Update(width, height, res, Vector3.Zero);
         var world = new GameWorld(renderer, null, resources, null, false);
-        var obj = new GameObject(archetype, null, resources, true, false);
-        if (archetype.Loadout != null)
-            obj.SetLoadout(archetype.Loadout, resources, null, EquipmentType.Editor);
-        obj.SetTransform(Transform3D.Identity);
-        world.AddObject(obj);
-        obj.Register(world); //no physics but register method called
+        var mdl = archetype.ModelFile?.LoadFile(resources, MeshLoadMode.GPU | MeshLoadMode.NoCollision)?.Drawable;
+        if (mdl != null)
+        {
+            var radius = 10f;
+            if (mdl is IRigidModelFile rmf)
+            {
+                radius = rmf.CreateRigidModel(true, resources).GetRadius();
+            }
+            if (mdl is SphFile)
+            {
+                radius *= 1.17f; //render planets a little smaller, looks better
+            }
+
+            var mat = Matrix4x4.CreateFromYawPitchRoll(2.62f, -0.24f, 0);
+            var res = Vector3.Transform(new Vector3(0, 0, radius* 2.35f), mat);
+            camera.Update(width, height, res, Vector3.Zero);
+            var obj = new GameObject(archetype, null, resources, true, false);
+            if (archetype.Loadout != null)
+                obj.SetLoadout(archetype.Loadout, resources, null, EquipmentType.Editor);
+            obj.SetTransform(Transform3D.Identity);
+            world.AddObject(obj);
+            obj.Register(world); //no physics but register method called
+        }
+        else
+        {
+            camera.Update(width, height, Vector3.UnitZ, Vector3.Zero);
+        }
         return RenderWorldAndDispose( world, width, height);
     }
 
