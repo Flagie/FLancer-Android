@@ -134,14 +134,9 @@ namespace LibreLancer.Thn.Events
                 }
                 else
                 {
-                    instance.AddProcessor(new FollowSpatialRoutine()
+                    instance.AddProcessor(new FollowSpatialRoutine(this, objA, hasPos, hasQuat)
                     {
-                        Event = this,
-                        HasPos = hasPos,
-                        HasQuat = hasQuat,
-                        This = objA,
                         Follow = objB,
-                        OriginalRotate = objA.Rotate
                     });
                 }
             }
@@ -169,14 +164,10 @@ namespace LibreLancer.Thn.Events
                 }
                 else
                 {
-                    instance.AddProcessor(new StaticSpatialRoutine()
+                    instance.AddProcessor(new StaticSpatialRoutine(this, objA, hasQuat, hasPos)
                     {
-                        Event = this,
-                        HasPos = hasPos,
-                        HasQuat = hasQuat,
                         EndPos = Pos,
                         EndQuat = quat,
-                        This = objA,
                         AxisRot = AxisRot,
                         OriginalRotate = objA.Rotate
                     });
@@ -184,20 +175,20 @@ namespace LibreLancer.Thn.Events
             }
         }
 
-        private abstract class SpatialAnimRoutine : ThnEventProcessor
+        private abstract class SpatialAnimRoutine(StartSpatialPropAnimEvent ev, ThnSceneObject self, bool hasQuat, bool hasPos) : ThnEventProcessor(ev.Duration)
         {
-            public required StartSpatialPropAnimEvent Event;
-            public bool HasPos;
-            public bool HasQuat;
+            public StartSpatialPropAnimEvent Event = ev;
+            public bool HasPos = hasPos;
+            public bool HasQuat = hasQuat;
             public AxisRotation AxisRot;
-            public Quaternion OriginalRotate;
-            public required ThnSceneObject This;
+            public Quaternion OriginalRotate = self.Rotate;
+            public ThnSceneObject This = self;
 
             private double time;
 
             public override bool Run(double delta)
             {
-                time = MathHelper.Clamp(time + delta, 0, Event.Duration);
+                var running = Timestep(delta, out  time);
 
                 if (HasPos)
                 {
@@ -219,7 +210,7 @@ namespace LibreLancer.Thn.Events
                               Quaternion.CreateFromAxisAngle(ogAxis,
                                   AxisRot.GetRads((float) (time / Event.Duration)));
 
-                return time < Event.Duration;
+                return running;
             }
 
             protected Vector3 GetPosition(double delta)
@@ -262,7 +253,8 @@ namespace LibreLancer.Thn.Events
             protected abstract Vector3 PosEnd();
         }
 
-        private class StaticSpatialRoutine : SpatialAnimRoutine
+        private class StaticSpatialRoutine(StartSpatialPropAnimEvent ev, ThnSceneObject self, bool hasQuat, bool hasPos)
+            : SpatialAnimRoutine(ev, self, hasQuat, hasPos)
         {
             public Vector3 EndPos;
             public Quaternion EndQuat;
@@ -270,7 +262,8 @@ namespace LibreLancer.Thn.Events
             protected override Vector3 PosEnd() => EndPos;
         }
 
-        private class FollowSpatialRoutine : SpatialAnimRoutine
+        private class FollowSpatialRoutine(StartSpatialPropAnimEvent ev, ThnSceneObject self, bool hasQuat, bool hasPos)
+            : SpatialAnimRoutine(ev, self, hasQuat, hasPos)
         {
             public required ThnSceneObject Follow;
 

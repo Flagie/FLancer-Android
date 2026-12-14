@@ -61,30 +61,24 @@ namespace LibreLancer.Thn.Events
             else
             {
                 var skel = ((CharacterRenderer) obj.Object.RenderComponent).Skeleton;
-                instance.AddProcessor(new FloorHeightAnimator()
-                {
-                    Event = this,
-                    OrigFloorHeight = skel.FloorHeight,
-                    Skeleton = skel
-                });
+                instance.AddProcessor(new FloorHeightAnimator(this, skel));
             }
         }
 
-        private class FloorHeightAnimator : ThnEventProcessor
+        private class FloorHeightAnimator(StartFloorHeightAnimEvent ev, DfmSkeletonManager skel) : ThnEventProcessor(ev.Duration)
         {
-            public required StartFloorHeightAnimEvent Event;
-            public float OrigFloorHeight;
-            public required DfmSkeletonManager Skeleton;
+            public StartFloorHeightAnimEvent Event = ev;
+            public float OrigFloorHeight = skel.FloorHeight;
+            public DfmSkeletonManager Skeleton = skel;
 
-            private double time = 0;
 
             public override bool Run(double delta)
             {
-                time += delta;
-                var t = Event.GetT((float) time);
+                var running = Timestep(delta, out var time);
+                var t = Event.GetT((float)time);
                 Skeleton.FloorHeight = MathHelper.Lerp(OrigFloorHeight, Event.FloorHeight, t);
                 FLLog.Debug("Info", $"FlrHeightAnim {Event.Targets[0]} {t} = {Skeleton.FloorHeight}");
-                return time < Event.Duration;
+                return running;
             }
         }
     }

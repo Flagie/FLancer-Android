@@ -57,21 +57,19 @@ namespace LibreLancer.Thn.Events
         }
 
         private class PathAnimation(ThnSceneObject child, ThnAttachment attachment,
-            ThnPathParent parent, StartPathAnimationEvent ev) : ThnEventProcessor
+            ThnPathParent parent, StartPathAnimationEvent ev) : ThnEventProcessor(ev.Duration)
         {
             public StartPathAnimationEvent Event = ev;
             public ThnSceneObject Child = child;
             public ThnAttachment Attachment = attachment;
             public ThnPathParent Parent = parent;
-
-            private double time;
-
+            
             public override bool Run(double delta)
             {
-                time += delta;
+                var running = Timestep(delta, out var time);
                 float pct = MathHelper.Lerp(Event.StartPercent, Event.StopPercent, Event.GetT((float)time));
                 Parent.T = pct;
-                if (time >= Event.Duration)
+                if (!running)
                 {
                     Child.Attachments.Remove(Attachment);
                     return false;

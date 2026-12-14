@@ -57,15 +57,7 @@ namespace LibreLancer.Thn.Events
             }
             if (Duration > 0)
             {
-                instance.AddProcessor(new CameraPropAnim()
-                {
-                    Event = this,
-                    Camera = obj.Camera,
-                    OrigFovH = obj.Camera.FovH,
-                    OrigHVAspect = obj.Camera.AspectRatio,
-                    OrigNearPlane = obj.Camera.Znear,
-                    OrigFarPlane = obj.Camera.Zfar
-                });
+                instance.AddProcessor(new CameraPropAnim(this, obj.Camera));
             }
             else
             {
@@ -76,20 +68,19 @@ namespace LibreLancer.Thn.Events
             }
         }
 
-        private class CameraPropAnim : ThnEventProcessor
+        private class CameraPropAnim(StartCameraPropAnimEvent ev, ThnCameraProps camera) : ThnEventProcessor(ev.Duration)
         {
-            public StartCameraPropAnimEvent Event = null!;
-            public ThnCameraProps Camera = null!;
-            public float OrigFovH;
-            public float OrigHVAspect;
-            public float OrigNearPlane;
-            public float OrigFarPlane;
+            public StartCameraPropAnimEvent Event = ev;
+            public ThnCameraProps Camera = camera;
+            public float OrigFovH = camera.FovH;
+            public float OrigHVAspect = camera.AspectRatio;
+            public float OrigNearPlane = camera.Znear;
+            public float OrigFarPlane = camera.Zfar;
 
-            private double time;
             public override bool Run(double delta)
             {
-                time += delta;
-                float t = Event.GetT((float) time);
+                var running = Timestep(delta, out var time);
+                float t = Event.GetT((float)time);
                 if ((Event.SetFlags & AnimFlags.FovH) == AnimFlags.FovH)
                     Camera.FovH = MathHelper.Lerp(OrigFovH, Event.FovH, t);
                 if ((Event.SetFlags & AnimFlags.HVAspect) == AnimFlags.HVAspect)
@@ -98,7 +89,7 @@ namespace LibreLancer.Thn.Events
                     Camera.Znear = MathHelper.Lerp(OrigNearPlane, Event.NearPlane, t);
                 if ((Event.SetFlags & AnimFlags.FarPlane) == AnimFlags.FarPlane)
                     Camera.Zfar = MathHelper.Lerp(OrigFarPlane, Event.FarPlane, t);
-                return time < Event.Duration;
+                return running;
             }
         }
     }

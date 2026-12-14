@@ -85,31 +85,22 @@ namespace LibreLancer.Thn.Events
             }
             else
             {
-                instance.AddProcessor(new FogPropAnim()
-                {
-                    Event = this,
-                    Lights = light,
-                    OrigFogColor = light.FogColor,
-                    OrigFogStart = light.FogRange.X,
-                    OrigFogEnd = light.FogRange.Y,
-                    OrigFogDensity = light.FogDensity
-                });
+                instance.AddProcessor(new FogPropAnim(this, light));
             }
         }
 
-        private class FogPropAnim : ThnEventProcessor
+        private class FogPropAnim(StartFogPropAnimEvent ev, SystemLighting light) : ThnEventProcessor(ev.Duration)
         {
-            public StartFogPropAnimEvent Event = null!;
-            public SystemLighting Lights = null!;
-            public Color4 OrigFogColor;
-            public float OrigFogStart;
-            public float OrigFogEnd;
-            public float OrigFogDensity;
-            private double time;
+            public StartFogPropAnimEvent Event = ev;
+            public SystemLighting Lights = light;
+            public Color4 OrigFogColor = light.FogColor;
+            public float OrigFogStart = light.FogRange.X;
+            public float OrigFogEnd = light.FogRange.Y;
+            public float OrigFogDensity = light.FogDensity;
 
             public override bool Run(double delta)
             {
-                time += delta;
+                var running = Timestep(delta, out var time);
                 var t = Event.GetT((float) time);
 
                 if ((Event.SetFlags & AnimVars.FogColor) == AnimVars.FogColor)
@@ -128,7 +119,7 @@ namespace LibreLancer.Thn.Events
                     Lights.FogRange.X = MathHelper.Lerp(OrigFogStart, Event.FogStart, t);
                 if ((Event.SetFlags & AnimVars.FogEnd) == AnimVars.FogEnd)
                     Lights.FogRange.Y = MathHelper.Lerp(OrigFogEnd, Event.FogEnd, t);
-                return time < Event.Duration;
+                return running;
             }
         }
     }

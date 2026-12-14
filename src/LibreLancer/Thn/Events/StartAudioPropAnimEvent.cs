@@ -19,20 +19,20 @@ namespace LibreLancer.Thn.Events
         public AnimFlags SetFlags;
         public float Attenuation;
 
-        private class SoundPropAnim : ThnEventProcessor
+        private class SoundPropAnim(StartAudioPropAnimEvent ev, ThnSound sound, float origAttenuation)
+            : ThnEventProcessor(ev.Duration)
         {
-            public required StartAudioPropAnimEvent Event;
-            public required ThnSound Sound;
+            public StartAudioPropAnimEvent Event = ev;
+            public ThnSound Sound = sound;
             public float OrigAttenuation;
 
-            private double time;
             public override bool Run(double delta)
             {
-                time += delta;
-                float t = Event.GetT((float) time);
+                var running = Timestep(delta, out var time);
+                float t = Event.GetT((float)time);
                 if ((Event.SetFlags & AnimFlags.Attenuation) == AnimFlags.Attenuation)
                     Sound.Attenuation = MathHelper.Lerp(OrigAttenuation, Event.Attenuation, t);
-                return time < Event.Duration;
+                return running;
             }
         }
 
@@ -71,12 +71,7 @@ namespace LibreLancer.Thn.Events
             }
             if (Duration > 0)
             {
-                instance.AddProcessor(new SoundPropAnim()
-                {
-                    Event = this,
-                    Sound = obj.Sound,
-                    OrigAttenuation = obj.Sound.Attenuation
-                });
+                instance.AddProcessor(new SoundPropAnim(this, obj.Sound, obj.Sound.Attenuation));
             }
             else
             {

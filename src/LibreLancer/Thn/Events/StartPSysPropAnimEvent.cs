@@ -75,18 +75,18 @@ namespace LibreLancer.Thn.Events
             public readonly StartPSysPropAnimEvent Event;
             public readonly float StartValue;
 
-            private double time;
 
-            public SParamAnimation(ThnSceneObject obj, StartPSysPropAnimEvent @event, float startValue)
+            public SParamAnimation(ThnSceneObject obj, StartPSysPropAnimEvent ev, float startValue)
+             : base(ev.Duration)
             {
                 SceneObject = obj;
-                Event = @event;
+                Event = ev;
                 StartValue = startValue;
             }
 
             public override bool Run(double delta)
             {
-                time += delta;
+                var running = Timestep(delta, out var time);
                 var value = MathHelper.Lerp(StartValue, Event.SParam, Event.GetT((float) time));
 
                 if (SceneObject.Engine != null)
@@ -99,7 +99,7 @@ namespace LibreLancer.Thn.Events
                     ren.SParam = value;
                 }
 
-                return time < Event.Duration;
+                return running;
             }
         }
     }

@@ -42,10 +42,9 @@ namespace LibreLancer.Thn.Events
             public ThnSoundInstance Sound;
             public string Name;
             public ThnScriptInstance SI;
-            public double Duration;
-            private double time;
 
-            public SoundRoutine(ThnSoundInstance sound, string name, ThnScriptInstance si, double duration)
+            public SoundRoutine(ThnSoundInstance sound, string name, ThnScriptInstance si, float duration)
+                : base(duration)
             {
                 Sound = sound;
                 Name = name;
@@ -56,8 +55,7 @@ namespace LibreLancer.Thn.Events
             public override bool Run(double delta)
             {
                 if (Sound.Instance == null) return false;
-                time += delta;
-                if (time >= Duration)
+                if (!Timestep(delta, out _))
                 {
                     Sound.Instance.Stop();
                     if (SI.Sounds.ContainsKey(Name))

@@ -20,18 +20,16 @@ namespace LibreLancer.Thn.Events
      */
     public class AttachEntityEvent : ThnEvent
     {
-        private class AttachEntityProcessor(float duration, ThnSceneObject child, ThnAttachment attachment) : ThnEventProcessor
+        private class AttachEntityProcessor(float duration, ThnSceneObject child, ThnAttachment attachment) :
+            ThnEventProcessor(duration)
         {
-            public float Duration = duration;
             public ThnSceneObject Child = child;
             public ThnAttachment Attachment = attachment;
 
-            private double t;
 
             public override bool Run(double delta)
             {
-                t += delta;
-                if (t > Duration)
+                if (!Timestep(delta, out _))
                 {
                     Child.Attachments.Remove(Attachment);
                     return false;

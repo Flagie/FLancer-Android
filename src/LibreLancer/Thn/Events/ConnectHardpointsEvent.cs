@@ -95,11 +95,9 @@ namespace LibreLancer.Thn.Events
             public ThnSceneObject Child;
             public IRenderHardpoint ParentHardpoint;
             public IRenderHardpoint ChildHardpoint;
-            private double time = 0;
-            public double Duration;
 
             public ProcessConnection(ThnSceneObject parent, ThnSceneObject child, IRenderHardpoint parentHardpoint,
-                IRenderHardpoint childHardpoint, double duration)
+                IRenderHardpoint childHardpoint, float duration) : base(duration)
             {
                 Parent = parent;
                 Child = child;
@@ -110,12 +108,11 @@ namespace LibreLancer.Thn.Events
 
             public override bool Run(double delta)
             {
-                time += delta;
                 var tr = ChildHardpoint.Transform.Inverse() * ParentHardpoint.Transform *
                          new Transform3D(Parent.Translate, Parent.Rotate);
                 Child.Translate = tr.Position;
                 Child.Rotate = tr.Orientation;
-                return time < Duration;
+                return Timestep(delta, out _);
             }
         }
     }

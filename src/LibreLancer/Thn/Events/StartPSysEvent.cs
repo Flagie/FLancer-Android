@@ -42,46 +42,36 @@ namespace LibreLancer.Thn.Events
 
         private class StopEngine : ThnEventProcessor
         {
-            private double time;
-            public double Duration;
             public Engine Fx;
 
-            public StopEngine(Engine fx, double duration)
+            public StopEngine(Engine fx, float duration) : base(duration)
             {
                 Fx = fx;
-                Duration = duration;
             }
 
             public override bool Run(double delta)
             {
-                time += delta;
-
-                if(time >= Duration)
+                if (!Timestep(delta, out _))
                 {
                     Fx.Active = false;
                     return false;
                 }
-
                 return true;
             }
         }
 
         private class StopPSys : ThnEventProcessor
         {
-            private double time;
-            public double Duration;
             public ParticleEffectRenderer Fx;
 
-            public StopPSys(ParticleEffectRenderer fx, double duration)
+            public StopPSys(ParticleEffectRenderer fx, float duration) : base(duration)
             {
                 Fx = fx;
-                Duration = duration;
             }
 
             public override bool Run(double delta)
             {
-                time += delta;
-                if(time >= Duration)
+                if (!Timestep(delta, out _))
                 {
                     Fx.Active = false;
                     return false;

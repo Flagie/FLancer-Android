@@ -16,8 +16,33 @@ using LibreLancer.World.Components;
 
 namespace LibreLancer.Thn
 {
-    public abstract class ThnEventProcessor
+    public abstract class ThnEventProcessor(float duration)
     {
+        public double CurrentTime = 0;
+        public float Duration = duration;
+
+        protected bool Timestep(double delta, out double time)
+        {
+            if (Duration < 0)
+            {
+                time = 0;
+                return true;
+            }
+            if (Duration < float.Epsilon)
+            {
+                time = Duration;
+                return false;
+            }
+            CurrentTime += delta;
+            if (CurrentTime > Duration)
+            {
+                time = Duration;
+                return false;
+            }
+            time = CurrentTime;
+            return true;
+        }
+
         public abstract bool Run(double delta);
     }
 

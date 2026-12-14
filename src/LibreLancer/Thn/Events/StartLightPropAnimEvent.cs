@@ -61,12 +61,7 @@ namespace LibreLancer.Thn.Events
             if ((SetFlags & AnimVars.On) == AnimVars.On) obj.Light.Active = On;
             if (Duration > 0)
             {
-                instance.AddProcessor(new LightPropAnim()
-                {
-                    Orig = obj.Light.Light,
-                    Dst = obj.Light,
-                    Event = this
-                });
+                instance.AddProcessor(new LightPropAnim(this, obj.Light, obj.Light.Light));
             }
             else
             {
@@ -78,15 +73,15 @@ namespace LibreLancer.Thn.Events
             }
         }
 
-        private class LightPropAnim : ThnEventProcessor
+        private class LightPropAnim(StartLightPropAnimEvent ev, DynamicLight dst, RenderLight orig) :
+            ThnEventProcessor(ev.Duration)
         {
-            public RenderLight Orig;
-            public DynamicLight Dst = null!;
-            public StartLightPropAnimEvent Event = null!;
-            private double time;
+            public RenderLight Orig = orig;
+            public DynamicLight Dst = dst;
+            public StartLightPropAnimEvent Event = ev;
             public override bool Run(double delta)
             {
-                time += delta;
+                var running = Timestep(delta, out var time);
                 var t = Event.GetT((float) time);
                 if ((Event.SetFlags & AnimVars.Diffuse) == AnimVars.Diffuse)
                 {
@@ -108,7 +103,7 @@ namespace LibreLancer.Thn.Events
                 {
                     Dst.Light.Range = MathHelper.Lerp(Orig.Range, Event.Range, t);
                 }
-                return time < Event.Duration;
+                return running;
             }
         }
     }
