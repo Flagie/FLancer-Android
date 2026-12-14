@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using LibreLancer.Data.Schema.Goods;
 using LibreLancer.Data.Schema.Equipment;
 using LibreLancer.Data.Schema.Solar;
@@ -449,8 +450,25 @@ public class FreelancerData
                 Constants.AddIni(Freelancer.DataPath + Freelancer.ConstantsPath, VFS, stringPool);
             }
         });
+
         using var pool = new ParallelActionRunner(Environment.ProcessorCount);
-        pool.RunActions(x => tasks[x](), tasks.Count);
+        var exceptions = new Exception?[tasks.Count];
+        pool.RunActions(x =>
+        {
+            try
+            {
+                tasks[x]();
+            }
+            catch (Exception e)
+            {
+                exceptions[x] = e;
+            }
+        }, tasks.Count);
+        var allExceptions = exceptions.OfType<Exception>().ToArray();
+        if (allExceptions.Length > 1)
+            throw new AggregateException(allExceptions);
+        if (allExceptions.Length > 0)
+            throw allExceptions[0];
         Loaded = true;
     }
 }
