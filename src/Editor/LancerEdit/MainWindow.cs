@@ -56,8 +56,6 @@ namespace LancerEdit
         public FontManager Fonts;
         public GameDataContext OpenDataContext;
         public string Version;
-        TextBuffer logBuffer;
-        StringBuilder logText = new StringBuilder();
         private RecentFilesHandler recentFiles;
         bool openError = false;
         bool finishLoading = false;
@@ -72,6 +70,7 @@ namespace LancerEdit
         OptionsWindow options;
 
         private QuickFileBrowser quickFileBrowser;
+        private AppLog log;
         public bool DrawDragTargets => dragActive > 0;
         private int dragActive = 0;
 
@@ -79,7 +78,6 @@ namespace LancerEdit
 
         public bool EnableAudioConversion;
 
-        private const int LOG_SIZE = 128 * 1024; //128k UTF-16, 256k UTF-8
 
         Dictionary<string, ResourceUsage> ResourceIndex = new(StringComparer.OrdinalIgnoreCase);
 
@@ -91,19 +89,14 @@ namespace LancerEdit
             MaterialMap.AddRegex(new StringKeyValue("^nomad.*$", "NomadMaterialNoBendy"));
             MaterialMap.AddRegex(new StringKeyValue("^n-texture.*$", "NomadMaterialNoBendy"));
             FLLog.UIThread = this;
+            log = new AppLog();
             FLLog.AppendLine = (x, severity) =>
             {
-                logText.AppendLine(x);
-                if (logText.Length > LOG_SIZE)
-                {
-                    logText.Remove(0, logText.Length - LOG_SIZE);
-                }
-                logBuffer.SetText(logText.ToString());
+                log.AppendText(x + "\n");
             };
             Config = editorConfig;
             Config.LastExportPath ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
 
-            logBuffer = new TextBuffer(LOG_SIZE * 2 + 1);
             recentFiles = new RecentFilesHandler(OpenFile);
             Updater = new UpdateChecks(this, GetBasePath());
             EnableAudioConversion = Mp3Encoder.EncoderAvailable();
@@ -982,8 +975,7 @@ namespace LancerEdit
                 {
                     if (bottomTab == 0)
                     {
-                        logBuffer.InputTextMultiline("##logtext", new Vector2(-1, h2 - 40 * ImGuiHelper.Scale),
-                            ImGuiInputTextFlags.ReadOnly);
+                        log.Draw();
                     }
                     else if (bottomTab == 1)
                     {

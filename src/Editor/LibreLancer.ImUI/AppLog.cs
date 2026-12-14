@@ -9,7 +9,7 @@ namespace LibreLancer.ImUI;
 
 public class AppLog : IDisposable
 {
-    private const int START_CAPACITY = 4096;
+    private const int START_CAPACITY = 32768;
     private IntPtr buffer;
     private int bufferCapacity;
     private int bufferSize;
