@@ -23,7 +23,7 @@ public sealed class ThnPlayerTab : GameContentTab
     private int selectedScript = -1;
     private string selectedScriptName = "None";
     private bool decompiledOpen = false;
-    private bool deformableinScene = false;
+    private bool deformableInScene = false;
 
     private static readonly DropdownOption[] _camModes =
     [
@@ -55,10 +55,25 @@ public sealed class ThnPlayerTab : GameContentTab
     {
     }
 
+    private static Vector3 GetDefaultArcballOrigin(List<ThnSceneLayer> layers)
+    {
+        foreach (var layer in layers)
+        {
+            foreach (var camera in layer.Cameras)
+            {
+                return camera.Position ?? Vector3.Zero;
+            }
+
+            return Vector3.Zero;
+        }
+
+        return Vector3.Zero;
+    }
+
     private void OnFileSelected(string[] paths)
     {
         var files = paths.Select(x => new FileInfo(x));
-        deformableinScene = false;
+        deformableInScene = false;
         foreach (var file in files)
         {
             var thnScript = new ThnScript(File.ReadAllBytes(file.FullName), gameData.GameData.Items.ThornReadCallback,
@@ -84,15 +99,20 @@ public sealed class ThnPlayerTab : GameContentTab
             viewport.ActiveLayers.Add(script);
         }
 
-        viewport.ActiveLayers = viewport.ActiveLayers
-            .GroupBy(x => x.File.FullName)
-            .Select(x => x.First())
-            .ToList();
+        viewport.ActiveLayers =
+        [
+            .. viewport.ActiveLayers
+                .GroupBy(x => x.File.FullName)
+                .Select(x => x.First())
+        ];
 
         foreach (var unused in viewport.ActiveLayers.Where(layer => layer.Deformables.Count > 0))
         {
-            deformableinScene = true;
+            deformableInScene = true;
         }
+
+        // Until we have object selection, to make the arcball camera usable, grab the first camera position in the scene and use that as the arcball target
+        viewport.ArcballTarget = GetDefaultArcballOrigin(viewport.ActiveLayers);
         viewport.RestartCutscene(gameData, win);
     }
 
@@ -103,6 +123,7 @@ public sealed class ThnPlayerTab : GameContentTab
         {
             toReload.Add(layer.File.FullName);
         }
+
         OnFileSelected([.. toReload]);
     }
 
@@ -266,7 +287,7 @@ public sealed class ThnPlayerTab : GameContentTab
                 ImGui.SetTooltip("Reload the active scene from the currently selected files");
             }
 
-            ImGui.BeginDisabled(!deformableinScene);
+            ImGui.BeginDisabled(!deformableInScene);
             tb.DropdownButtonItem("DFM Mode", ref viewport.SelectedDfmMode, dfmOptions);
             ImGui.EndDisabled();
             if (ImGui.IsItemHovered())

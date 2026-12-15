@@ -30,6 +30,7 @@ public sealed class ThnPlayerViewport : IDisposable
     public int SelectedDfmMode = 0;
 
     public double CurrentTime => cutscene.CurrentTime;
+    public Vector3 ArcballTarget = Vector3.Zero;
 
     public CameraModes Mode
     {
@@ -128,12 +129,14 @@ public sealed class ThnPlayerViewport : IDisposable
                         Matrix4x4.CreateRotationY(_viewport.CameraRotation.X);
         var dir = Vector3.Transform(-Vector3.UnitZ, rot);
         var to = _viewport.CameraOffset + (dir * 10);
+        var from = _viewport.CameraOffset;
         if (_viewport.Mode == CameraModes.Arcball)
         {
-            to = Vector3.Zero;
+            to = ArcballTarget;
+            from += to;
         }
 
-        cam.Update(renderWidth, renderHeight, _viewport.CameraOffset, to, rot);
+        cam.Update(renderWidth, renderHeight, from, to, rot);
         return cam;
     }
 
