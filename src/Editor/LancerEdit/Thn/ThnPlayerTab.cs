@@ -5,12 +5,15 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using ImGuiNET;
+using LancerEdit.ModelEditor;
 using LibreLancer;
+using LibreLancer.ContentEdit;
 using LibreLancer.Dialogs;
 using LibreLancer.ImUI;
 using LibreLancer.Render;
 using LibreLancer.Render.Cameras;
 using LibreLancer.Thn;
+
 
 namespace LancerEdit.Thn;
 
@@ -23,8 +26,8 @@ public class ThnPlayerTab : GameContentTab
     private List<ThnSceneLayer> activeLayers = [];
     private ThnSceneLayer currentLayer;
     private Cutscene cutscene;
-    private GameDataContext gameData;
-    private Viewport3D viewport;
+    private readonly GameDataContext gameData;
+    private readonly Viewport3D viewport;
     private bool useFreeCamera;
 
     private int selectedScript = -1;
@@ -48,7 +51,7 @@ public class ThnPlayerTab : GameContentTab
         new DropdownOption("Arcball", Icons.Globe, CameraModes.Arcball),
         new DropdownOption("Walkthrough", Icons.StreetView, CameraModes.Walkthrough)
     ];
-    
+
     public ThnPlayerTab(GameDataContext gameData, MainWindow mw)
     {
         Title = "Thn Player";
@@ -57,12 +60,14 @@ public class ThnPlayerTab : GameContentTab
         viewport = new Viewport3D(mw);
         viewport.EnableAntiAliasing = false;
         viewport.Draw3D = DrawGL;
+        viewport.Mode = CameraModes.Arcball;
+        viewport.DefaultOffset =
+            viewport.CameraOffset = new Vector3(0, 50, 0);
     }
 
     public ThnPlayerTab(GameDataContext gameData, MainWindow mw, params string[] files)
         : this(gameData, mw)
     {
-        //Open(files);
     }
 
     private void OnFileSelected(string[] paths)
@@ -70,17 +75,41 @@ public class ThnPlayerTab : GameContentTab
         var files = paths.Select(x => new FileInfo(x));
         foreach (var file in files)
         {
+
+            var thnScript = new ThnScript(File.ReadAllBytes(file.FullName), gameData.GameData.Items.ThornReadCallback,
+                file.FullName);
+
+
             var script = new ThnSceneLayer()
             {
                 File = file,
                 FriendlyName = file.Name,
-                Script = new ThnScript(File.ReadAllBytes(file.FullName), gameData.GameData.Items.ThornReadCallback, file.FullName),
+                Script = thnScript,
                 IsActiveLayer = false,
-                Decompiled = ThnDecompile.Decompile(file.FullName, gameData.GameData.Items.ThornReadCallback).ToString()
+                Decompiled = ThnDecompile.Decompile(file.FullName, gameData.GameData.Items.ThornReadCallback),
+                Cameras = [],
+                Paths = []
+
 
             };
+
+            foreach (var entity in thnScript.Entities)
+            {
+                switch (entity.Value.Type)
+                {
+                    case EntityTypes.Camera:
+                        script.Cameras.Add(entity.Value);
+                        break;
+                    case EntityTypes.MotionPath:
+                        var pathPoints = _getPathPoints(entity.Value.Path);
+                        script.Paths.Add(pathPoints);
+                        break;
+                }
+            }
+
             FLLog.Info("ThnPlayer", $"Added script {script.File} into player scene list");
-            FLLog.Debug("ThnPlayer", $"Parsed {script.Script.Entities.Count} entities and {script.Script.Events.Count} events in script");
+            FLLog.Debug("ThnPlayer", $"Parsed {script.Script.Entities.Count} entities and {script.Script.Events.Count} events in {script.FriendlyName}");
+            FLLog.Debug("ThnPlayer", $"Parsed {script.Cameras.Count} cameras and {script.Paths.Count} paths in {script.FriendlyName}");
             activeLayers.Add(script);
         }
         activeLayers = activeLayers
@@ -107,10 +136,6 @@ public class ThnPlayerTab : GameContentTab
         OnFileSelected(toReload.ToArray());
     }
 
-    public override void Update(double elapsed)
-    {
-    }
-
     DropdownOption[] dfmOptions = new DropdownOption[]
     {
         new DropdownOption("Mesh", Icons.Cube),
@@ -130,9 +155,80 @@ public class ThnPlayerTab : GameContentTab
         cutscene.Update(drawElapsed);
         cutscene.UpdateViewport(new Rectangle(0, 0, w, h), (float)w / h);
         cutscene.Renderer.DfmMode = (DfmDrawMode)selectedDfmMode;
-        cutscene.Draw(drawElapsed, w, h);
+        cutscene.Renderer.OpaqueHook = RenderGizmos;
+        cutscene.Draw(drawElapsed, w, h, GetFreeCamera(w, h));
         lastWidth = w;
         lastHeight = h;
+
+    }
+
+    // TODO initialize path point list on thn load, not on draw
+
+    private List<Vector3> _getPathPoints(MotionPath path)
+    {
+        if(path.segments.Length == 0)
+        {
+            return new List<Vector3>([path.startPoint, path.endPoint]);
+        }
+
+        var pointList = new List<Vector3>();
+
+        foreach (var segment in path.segments)
+        {
+            var rawPoint = segment.c0;
+            pointList.Add(rawPoint);
+        }
+        pointList.Add(path.endPoint);
+
+
+        return pointList;
+    }
+
+
+    private void DrawPath(List<Vector3> points)
+    {
+        for (int i = 0; i < points.Count -1; i++)
+        {
+            var a = points[i];
+            var b = points[i + 1];
+            cutscene.Renderer.DebugRenderer.DrawLine(a, b, Color4.White);
+
+        }
+
+    }
+
+
+    private void RenderGizmos()
+    {
+        if (!showCameras || !showPaths)
+        {
+            return;
+        }
+        foreach (var layer in activeLayers)
+        {
+
+            if(showCameras)
+            {
+                foreach (var entity in layer.Cameras)
+                {
+                    // TODO: Get camera state and color the gizmo accordingly
+                    var entityTransform = new Transform3D()
+                    {
+                        Position = entity.Position ?? new Vector3(),
+                        Orientation = entity.Rotation
+                    };
+                    cutscene.Renderer.DebugRenderer.DrawFrustum(entityTransform.Matrix(), 3,  Color4.Violet);
+                }
+            }
+            if(showPaths)
+            {
+                foreach (var path in layer.Paths)
+                {
+                    DrawPath(path);
+                }
+            }
+
+        }
     }
 
     LookAtCamera? GetFreeCamera(int renderWidth, int renderHeight)
@@ -190,7 +286,7 @@ public class ThnPlayerTab : GameContentTab
             case EntityTypes.PSys:
                 if(showPSysLabels)
                 {
-                    // TODO: Draw filled w/ transparancy triangle when FX is active
+                    // TODO: Get sParam and Active states of the PSys entry and represent these in the debug overlay
                     draw.AddCircle(pos, 10, ImGui.GetColorU32(new Vector4(0.0968f, 0.0828f, 0.920f, 0.9f)), 3);
                     _drawTextLabel(pos, draw, thnObject.Name);
                 }
@@ -208,16 +304,16 @@ public class ThnPlayerTab : GameContentTab
                 {
                     // TODO: Draw this in 3D
                     var startPoint = thnObject.Entity.Path;
-                    //draw.AddCircle(pos, 6, ImGui.GetColorU32(new Vector4(1f, 0.4f, 0.1f, 0.9f)), 12);
-                    //_drawTextLabel(pos, draw, thnObject.Name);
+                    draw.AddCircle(pos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 0f, 0.9f)), 12);
+                    _drawTextLabel(pos, draw, thnObject.Name);
                 }
                 break;
             case EntityTypes.Camera:
                 if(showCameras)
                 {
-                    // TODO: Draw this in 3D
-                    //draw.AddCircle(pos, 6, ImGui.GetColorU32(new Vector4(1f, 0.4f, 0.1f, 0.9f)), 4);
-                    //_drawTextLabel(pos, draw, thnObject.Name);
+                    draw.AddCircleFilled(pos, 6, ImGui.GetColorU32(new Vector4(0.933f, 0.51f, 0.933f, 0.9f)), 12);
+                    _drawTextLabel(pos, draw, thnObject.Name);
+
                 }
                 break;
             case EntityTypes.Light:
@@ -367,7 +463,7 @@ public class ThnPlayerTab : GameContentTab
         ImGui.EndChild();
     }
 
-    public void DrawToolbar()
+    private void DrawToolbar()
     {
 
         if (ImGuiExt.DropdownButton($"{Icons.Eye} View"))
@@ -400,7 +496,7 @@ public class ThnPlayerTab : GameContentTab
         ImGui.EndDisabled();
     }
 
-    public void DrawMain()
+    private void DrawMain()
     {
         viewport.SetInputsEnabled(cutscene != null && useFreeCamera);
         ImGuiHelper.AnimatingElement();
@@ -421,7 +517,6 @@ public class ThnPlayerTab : GameContentTab
         ImGui.Checkbox("Show PSys Labels", ref showPSysLabels);
         ImGui.Checkbox("Show Light Labels", ref showLightLabels);
         ImGui.Checkbox("Show Light Radius", ref showLightRadius);
-
     }
 
     public override void Draw(double elapsed)
@@ -504,4 +599,6 @@ public class ThnSceneLayer
     public required ThnScript Script;
     public required bool IsActiveLayer;
     public required string Decompiled;
+    public required List<ThnEntity> Cameras;
+    public required List<List<Vector3>> Paths;
 }

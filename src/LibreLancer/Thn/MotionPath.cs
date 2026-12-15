@@ -56,12 +56,12 @@ namespace LibreLancer.Thn
             return new Quaternion((float) tab[2], (float) tab[3], (float) tab[4], (float) tab[1]);
         }
 
-        private Vector3 startPoint, endPoint;
-        private Quaternion startQuat, endQuat;
-        private Quaternion[] curveQuats = [];
-        private bool curve = false;
-        private CubicPolynomial[] segments = [];
-        private float[] segmentLengths = [];
+        public Vector3 startPoint, endPoint;
+        public Quaternion startQuat, endQuat;
+        public Quaternion[] curveQuats = [];
+        public bool curve = false;
+        public CubicPolynomial[] segments = [];
+        public float[] segmentLengths = [];
 
 
 
@@ -334,12 +334,12 @@ namespace LibreLancer.Thn
         }
 
 
-        private struct CubicPolynomial
+        public struct CubicPolynomial
         {
-            private readonly Vector3 c0;
-            private readonly Vector3 c1;
-            private readonly Vector3 c2;
-            private readonly Vector3 c3;
+            public readonly Vector3 c0;
+            public readonly Vector3 c1;
+            public readonly Vector3 c2;
+            public readonly Vector3 c3;
 
             private CubicPolynomial(Vector3 c0, Vector3 c1, Vector3 c2, Vector3 c3) : this()
             {

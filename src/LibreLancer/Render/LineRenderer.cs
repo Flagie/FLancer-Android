@@ -108,6 +108,30 @@ namespace LibreLancer.Render
             }
         }
 
+        private static readonly Vector3[] frustrumVerts =
+        [
+            // Front
+            new Vector3(-0.2f,-0.2f,0.2f),
+            new Vector3(-0.2f, 0.2f, 0.2f),
+            new Vector3(0.2f, 0.2f, 0.2f),
+            new Vector3(0.2f, -0.2f, 0.2f),
+            // Back
+            new Vector3(-1,-1,-1),
+            new Vector3(-1, 1, -1),
+            new Vector3(1, 1, -1),
+            new Vector3(1, -1, -1)
+        ];
+
+        public void DrawFrustum(Matrix4x4 world, float scale, Color4 color)
+        {
+            for (var i = 0; i < cubeIndices.Length; i += 2)
+            {
+                var a = Vector3.Transform(frustrumVerts[cubeIndices[i]] * scale, world);
+                var b = Vector3.Transform(frustrumVerts[cubeIndices[i + 1]] * scale, world);
+                DrawLine(a,b, color);
+            }
+        }
+
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
         private struct MaterialParameters
         {
