@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 using LibreLancer.Data.GameData;
 using LibreLancer.Render;
@@ -105,6 +106,8 @@ namespace LibreLancer.Thn
         public double Duration;
         public Dictionary<string, ThnEntity> Entities = new(StringComparer.OrdinalIgnoreCase);
         public List<ThnEvent> Events = [];
+        public IEnumerable<ThnEntity> Cameras => Entities.Values.Where(x => x.Type == EntityTypes.Camera);
+        public IEnumerable<ThnEntity> MotionPaths => Entities.Values.Where(x => x.Type == EntityTypes.MotionPath);
 
         public ThnScript(byte[] bytes, ReadFileCallback readFile, string source)
         {
