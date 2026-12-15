@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   date-check:
-    runs-on: codeberg-small-lazy
+    runs-on: codeberg-tiny-lazy
     steps:
       - uses: actions/checkout@v4
         with:
