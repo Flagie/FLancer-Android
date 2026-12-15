@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,18 +15,19 @@ namespace LancerEdit.Thn;
 
 public sealed class ThnPlayerViewport : IDisposable
 {
-    public List<ThnSceneLayer> activeLayers = [];
+    public List<ThnSceneLayer> ActiveLayers = [];
 
-    public bool showMarkers = true;
-    public bool showCompoundLabels = true;
-    public bool showPaths = true;
-    public bool showCameras = true;
-    public bool showLightLabels = true;
-    public bool showLightRadius = false;
-    public bool showAudioLabels = true;
-    public bool showPSysLabels = true;
+    public bool ShowMarkers = true;
+    public bool ShowCompoundLabels = true;
+    public bool ShowPaths = true;
+    public bool ShowCameras = true;
+    public bool ShowLightLabels = true;
+    public bool ShowLightRadius = false;
+    public bool ShowAudioLabels = true;
+    public bool ShowPSysLabels = true;
 
-    public bool useFreeCamera;
+    public bool UseFreeCamera;
+    public int SelectedDfmMode = 0;
 
     public double CurrentTime => cutscene.CurrentTime;
 
@@ -34,12 +37,10 @@ public sealed class ThnPlayerViewport : IDisposable
         set => _viewport.Mode = value;
     }
 
-    private Viewport3D _viewport;
+    private readonly Viewport3D _viewport;
     private Cutscene cutscene;
 
     private int lastWidth = 1, lastHeight = 1;
-
-    private int selectedDfmMode = 0;
     private double drawElapsed;
 
     public ThnPlayerViewport(MainWindow mw)
@@ -57,15 +58,20 @@ public sealed class ThnPlayerViewport : IDisposable
         var ctx = new ThnScriptContext(null);
         cutscene = new Cutscene(ctx, gameData.GameData, gameData.Resources, gameData.Sounds,
             new Rectangle(0, 0, 240, 240), win);
-        cutscene.BeginScene(activeLayers.Select(x => new ThnScript(File.ReadAllBytes(x.File.FullName),
+        cutscene.BeginScene(ActiveLayers.Select(x => new ThnScript(File.ReadAllBytes(x.File.FullName),
             gameData.GameData.Items.ThornReadCallback, x.File.FullName)));
+    }
+
+    public void ResetCamera()
+    {
+        _viewport.ResetControls();
     }
 
     public void Draw(double elapsed)
     {
         drawElapsed = elapsed;
         var cpos = ImGui.GetCursorPos();
-        _viewport.SetInputsEnabled(useFreeCamera);
+        _viewport.SetInputsEnabled(UseFreeCamera);
         _viewport.Draw();
 
         ImGui.SetCursorPos(cpos + ImGui.GetStyle().FramePadding);
@@ -84,14 +90,9 @@ public sealed class ThnPlayerViewport : IDisposable
 
     private void RenderGizmos()
     {
-        if (!showCameras || !showPaths)
+        foreach (var layer in ActiveLayers)
         {
-            return;
-        }
-
-        foreach (var layer in activeLayers)
-        {
-            if (showCameras)
+            if (ShowCameras)
             {
                 for (var i = 0; i < layer.Cameras.Count; i++)
                 {
@@ -105,7 +106,7 @@ public sealed class ThnPlayerViewport : IDisposable
                 }
             }
 
-            if (showPaths)
+            if (ShowPaths)
             {
                 for (var i = 0; i < layer.Paths.Count; i++)
                 {
@@ -115,9 +116,9 @@ public sealed class ThnPlayerViewport : IDisposable
         }
     }
 
-    private LookAtCamera GetFreeCamera(int renderWidth, int renderHeight)
+    private LookAtCamera? GetFreeCamera(int renderWidth, int renderHeight)
     {
-        if (!useFreeCamera)
+        if (!UseFreeCamera)
         {
             return null;
         }
@@ -140,7 +141,7 @@ public sealed class ThnPlayerViewport : IDisposable
     {
         cutscene.Update(drawElapsed);
         cutscene.UpdateViewport(new Rectangle(0, 0, w, h), (float)w / h);
-        cutscene.Renderer!.DfmMode = (DfmDrawMode)selectedDfmMode;
+        cutscene.Renderer!.DfmMode = (DfmDrawMode)SelectedDfmMode;
         cutscene.Renderer.OpaqueHook = RenderGizmos;
         cutscene.Draw(drawElapsed, w, h, GetFreeCamera(w, h));
         lastWidth = w;
@@ -150,11 +151,6 @@ public sealed class ThnPlayerViewport : IDisposable
     private bool WorldToScreen(Vector3 world, out Vector2 screen, LookAtCamera freeCam)
     {
         screen = Vector2.Zero;
-        if (cutscene == null)
-        {
-            return false;
-        }
-
         var proj = freeCam?.ViewProjection ?? cutscene.CameraHandle.ViewProjection;
         var clip = Vector4.Transform(new Vector4(world, 1), proj);
         if (Math.Abs(clip.W) < float.Epsilon)
@@ -174,107 +170,94 @@ public sealed class ThnPlayerViewport : IDisposable
         return true;
     }
 
-    private static void _drawTextLabel(Vector2 pos, ImDrawListPtr draw, string label)
-    {
-        draw.AddText(pos + new Vector2(8, -8), ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.9f)), label);
-    }
-
     private void DrawIndividualLabel(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
     {
-        switch (thnObject.Entity.Type)
+        Action<Vector2, ImDrawListPtr, ThnSceneObject>? func = thnObject.Entity.Type switch
         {
-            case EntityTypes.Marker:
-                if (showMarkers)
-                {
-                    draw.AddCircle(pos, 10, ImGui.GetColorU32(new Vector4(1f, 0.4f, 0.1f, 0.9f)), 12);
-                    _drawTextLabel(pos, draw, thnObject.Name);
-                }
+            EntityTypes.Marker when ShowMarkers => DrawMarker,
+            EntityTypes.PSys when ShowPSysLabels => DrawPSysLabel,
+            EntityTypes.Compound when ShowCompoundLabels => DrawCompound,
+            EntityTypes.Camera when ShowCameras => DrawCamera,
+            EntityTypes.Sound when ShowAudioLabels => DrawSound,
+            EntityTypes.MotionPath when ShowPaths => DrawMotionPath,
+            EntityTypes.Light when ShowLightLabels => DrawLight,
+            _ => null,
+        };
 
-                break;
-            case EntityTypes.PSys:
-                if (showPSysLabels)
-                {
-                    // TODO: Get sParam and Active states of the PSys entry and represent these in the debug overlay
-                    draw.AddCircle(pos, 10, ImGui.GetColorU32(new Vector4(0.0968f, 0.0828f, 0.920f, 0.9f)), 3);
-                    _drawTextLabel(pos, draw, thnObject.Name);
-                }
+        if (func is not null)
+        {
+            func.Invoke(pos, draw, thnObject);
+            DrawTextLabel(pos, draw, thnObject.Name);
+        }
 
-                break;
-            case EntityTypes.Compound:
+        return;
 
-                if (showCompoundLabels)
-                {
-                    draw.AddCircleFilled(pos, 6, ImGui.GetColorU32(new Vector4(0.0968f, 0.920f, 0.0828f, 0.9f)), 4);
-                    _drawTextLabel(pos, draw, thnObject.Name);
-                }
+        static void DrawTextLabel(Vector2 pos, ImDrawListPtr draw, string label)
+        {
+            draw.AddText(pos + new Vector2(8, -8), ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.9f)), label);
+        }
 
-                break;
-            case EntityTypes.MotionPath:
-                if (showPaths)
-                {
-                    // TODO: Draw this in 3D
-                    var startPoint = thnObject.Entity.Path;
-                    draw.AddCircle(pos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 0f, 0.9f)), 12);
-                    _drawTextLabel(pos, draw, thnObject.Name);
-                }
+        static void DrawCompound(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
+        {
+            draw.AddCircleFilled(pos, 6, ImGui.GetColorU32(new Vector4(0.0968f, 0.920f, 0.0828f, 0.9f)), 4);
+        }
 
-                break;
-            case EntityTypes.Camera:
-                if (showCameras)
-                {
-                    draw.AddCircleFilled(pos, 6, ImGui.GetColorU32(new Vector4(0.933f, 0.51f, 0.933f, 0.9f)), 12);
-                    _drawTextLabel(pos, draw, thnObject.Name);
-                }
+        static void DrawPSysLabel(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
+        {
+            // TODO: Get sParam and Active states of the PSys entry and represent these in the debug overlay
+            draw.AddCircle(pos, 10, ImGui.GetColorU32(new Vector4(0.0968f, 0.0828f, 0.920f, 0.9f)), 3);
+            DrawTextLabel(pos, draw, thnObject.Name);
+        }
 
-                break;
-            case EntityTypes.Light:
-                if (showLightLabels)
-                {
-                    var coreLabelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.7f);
-                    var labelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.05f);
-                    if (!thnObject.Light!.Active)
-                    {
-                        coreLabelColor = new Vector4(0.279f, 0.282f, 0.118f, 0.7f);
-                        labelColor = new Vector4(0.279f, 0.282f, 0.118f, 0f);
-                    }
+        static void DrawMotionPath(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
+        {
+            draw.AddCircle(pos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 0f, 0.9f)), 12);
+        }
 
-                    var lightRadius = thnObject.Light.Light.Range;
-                    draw.AddCircleFilled(pos, 25, ImGui.GetColorU32(coreLabelColor), 5);
+        static void DrawCamera(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
+        {
+            draw.AddCircleFilled(pos, 6, ImGui.GetColorU32(new Vector4(0.933f, 0.51f, 0.933f, 0.9f)), 12);
+        }
 
-                    if (showLightRadius)
-                    {
-                        draw.AddCircleFilled(pos, lightRadius, ImGui.GetColorU32(labelColor), 36);
-                    }
+        static void DrawMarker(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
+        {
+            draw.AddCircle(pos, 10, ImGui.GetColorU32(new Vector4(1f, 0.4f, 0.1f, 0.9f)), 12);
+        }
 
-                    _drawTextLabel(pos, draw, thnObject.Name);
-                }
+        void DrawLight(Vector2 unused1, ImDrawListPtr unused2, ThnSceneObject unused3)
+        {
+            var coreLabelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.7f);
+            var labelColor = new Vector4(0.906f, 0.920f, 0.0828f, 0.05f);
+            if (!thnObject.Light!.Active)
+            {
+                coreLabelColor = new Vector4(0.279f, 0.282f, 0.118f, 0.7f);
+                labelColor = new Vector4(0.279f, 0.282f, 0.118f, 0f);
+            }
 
-                break;
-            case EntityTypes.Sound:
-                if (showAudioLabels)
-                {
-                    var soundRadiusMin = thnObject.Sound!.Props?.Dmin;
-                    var soundRadiusMax = thnObject.Sound!.Props?.Dmax;
-                    var coreLabelColor = new Vector4(0.920f, 0.0828f, 0.167f, 0.9f);
-                    var labelColor = new Vector4(0.920f, 0.0828f, 0.167f, 0.2f);
+            var lightRadius = thnObject.Light.Light.Range;
+            draw.AddCircleFilled(pos, 25, ImGui.GetColorU32(coreLabelColor), 5);
 
-                    draw.AddCircle(pos, 15, ImGui.GetColorU32(coreLabelColor), 6);
-                    draw.AddCircleFilled(pos, soundRadiusMin ?? 0, ImGui.GetColorU32(labelColor), 12);
-                    draw.AddCircle(pos, soundRadiusMax ?? 0, ImGui.GetColorU32(coreLabelColor), 36);
-                    _drawTextLabel(pos, draw, thnObject.Name);
-                }
+            if (ShowLightRadius)
+            {
+                draw.AddCircleFilled(pos, lightRadius, ImGui.GetColorU32(labelColor), 36);
+            }
+        }
 
-                break;
+        static void DrawSound(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
+        {
+            var soundRadiusMin = thnObject.Sound!.Props?.Dmin;
+            var soundRadiusMax = thnObject.Sound!.Props?.Dmax;
+            var coreLabelColor = new Vector4(0.920f, 0.0828f, 0.167f, 0.9f);
+            var labelColor = new Vector4(0.920f, 0.0828f, 0.167f, 0.2f);
+
+            draw.AddCircle(pos, 15, ImGui.GetColorU32(coreLabelColor), 6);
+            draw.AddCircleFilled(pos, soundRadiusMin ?? 0, ImGui.GetColorU32(labelColor), 12);
+            draw.AddCircle(pos, soundRadiusMax ?? 0, ImGui.GetColorU32(coreLabelColor), 36);
         }
     }
 
     private void DrawMarkerOverlay()
     {
-        if (cutscene == null)
-        {
-            return;
-        }
-
         var freeCam = GetFreeCamera(lastWidth, lastHeight);
         var min = ImGui.GetItemRectMin();
         var draw = ImGui.GetWindowDrawList();
@@ -290,7 +273,6 @@ public sealed class ThnPlayerViewport : IDisposable
             DrawIndividualLabel(pos, draw, thnObject);
         }
     }
-
 
     public void Dispose()
     {

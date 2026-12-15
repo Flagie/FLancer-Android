@@ -108,6 +108,7 @@ namespace LibreLancer.Thn
         public List<ThnEvent> Events = [];
         public IEnumerable<ThnEntity> Cameras => Entities.Values.Where(x => x.Type == EntityTypes.Camera);
         public IEnumerable<ThnEntity> MotionPaths => Entities.Values.Where(x => x.Type == EntityTypes.MotionPath);
+        public IEnumerable<ThnEntity> Deformables => Entities.Values.Where(x => x.Type == EntityTypes.Deformable);
 
         public ThnScript(byte[] bytes, ReadFileCallback readFile, string source)
         {

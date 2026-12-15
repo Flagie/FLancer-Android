@@ -13,5 +13,6 @@ public class ThnSceneLayer
     public required bool IsActiveLayer;
     public required string Decompiled;
     public required List<ThnEntity> Cameras;
+    public required List<ThnEntity> Deformables;
     public required List<List<Vector3>> Paths;
 }
