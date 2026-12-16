@@ -2,14 +2,16 @@
 // This file is subject to the terms and conditions defined in
 // LICENSE, which is part of this source code package
 
+using System.IO;
 using System.Numerics;
 using LibreLancer.Thorn;
 
 namespace LibreLancer.Thn
 {
 	public class ThnEntity
-	{
-		public string Name;
+    {
+        public FileInfo File;
+        public string Name;
 		public string Template = "";
 		public EntityTypes Type;
 		public Vector3? Ambient;

@@ -23,7 +23,6 @@ public sealed class ThnPlayerTab : GameContentTab
     private int selectedScript = -1;
     private string selectedScriptName = "None";
     private bool decompiledOpen = false;
-    private bool deformableInScene = false;
 
     private static readonly DropdownOption[] _camModes =
     [
@@ -55,25 +54,9 @@ public sealed class ThnPlayerTab : GameContentTab
     {
     }
 
-    private static Vector3 GetDefaultArcballOrigin(List<ThnSceneLayer> layers)
-    {
-        foreach (var layer in layers)
-        {
-            foreach (var camera in layer.Cameras)
-            {
-                return camera.Position ?? Vector3.Zero;
-            }
-
-            return Vector3.Zero;
-        }
-
-        return Vector3.Zero;
-    }
-
     private void OnFileSelected(string[] paths)
     {
         var files = paths.Select(x => new FileInfo(x));
-        deformableInScene = false;
         foreach (var file in files)
         {
             var thnScript = new ThnScript(File.ReadAllBytes(file.FullName), gameData.GameData.Items.ThornReadCallback,
@@ -86,16 +69,11 @@ public sealed class ThnPlayerTab : GameContentTab
                 Script = thnScript,
                 IsActiveLayer = false,
                 Decompiled = ThnDecompile.Decompile(file.FullName, gameData.GameData.Items.ThornReadCallback),
-                Cameras = [.. thnScript.Cameras],
-                Deformables = [.. thnScript.Deformables],
-                Paths = [.. thnScript.MotionPaths.Select(GetPathPoints)]
             };
 
             FLLog.Info("ThnPlayer", $"Added script {script.File} into player scene list");
             FLLog.Debug("ThnPlayer",
                 $"Parsed {script.Script.Entities.Count} entities and {script.Script.Events.Count} events in {script.FriendlyName}");
-            FLLog.Debug("ThnPlayer",
-                $"Parsed {script.Cameras.Count} cameras and {script.Paths.Count} paths in {script.FriendlyName}");
             viewport.ActiveLayers.Add(script);
         }
 
@@ -106,13 +84,7 @@ public sealed class ThnPlayerTab : GameContentTab
                 .Select(x => x.First())
         ];
 
-        foreach (var unused in viewport.ActiveLayers.Where(layer => layer.Deformables.Count > 0))
-        {
-            deformableInScene = true;
-        }
-
         // Until we have object selection, to make the arcball camera usable, grab the first camera position in the scene and use that as the arcball target
-        viewport.ArcballTarget = GetDefaultArcballOrigin(viewport.ActiveLayers);
         viewport.RestartCutscene(gameData, win);
     }
 
@@ -287,8 +259,11 @@ public sealed class ThnPlayerTab : GameContentTab
                 ImGui.SetTooltip("Reload the active scene from the currently selected files");
             }
 
-            ImGui.BeginDisabled(!deformableInScene);
+            ImGui.BeginDisabled(!viewport.DeformableInScene);
             tb.DropdownButtonItem("DFM Mode", ref viewport.SelectedDfmMode, dfmOptions);
+            ImGui.BeginDisabled();
+            tb.ButtonItem($"T: {viewport.CurrentTime:F4}");
+            ImGui.EndDisabled();
             ImGui.EndDisabled();
             if (ImGui.IsItemHovered())
             {
@@ -297,16 +272,27 @@ public sealed class ThnPlayerTab : GameContentTab
         }
 
         ImGui.SameLine();
-        ImGui.BeginDisabled();
-        ImGui.Button($"T: {viewport.CurrentTime:F4}");
-        ImGui.EndDisabled();
     }
 
     private void DrawMain(double elapsed)
     {
-        ImGuiHelper.AnimatingElement();
-        viewport.Draw(elapsed);
-        DrawToolbar();
+        var size = ImGui.GetContentRegionAvail();
+        size.Y -= 3 * ImGuiHelper.Scale;
+        if (ImGui.BeginTable("##root", 2,
+                ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.SizingFixedFit |
+                ImGuiTableFlags.NoHostExtendY, size))
+        {
+            ImGui.TableSetupColumn("#sidebar", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("#main", ImGuiTableColumnFlags.WidthFixed, 300 * ImGuiHelper.Scale);
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGuiHelper.AnimatingElement();
+            viewport.Draw(elapsed);
+            DrawToolbar();
+            ImGui.TableNextColumn();
+        }
+
+        ImGui.EndTable();
     }
 
     private void ViewPanel()
@@ -322,6 +308,10 @@ public sealed class ThnPlayerTab : GameContentTab
         {
             ImGui.SetTooltip("Show camera objects and their orientation");
         }
+
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(50);
+        ImGui.SliderFloat("Scale", ref viewport.CameraWidgetScale, 0.1f, 3);
 
         ImGui.Checkbox("Show Compound Labels", ref viewport.ShowCompoundLabels);
         if (ImGui.IsItemHovered())
@@ -433,6 +423,8 @@ public sealed class ThnPlayerTab : GameContentTab
             {
                 ImGui.TextDisabled("Load a thorn script to begin.");
             }
+
+            ImGui.TableNextColumn();
 
             ImGui.EndTable();
             DrawDecompiled();

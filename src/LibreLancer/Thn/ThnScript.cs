@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using LibreLancer.Data.GameData;
@@ -106,9 +107,6 @@ namespace LibreLancer.Thn
         public double Duration;
         public Dictionary<string, ThnEntity> Entities = new(StringComparer.OrdinalIgnoreCase);
         public List<ThnEvent> Events = [];
-        public IEnumerable<ThnEntity> Cameras => Entities.Values.Where(x => x.Type == EntityTypes.Camera);
-        public IEnumerable<ThnEntity> MotionPaths => Entities.Values.Where(x => x.Type == EntityTypes.MotionPath);
-        public IEnumerable<ThnEntity> Deformables => Entities.Values.Where(x => x.Type == EntityTypes.Deformable);
 
         public ThnScript(byte[] bytes, ReadFileCallback readFile, string source)
         {
@@ -256,6 +254,7 @@ namespace LibreLancer.Thn
 
             var e = new ThnEntity(table);
 
+            e.File = new FileInfo(source);
             if (table.TryGetValue("srt_grp", out object o))
             {
                 e.SortGroup = (int) (float) table["srt_grp"];

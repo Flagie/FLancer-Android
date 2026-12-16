@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using LibreLancer.Thorn;
@@ -43,6 +44,17 @@ namespace LibreLancer.Thn
         }
 
         public bool HasOrientation { get; }
+
+        public List<Vector3> GetRawVectors()
+        {
+            if (segments.Length == 0)
+            {
+                return [startPoint, endPoint];
+            }
+
+            var pointList = segments.Select(x => x.c0).Concat([endPoint]).ToList();
+            return pointList;
+        }
 
         private Vector3 GetVec(object o)
         {

@@ -27,10 +27,13 @@ public sealed class ThnPlayerViewport : IDisposable
     public bool ShowPSysLabels = true;
 
     public bool UseFreeCamera;
+    public float CameraWidgetScale = 0.2f;
     public int SelectedDfmMode = 0;
+    public bool DeformableInScene = false;
 
     public double CurrentTime => cutscene.CurrentTime;
-    public Vector3 ArcballTarget = Vector3.Zero;
+
+    private List<ThnSceneObject> deformables;
 
     public CameraModes Mode
     {
@@ -40,6 +43,11 @@ public sealed class ThnPlayerViewport : IDisposable
 
     private readonly Viewport3D _viewport;
     private Cutscene cutscene;
+
+    private Vector3 arcballTarget = Vector3.Zero;
+
+    private List<ThnSceneObject> motionPaths;
+    private List<ThnSceneObject> cameras;
 
     private int lastWidth = 1, lastHeight = 1;
     private double drawElapsed;
@@ -54,6 +62,16 @@ public sealed class ThnPlayerViewport : IDisposable
             _viewport.CameraOffset = new Vector3(0, 50, 0);
     }
 
+    private Vector3 GetDefaultArcballOrigin()
+    {
+        foreach (var camera in cameras)
+        {
+            return camera.Entity.Position ?? Vector3.Zero;
+        }
+
+        return Vector3.Zero;
+    }
+
     public void RestartCutscene(GameDataContext gameData, MainWindow win)
     {
         var ctx = new ThnScriptContext(null);
@@ -61,6 +79,18 @@ public sealed class ThnPlayerViewport : IDisposable
             new Rectangle(0, 0, 240, 240), win);
         cutscene.BeginScene(ActiveLayers.Select(x => new ThnScript(File.ReadAllBytes(x.File.FullName),
             gameData.GameData.Items.ThornReadCallback, x.File.FullName)));
+
+        DeformableInScene = false;
+        cameras = [.. cutscene.AllCameras];
+        motionPaths = [.. cutscene.AllMotionPaths];
+        deformables = [.. cutscene.AllDeformables];
+
+        if (deformables.Count > 0)
+        {
+            DeformableInScene = true;
+        }
+
+        arcballTarget = GetDefaultArcballOrigin();
     }
 
     public void ResetCamera()
@@ -79,40 +109,39 @@ public sealed class ThnPlayerViewport : IDisposable
         DrawMarkerOverlay();
     }
 
-    private void DrawPath(List<Vector3> points)
+    private void DrawPath(ThnSceneObject thnObject)
     {
+        var points = thnObject.Entity.Path!.GetRawVectors();
         for (var i = 0; i < points.Count - 1; i++)
         {
-            var a = points[i];
-            var b = points[i + 1];
+            var a = points[i] + thnObject.Translate;
+            var b = points[i + 1] + thnObject.Translate;
             cutscene.Renderer!.DebugRenderer.DrawLine(a, b, Color4.White);
         }
     }
 
     private void RenderGizmos()
     {
-        foreach (var layer in ActiveLayers)
+        if (ShowCameras)
         {
-            if (ShowCameras)
+            for (var i = 0; i < cameras.Count; i++)
             {
-                for (var i = 0; i < layer.Cameras.Count; i++)
+                // TODO: Get camera state and color the gizmo accordingly
+                var entityTransform = new Transform3D()
                 {
-                    // TODO: Get camera state and color the gizmo accordingly
-                    var entityTransform = new Transform3D()
-                    {
-                        Position = layer.Cameras[i].Position ?? new Vector3(),
-                        Orientation = layer.Cameras[i].Rotation
-                    };
-                    cutscene.Renderer!.DebugRenderer.DrawFrustum(entityTransform.Matrix(), 3, Color4.Violet);
-                }
+                    Position = cameras[i].Translate,
+                    Orientation = cameras[i].Rotate
+                };
+                cutscene.Renderer!.DebugRenderer.DrawFrustum(entityTransform.Matrix(), CameraWidgetScale,
+                    Color4.Violet);
             }
+        }
 
-            if (ShowPaths)
+        if (ShowPaths)
+        {
+            for (var i = 0; i < motionPaths.Count; i++)
             {
-                for (var i = 0; i < layer.Paths.Count; i++)
-                {
-                    DrawPath(layer.Paths[i]);
-                }
+                DrawPath(motionPaths[i]);
             }
         }
     }
@@ -132,7 +161,7 @@ public sealed class ThnPlayerViewport : IDisposable
         var from = _viewport.CameraOffset;
         if (_viewport.Mode == CameraModes.Arcball)
         {
-            to = ArcballTarget;
+            to = arcballTarget;
             from += to;
         }
 
@@ -212,8 +241,19 @@ public sealed class ThnPlayerViewport : IDisposable
             DrawTextLabel(pos, draw, thnObject.Name);
         }
 
-        static void DrawMotionPath(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
+        void DrawMotionPath(Vector2 unused1, ImDrawListPtr unused2, ThnSceneObject unused3)
         {
+            var rawVectors = thnObject.Entity.Path!.GetRawVectors();
+            for (int i = 0; i < rawVectors.Count; i++)
+            {
+                var freeCam = GetFreeCamera(lastWidth, lastHeight);
+                var min = ImGui.GetItemRectMin();
+                WorldToScreen(rawVectors[i] + thnObject.Translate, out var screen, freeCam!);
+
+                var pointPos = min + screen;
+                draw.AddCircleFilled(pointPos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.9f)), 12);
+            }
+
             draw.AddCircle(pos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 0f, 0.9f)), 12);
         }
 
@@ -267,7 +307,7 @@ public sealed class ThnPlayerViewport : IDisposable
 
         foreach (var thnObject in cutscene.AllObjects)
         {
-            if (!WorldToScreen(thnObject.Translate, out var screen, freeCam))
+            if (!WorldToScreen(thnObject.Translate, out var screen, freeCam!))
             {
                 continue;
             }

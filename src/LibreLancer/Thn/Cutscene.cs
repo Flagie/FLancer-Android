@@ -482,6 +482,9 @@ public class Cutscene : IDisposable
     }
 
     public IEnumerable<ThnSceneObject> AllObjects => sceneObjects.Values;
+    public IEnumerable<ThnSceneObject> AllCameras => sceneObjects.Values.Where(x => x.Entity.Type == EntityTypes.Camera);
+    public IEnumerable<ThnSceneObject> AllDeformables => sceneObjects.Values.Where(x => x.Entity.Type == EntityTypes.Deformable);
+    public IEnumerable<ThnSceneObject> AllMotionPaths => sceneObjects.Values.Where(x => x.Entity.Type == EntityTypes.MotionPath);
 
     public void SetCamera(string name)
     {
