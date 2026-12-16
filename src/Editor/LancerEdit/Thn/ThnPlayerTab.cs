@@ -85,6 +85,11 @@ public sealed class ThnPlayerTab : GameContentTab
         ];
 
         // Until we have object selection, to make the arcball camera usable, grab the first camera position in the scene and use that as the arcball target
+        if (viewport.ActiveLayers.Count > 0)
+        {
+            selectedScript = 0;
+        }
+
         viewport.RestartCutscene(gameData, win);
     }
 

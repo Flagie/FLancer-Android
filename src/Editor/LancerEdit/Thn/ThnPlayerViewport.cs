@@ -305,6 +305,11 @@ public sealed class ThnPlayerViewport : IDisposable
                 WorldToScreen(rawVectors[v] + motionPaths[i].Translate, out var screen, freeCam!);
 
                 var pointPos = min + screen;
+                if (screen == Vector2.Zero)
+                {
+                    continue;
+                }
+
                 draw.AddCircleFilled(pointPos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.9f)), 12);
             }
         }
