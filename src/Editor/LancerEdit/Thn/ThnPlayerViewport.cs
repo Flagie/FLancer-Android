@@ -111,7 +111,7 @@ public sealed class ThnPlayerViewport : IDisposable
 
     private void DrawPath(ThnSceneObject thnObject)
     {
-        var points = thnObject.Entity.Path!.GetRawVectors();
+        var points = thnObject.Entity.Path!.RawVectors;
         for (var i = 0; i < points.Count - 1; i++)
         {
             var a = points[i] + thnObject.Translate;
@@ -297,7 +297,7 @@ public sealed class ThnPlayerViewport : IDisposable
 
         for (int i = 0; i < motionPaths.Count; i++)
         {
-            var rawVectors = motionPaths[i].Entity.Path!.GetRawVectors();
+            var rawVectors = motionPaths[i].Entity.Path!.RawVectors;
             for (int v = 0; v < rawVectors.Count; v++)
             {
                 var freeCam = GetFreeCamera(lastWidth, lastHeight);

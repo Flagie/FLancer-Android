@@ -45,16 +45,7 @@ namespace LibreLancer.Thn
 
         public bool HasOrientation { get; }
 
-        public List<Vector3> GetRawVectors()
-        {
-            if (segments.Length == 0)
-            {
-                return [startPoint, endPoint];
-            }
-
-            var pointList = segments.Select(x => x.c0).Concat([endPoint]).ToList();
-            return pointList;
-        }
+        public List<Vector3> RawVectors = [];
 
         private Vector3 GetVec(object o)
         {
@@ -137,6 +128,7 @@ namespace LibreLancer.Thn
             {
                 BuildSegments(points);
             }
+            RawVectors = points;
         }
 
 
