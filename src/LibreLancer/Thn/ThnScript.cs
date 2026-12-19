@@ -5,6 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Numerics;
 using LibreLancer.Data.GameData;
 using LibreLancer.Render;
@@ -251,6 +253,8 @@ namespace LibreLancer.Thn
         {
 
             var e = new ThnEntity(table);
+
+            e.EntitySource = source;
 
             if (table.TryGetValue("srt_grp", out object o))
             {
