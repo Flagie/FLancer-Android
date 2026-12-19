@@ -254,7 +254,7 @@ namespace LibreLancer.Thn
 
             var e = new ThnEntity(table);
 
-            e.File = new FileInfo(source);
+            e.FilePath = new FileInfo(source).FullName;
             if (table.TryGetValue("srt_grp", out object o))
             {
                 e.SortGroup = (int) (float) table["srt_grp"];

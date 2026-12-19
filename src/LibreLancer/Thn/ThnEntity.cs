@@ -10,7 +10,7 @@ namespace LibreLancer.Thn
 {
 	public class ThnEntity
     {
-        public FileInfo File;
+        public string? FilePath;
         public string Name;
 		public string Template = "";
 		public EntityTypes Type;

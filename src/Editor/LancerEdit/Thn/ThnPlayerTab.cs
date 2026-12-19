@@ -62,14 +62,13 @@ public sealed class ThnPlayerTab : GameContentTab
             var thnScript = new ThnScript(File.ReadAllBytes(file.FullName), gameData.GameData.Items.ThornReadCallback,
                 file.FullName);
 
-            var script = new ThnSceneLayer()
-            {
-                File = file,
-                FriendlyName = file.Name,
-                Script = thnScript,
-                IsActiveLayer = false,
-                Decompiled = ThnDecompile.Decompile(file.FullName, gameData.GameData.Items.ThornReadCallback),
-            };
+            var script = new ThnSceneLayer(
+                file,
+                file.Name,
+                thnScript,
+                false,
+                ThnDecompile.Decompile(file.FullName, gameData.GameData.Items.ThornReadCallback)
+            );
 
             FLLog.Info("ThnPlayer", $"Added script {script.File} into player scene list");
             FLLog.Debug("ThnPlayer",

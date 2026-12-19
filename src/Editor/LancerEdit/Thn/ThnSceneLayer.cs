@@ -5,11 +5,11 @@ using LibreLancer.Thn;
 
 namespace LancerEdit.Thn;
 
-public class ThnSceneLayer
+public class ThnSceneLayer(FileInfo file, string friendlyName, ThnScript script, bool isActiveLayer, string decompiled)
 {
-    public required FileInfo File;
-    public required string FriendlyName;
-    public required ThnScript Script;
-    public required bool IsActiveLayer;
-    public required string Decompiled;
+    public FileInfo File = file;
+    public string FriendlyName = friendlyName;
+    public ThnScript Script = script;
+    public bool IsActiveLayer = isActiveLayer;
+    public string Decompiled = decompiled;
 }
