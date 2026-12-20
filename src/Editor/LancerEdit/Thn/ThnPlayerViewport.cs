@@ -245,7 +245,7 @@ public sealed class ThnPlayerViewport : IDisposable
             DrawTextLabel(pos, draw, thnObject.Name);
         }
 
-        void DrawMotionPath(Vector2 unused1, ImDrawListPtr unused2, ThnSceneObject unused3)
+        static void DrawMotionPath(Vector2 pos, ImDrawListPtr draw, ThnSceneObject thnObject)
         {
             draw.AddCircle(pos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 0f, 0.9f)), 12);
         }
@@ -291,34 +291,7 @@ public sealed class ThnPlayerViewport : IDisposable
             draw.AddCircle(pos, soundRadiusMax ?? 0, ImGui.GetColorU32(coreLabelColor), 36);
         }
     }
-
-    private void DrawPathPoints(ImDrawListPtr draw)
-    {
-        if (!ShowPaths)
-        {
-            return;
-        }
-
-        for (int i = 0; i < motionPaths.Count; i++)
-        {
-            var rawVectors = motionPaths[i].Entity.Path!.RawVectors;
-            for (int v = 0; v < rawVectors.Count; v++)
-            {
-                var freeCam = GetFreeCamera(lastWidth, lastHeight);
-                var min = ImGui.GetItemRectMin();
-                WorldToScreen(rawVectors[v] + motionPaths[i].Translate, out var screen, freeCam!);
-
-                var pointPos = min + screen;
-                if (screen == Vector2.Zero)
-                {
-                    continue;
-                }
-
-                draw.AddCircleFilled(pointPos, 6, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.9f)), 12);
-            }
-        }
-    }
-
+    
     private void DrawMarkerOverlay()
     {
         var freeCam = GetFreeCamera(lastWidth, lastHeight);
@@ -334,7 +307,6 @@ public sealed class ThnPlayerViewport : IDisposable
 
             var pos = min + screen;
             DrawIndividualLabel(pos, draw, thnObject);
-            DrawPathPoints(draw);
         }
     }
 
