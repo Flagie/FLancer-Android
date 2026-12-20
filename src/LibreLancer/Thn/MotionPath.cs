@@ -71,6 +71,9 @@ namespace LibreLancer.Thn
         private ArcLengthTable[] arcLengths;
         private float totalLength;
 
+        // Editor Use: Update when path is modified
+        public int Version;
+
         public MotionPath(string pathdescriptor)
         {
             // Abuse the Lua runtime to parse the path descriptor for us

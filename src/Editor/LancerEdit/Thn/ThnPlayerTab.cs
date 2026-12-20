@@ -323,10 +323,10 @@ public sealed class ThnPlayerTab : GameContentTab
             ImGui.SetTooltip("Mark and label compound objects in the scene");
         }
 
-        ImGui.Checkbox("Show Simple Paths", ref viewport.ShowPaths);
+        ImGui.Checkbox("Show Paths", ref viewport.ShowPaths);
         if (ImGui.IsItemHovered())
         {
-            ImGui.SetTooltip("Show simple point to point path representations");
+            ImGui.SetTooltip("Show motion paths");
         }
 
         ImGui.Checkbox("Show Markers", ref viewport.ShowMarkers);

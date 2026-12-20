@@ -7,8 +7,11 @@ using System.Linq;
 using System.Numerics;
 using ImGuiNET;
 using LibreLancer;
+using LibreLancer.Graphics;
+using LibreLancer.Graphics.Vertices;
 using LibreLancer.Render;
 using LibreLancer.Render.Cameras;
+using LibreLancer.Shaders;
 using LibreLancer.Thn;
 
 namespace LancerEdit.Thn;
@@ -34,6 +37,7 @@ public sealed class ThnPlayerViewport : IDisposable
     public double CurrentTime => cutscene.CurrentTime;
 
     private List<ThnSceneObject> deformables;
+    private Dictionary<MotionPath, PathMesh> pathMeshCache = new();
 
     public CameraModes Mode
     {
@@ -109,15 +113,15 @@ public sealed class ThnPlayerViewport : IDisposable
         DrawMarkerOverlay();
     }
 
-    private void DrawPath(ThnSceneObject thnObject)
+    private void DrawPath(RenderContext rstate, LineRenderer lines, ThnSceneObject thnObject)
     {
-        var points = thnObject.Entity.Path!.RawVectors;
-        for (var i = 0; i < points.Count - 1; i++)
+        var path = thnObject.Entity.Path!;
+        if(!pathMeshCache.TryGetValue(path, out var mesh) || mesh.Version != path.Version)
         {
-            var a = points[i] + thnObject.Translate;
-            var b = points[i + 1] + thnObject.Translate;
-            cutscene.Renderer!.DebugRenderer.DrawLine(a, b, Color4.White);
+            mesh?.Dispose();
+            mesh = new PathMesh(rstate, path);
         }
+        mesh.Draw(rstate, lines, new(thnObject.Translate, thnObject.Rotate), Color4.White);
     }
 
     private void RenderGizmos()
@@ -141,7 +145,7 @@ public sealed class ThnPlayerViewport : IDisposable
         {
             for (var i = 0; i < motionPaths.Count; i++)
             {
-                DrawPath(motionPaths[i]);
+                DrawPath(cutscene.Renderer!.RenderContext, cutscene.Renderer!.DebugRenderer, motionPaths[i]);
             }
         }
     }
@@ -338,5 +342,7 @@ public sealed class ThnPlayerViewport : IDisposable
     {
         cutscene.Dispose();
         _viewport.Dispose();
+        foreach (var m in pathMeshCache.Values)
+            m.Dispose();
     }
 }
