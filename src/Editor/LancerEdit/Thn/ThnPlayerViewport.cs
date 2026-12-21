@@ -113,15 +113,17 @@ public sealed class ThnPlayerViewport : IDisposable
         DrawMarkerOverlay();
     }
 
-    private void DrawPath(RenderContext rstate, LineRenderer lines, ThnSceneObject thnObject)
+    private void DrawPath(RenderContext rstate, ThnSceneObject thnObject)
     {
         var path = thnObject.Entity.Path!;
+        if (path.SourcePoints.Count < 1)
+            return;
         if(!pathMeshCache.TryGetValue(path, out var mesh) || mesh.Version != path.Version)
         {
             mesh?.Dispose();
             mesh = new PathMesh(rstate, path);
         }
-        mesh.Draw(rstate, lines, new(thnObject.Translate, thnObject.Rotate), Color4.White);
+        mesh.Draw(rstate, new(thnObject.Translate, thnObject.Rotate), Color4.White);
     }
 
     private void RenderGizmos()
@@ -145,7 +147,7 @@ public sealed class ThnPlayerViewport : IDisposable
         {
             for (var i = 0; i < motionPaths.Count; i++)
             {
-                DrawPath(cutscene.Renderer!.RenderContext, cutscene.Renderer!.DebugRenderer, motionPaths[i]);
+                DrawPath(cutscene.Renderer!.RenderContext, motionPaths[i]);
             }
         }
     }
@@ -291,7 +293,7 @@ public sealed class ThnPlayerViewport : IDisposable
             draw.AddCircle(pos, soundRadiusMax ?? 0, ImGui.GetColorU32(coreLabelColor), 36);
         }
     }
-    
+
     private void DrawMarkerOverlay()
     {
         var freeCam = GetFreeCamera(lastWidth, lastHeight);

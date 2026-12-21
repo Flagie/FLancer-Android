@@ -45,7 +45,8 @@ namespace LibreLancer.Thn
 
         public bool HasOrientation { get; }
 
-        public List<Vector3> RawVectors = [];
+        public List<Vector3> SourcePoints = [];
+        public List<Quaternion> SourceQuaternions = [];
 
         private Vector3 GetVec(object o)
         {
@@ -101,6 +102,8 @@ namespace LibreLancer.Thn
                     points.Add(GetVec(path[i]));
             }
 
+            SourceQuaternions = quaternions.ToList();
+
             if (loop)
             {
                 quaternions.Add(quaternions[0]);
@@ -131,7 +134,7 @@ namespace LibreLancer.Thn
             {
                 BuildSegments(points);
             }
-            RawVectors = points;
+            SourcePoints = points;
         }
 
 
