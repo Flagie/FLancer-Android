@@ -49,6 +49,7 @@ jobs:
           -p:AcceptAndroidSDKLicenses=True
 
       - name: Build dan sign APK
+        shell: bash
         run: >
           dotnet publish android/FLancer.csproj -c Release -o out
           -p:AndroidSdkDirectory="$ANDROID_HOME"
@@ -61,6 +62,18 @@ jobs:
           -p:AndroidSigningKeyAlias=flancer
           -p:AndroidSigningStorePass=env:KS_PASS
           -p:AndroidSigningKeyPass=env:KS_PASS
+          2>&1 | tee build.log
+
+      - name: Simpan log kalau gagal
+        if: failure()
+        run: |
+          touch build.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan build-log
+          git add -f build.log
+          git commit -m "Log build ${{ github.run_number }}"
+          git push -f origin build-log
 
       - name: Rilis
         env:
