@@ -1,0 +1,66 @@
+name: Ekstrak, build, rilis
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ekstrak zip di root lalu hapus zip-nya
+        run: |
+          shopt -s nullglob dotglob
+          zips=(*.zip)
+          [ ${#zips[@]} -eq 0 ] && exit 0
+          for z in "${zips[@]}"; do
+            tmp=$(mktemp -d)
+            unzip -q "$z" -d "$tmp"
+            isi=("$tmp"/*)
+            src="$tmp"
+            if [ ${#isi[@]} -eq 1 ] && [ -d "${isi[0]}" ]; then src="${isi[0]}"; fi
+            rm -rf "$src/.git" "$src/.github"
+            cp -a "$src/." .
+            rm -f -- "$z"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Ekstrak zip"
+          git push
+
+      - name: Ambil submodule
+        run: git submodule update --init --recursive
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Library native
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev cmake build-essential
+
+      - name: Build
+        run: ./build.sh -j$(nproc) LinuxArmDaily
+
+      - name: Rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" \
+            packaging/packages/*.tar.gz \
+            --target "$(git rev-parse HEAD)" \
+            --title "Build ${{ github.run_number }} (Linux arm64, percobaan)" \
+            --notes "Build percobaan untuk Linux arm64. Belum ada APK Android." \
+            --prerelease
