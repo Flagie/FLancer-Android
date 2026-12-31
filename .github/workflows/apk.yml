@@ -17,6 +17,8 @@ jobs:
       KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Ambil submodule
+        run: git submodule update --init extern/LiteNetLib extern/StringSquash extern/wattlescript extern/bepuphysics2 extern/blurgtext
 
       - name: Siapkan kunci tanda tangan
         run: |
