@@ -13,6 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="..\src\LibreLancer\LibreLancer.csproj" />
     <AndroidNativeLibrary Include="native\arm64-v8a\*.so" Abi="arm64-v8a" />
-    <AndroidJavaSource Include="java\org\libsdl\app\*.java" Bind="false/>
+    <AndroidJavaSource Include="java\org\libsdl\app\*.java" Bind="false"/>
   </ItemGroup>
 </Project>
