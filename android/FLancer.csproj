@@ -10,4 +10,7 @@
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\src\LibreLancer\LibreLancer.csproj" />
+  </ItemGroup>
 </Project>
