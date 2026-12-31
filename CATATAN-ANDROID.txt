@@ -1,10 +1,1 @@
-Kerangka APK ada di folder android/.
-Layar Main masih tes OpenGL ES, mesin game belum disambung.
-
-Perbaikan build: nama Activity di MainActivity.cs tidak lagi bentrok.
-
-31-12-2026: library mesin ikut dikompilasi (shader dimatikan dulu).
-Wajib: apk.yml mengambil submodule dan memakai -p:DisableShaders=True.
-
-31-12-2026: debug audio (tes nada, status audio, cek library suara).
-31-12-2026: library suara (openal, lancerdecode) dibangun dan dimasukkan ke APK.
+Tahap 1: tombol Main membuka layar SDL3 kosong.

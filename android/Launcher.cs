@@ -117,7 +117,7 @@ public class LauncherActivity : Activity
         left.SetPadding(Dp(56), Dp(16), Dp(24), Dp(16));
         left.AddView(Label("FREELANCER", 34, Accent, true));
         left.AddView(new GoldBadge(this, "PORT FROM FLAGIE"), Lp(-2, -2, 0, Dp(18)));
-        left.AddView(Slant(T("Play", "Main"), true, () => StartActivity(new Intent(this, typeof(MainActivity)))), Lp(Dp(320), -2, 0, Dp(10)));
+        left.AddView(Slant(T("Play", "Main"), true, () => SdlGame.Start(this)), Lp(Dp(320), -2, 0, Dp(10)));
         left.AddView(Slant(T("Settings", "Pengaturan"), false, () => { settings = true; Build(); }), Lp(Dp(320), -2, 0, Dp(10)));
         left.AddView(Label(T("Engine: ", "Mesin: ") + "Librelancer (MIT)\ngithub.com/Librelancer/Librelancer", 12, G.Color.Gray));
         var scroll = new ScrollView(this);
