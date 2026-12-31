@@ -3,6 +3,7 @@ name: Ekstrak, build, rilis
 on:
   push:
     branches: [main]
+    paths: ['*.zip']
   workflow_dispatch:
 
 concurrency:
@@ -11,16 +12,19 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04-arm
+  ekstrak:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Ekstrak zip di root lalu hapus zip-nya
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob dotglob
           zips=(*.zip)
@@ -38,8 +42,24 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "Ekstrak zip"
+          git diff --cached --quiet && exit 0
+          git commit -m "Ekstrak zip"
           git push
+          # push dari bot tidak memicu workflow lain, jadi APK dipanggil manual
+          if ! git diff --quiet HEAD~1 HEAD -- android; then
+            gh workflow run apk.yml --ref "$GITHUB_REF_NAME"
+          fi
+
+  linux:
+    # build Linux arm64 hanya kalau dijalankan manual (Run workflow)
+    if: github.event_name == 'workflow_dispatch'
+    needs: ekstrak
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
 
       - name: Ambil submodule
         run: git submodule update --init --recursive
