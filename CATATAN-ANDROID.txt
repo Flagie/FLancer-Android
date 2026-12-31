@@ -7,3 +7,4 @@ Perbaikan build: nama Activity di MainActivity.cs tidak lagi bentrok.
 Wajib: apk.yml mengambil submodule dan memakai -p:DisableShaders=True.
 
 31-12-2026: debug audio (tes nada, status audio, cek library suara).
+31-12-2026: library suara (openal, lancerdecode) dibangun dan dimasukkan ke APK.

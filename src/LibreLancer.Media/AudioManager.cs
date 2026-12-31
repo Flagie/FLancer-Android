@@ -377,7 +377,7 @@ public unsafe class AudioManager
             ? "soft_oal.dll"
             : RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
                 ? "/opt/homebrew/opt/openal-soft/lib/libopenal.dylib"
-                : "libopenal.so.1";
+                : OperatingSystem.IsAndroid() ? "libopenal.so" : "libopenal.so.1";
 
     static bool LoadALSoft()
     {
