@@ -44,6 +44,8 @@ jobs:
             cmake -S "$RUNNER_TEMP/sdl" -B "$RUNNER_TEMP/b-sdl" $OPSI -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF
             cmake --build "$RUNNER_TEMP/b-sdl" -j$(nproc)
             cp "$(find "$RUNNER_TEMP/b-sdl" -name libSDL3.so | head -1)" android/native/arm64-v8a/
+            mkdir -p android/java/org/libsdl/app
+            cp "$RUNNER_TEMP/sdl/android-project/app/src/main/java/org/libsdl/app/"*.java android/java/org/libsdl/app/
           } 2>&1 | tee build.log
 
       - name: Siapkan kunci tanda tangan
