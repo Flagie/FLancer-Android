@@ -31,6 +31,7 @@ public static class DebugKit
         TaskScheduler.UnobservedTaskException += (s, e) => Write("TASK", e.Exception.ToString());
         if (File.Exists(file) && new FileInfo(file).Length > 2_000_000) File.Delete(file);
         Log("APP", "mulai");
+        DebugAudio.CheckLibraries();
     }
 
     public static void Log(string tag, string msg)
@@ -153,6 +154,7 @@ public static class DebugKit
             foreach (var x in am.GetHistoricalProcessExitReasons(c.PackageName, 0, 5))
                 sb.AppendLine($"{DateTimeOffset.FromUnixTimeMilliseconds(x.Timestamp).LocalDateTime}: {x.Reason} {x.Description}");
         }
+        sb.AppendLine("\n=== AUDIO ===").AppendLine(DebugAudio.Status(c));
         sb.AppendLine("=== OPENGL ES ===").AppendLine(GpuInfo(true));
         sb.AppendLine("\n=== LOG APP ===");
         if (File.Exists(file)) sb.AppendLine(File.ReadAllText(file));

@@ -5,3 +5,5 @@ Perbaikan build: nama Activity di MainActivity.cs tidak lagi bentrok.
 
 31-12-2026: library mesin ikut dikompilasi (shader dimatikan dulu).
 Wajib: apk.yml mengambil submodule dan memakai -p:DisableShaders=True.
+
+31-12-2026: debug audio (tes nada, status audio, cek library suara).

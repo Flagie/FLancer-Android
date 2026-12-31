@@ -271,6 +271,8 @@ public class LauncherActivity : Activity
             Toggle(T("Debug log", "Log debug"), debug, "on", true, v => DebugKit.Enabled = v);
             Row(T("Device info", "Info perangkat"), T("Show", "Lihat"), () => Show("Info", DebugKit.DeviceInfo(this)));
             Row("OpenGL ES", T("Show", "Lihat"), () => Show("OpenGL ES", DebugKit.GpuInfo(true)));
+            Row(T("Sound test", "Tes suara"), T("Play", "Putar"), async () => Toast(await DebugAudio.TestTone()));
+            Row(T("Audio status", "Status audio"), T("Show", "Lihat"), () => Show("Audio", DebugAudio.Status(this)));
             Row("Log", T("Show", "Lihat"), () =>
             {
                 var t = DebugKit.Report(this);
