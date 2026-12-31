@@ -1,1 +1,2 @@
 Kerangka APK ada di folder android/.
+Layar Main masih tes OpenGL ES, mesin game belum disambung.

@@ -37,8 +37,33 @@ public class LauncherActivity : Activity
     {
         base.OnCreate(state);
         DebugKit.Init(this);
+        if (OperatingSystem.IsAndroidVersionAtLeast(28))
+        {
+            var lp = Window!.Attributes!; // pakai area kamera juga
+            lp.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
+            Window.Attributes = lp;
+        }
         Build();
     }
+
+    public override void OnWindowFocusChanged(bool focus)
+    {
+        base.OnWindowFocusChanged(focus);
+        if (focus) Immersive(this);
+    }
+
+#pragma warning disable CA1422
+    public static void Immersive(Activity a) =>
+        a.Window!.DecorView.SystemUiVisibility = (StatusBarVisibility)(int)(
+            SystemUiFlags.LayoutStable | SystemUiFlags.LayoutFullscreen | SystemUiFlags.LayoutHideNavigation |
+            SystemUiFlags.Fullscreen | SystemUiFlags.HideNavigation | SystemUiFlags.ImmersiveSticky);
+#pragma warning restore CA1422
+
+    static bool HasGamepad() => InputDevice.GetDeviceIds()!.Any(id =>
+    {
+        var d = InputDevice.GetDevice(id);
+        return d != null && !d.IsVirtual && (d.Sources & InputSourceType.Gamepad) == InputSourceType.Gamepad;
+    });
 
 #pragma warning disable CS0672, CA1422
     public override void OnBackPressed()
@@ -70,6 +95,7 @@ public class LauncherActivity : Activity
         b.SetTypeface(G.Typeface.Default, G.TypefaceStyle.BoldItalic);
         b.SetPadding(Dp(22), Dp(6), Dp(18), Dp(6));
         b.StateListAnimator = null;
+        b.SetAllCaps(true);
         b.Click += (x, e) => { if (busy) Toast(T("Wait for the import", "Tunggu impor selesai")); else action(); };
         return b;
     }
@@ -90,10 +116,7 @@ public class LauncherActivity : Activity
         var left = Column();
         left.SetPadding(Dp(56), Dp(16), Dp(24), Dp(16));
         left.AddView(Label("FREELANCER", 34, Accent, true));
-        var badge = Label("PORT FROM FLAGIE", 12, G.Color.Black, true);
-        badge.SetBackgroundColor(G.Color.Rgb(240, 190, 60));
-        badge.SetPadding(Dp(10), Dp(2), Dp(10), Dp(2));
-        left.AddView(badge, Lp(-2, -2, 0, Dp(14)));
+        left.AddView(new GoldBadge(this, "PORT FROM FLAGIE"), Lp(-2, -2, 0, Dp(18)));
         left.AddView(Slant(T("Play", "Main"), true, () => StartActivity(new Intent(this, typeof(MainActivity)))), Lp(Dp(320), -2, 0, Dp(10)));
         left.AddView(Slant(T("Settings", "Pengaturan"), false, () => { settings = true; Build(); }), Lp(Dp(320), -2, 0, Dp(10)));
         left.AddView(Label(T("Engine: ", "Mesin: ") + "Librelancer (MIT)\ngithub.com/Librelancer/Librelancer", 12, G.Color.Gray));
@@ -111,7 +134,14 @@ public class LauncherActivity : Activity
         var columns = new LinearLayout(this);
         columns.AddView(scroll, Lp(0, -1, 1.2f));
         columns.AddView(right, Lp(0, -1, 1));
-        return columns;
+        var home = new FrameLayout(this);
+        home.AddView(new Stars(this), new FrameLayout.LayoutParams(-1, -1));
+        var shade = new View(this);
+        shade.Background = new GradientDrawable(GradientDrawable.Orientation.LeftRight!,
+            new[] { unchecked((int)0xF0121212), unchecked((int)0xA0121212), 0x10121212 });
+        home.AddView(shade, new FrameLayout.LayoutParams(-1, -1));
+        home.AddView(columns, new FrameLayout.LayoutParams(-1, -1));
+        return home;
     }
 
     View Settings()
@@ -124,7 +154,8 @@ public class LauncherActivity : Activity
         page.AddView(header, Lp(-1, -2, 0, Dp(8)));
 
         LinearLayout tabs = Column(), rows = Column();
-        string[] names = { T("Display", "Tampilan"), "Debug", "Data" };
+        string[] names = { T("Display", "Tampilan"), T("Graphics", "Grafis"), T("Controls", "Kontrol"),
+            T("Mods", "Modifikasi"), "Data", "Debug" };
         for (int i = 0; i < names.Length; i++)
         {
             int n = i;
@@ -155,6 +186,42 @@ public class LauncherActivity : Activity
                 Build();
             });
         }
+        var gfx = GetSharedPreferences("gfx", FileCreationMode.Private)!;
+        string off = T("Off", "Mati"), on = T("On", "Nyala");
+        Button Arrow(string symbol, Action run)
+        {
+            var b = new Button(this) { Text = symbol, TextSize = 26 };
+            b.SetTextColor(Accent);
+            b.SetBackgroundColor(G.Color.Transparent);
+            b.SetPadding(0, 0, 0, 0);
+            b.Click += (x, e) => run();
+            return b;
+        }
+        void Option(string name, string key, int def, params string[] values)
+        {
+            int now = Math.Clamp(gfx.GetInt(key, def), 0, values.Length - 1);
+            var r = new LinearLayout(this);
+            r.SetGravity(GravityFlags.CenterVertical);
+            r.SetPadding(Dp(18), Dp(2), Dp(8), Dp(2));
+            var shape = new GradientDrawable();
+            shape.SetColor(Panel);
+            shape.SetCornerRadius(Dp(8));
+            r.Background = shape;
+            r.AddView(Label(name, 16, G.Color.White), Lp(0, -2, 1));
+            void Set(int v)
+            {
+                gfx.Edit()!.PutInt(key, v)!.Apply();
+                DebugKit.Log("SET", $"{key}={values[v]}");
+                Build();
+            }
+            r.AddView(Arrow("‹", () => Set((now + values.Length - 1) % values.Length)), Lp(Dp(48), Dp(48)));
+            var text = Label(values[now], 16, G.Color.White);
+            text.Gravity = GravityFlags.Center;
+            r.AddView(text, Lp(Dp(120), -2));
+            r.AddView(Arrow("›", () => Set((now + 1) % values.Length)), Lp(Dp(48), Dp(48)));
+            rows.AddView(r, Lp(-1, -2, 0, Dp(6)));
+        }
+        void Note(string text) => rows.AddView(Label(text, 12, G.Color.Gray), Lp(-1, -2, 0, Dp(6)));
         var debug = GetSharedPreferences("debug", FileCreationMode.Private)!;
         if (tab == 0)
         {
@@ -163,12 +230,47 @@ public class LauncherActivity : Activity
                 Ui.Edit()!.PutBoolean("indonesian", !Ui.GetBoolean("indonesian", true))!.Apply();
                 Build();
             });
-            Toggle("FPS", debug, "fps", false);
+            Option(T("Resolution", "Resolusi"), "res", 2, "1x", "2x", "3x", "4x", "5x", "6x");
+            Option(T("Aspect ratio", "Rasio layar"), "aspect", 1, "4:3", "16:9", "20:9", "21:9");
+            Option(T("Stretch to screen", "Stretch penuh"), "stretch", 1, off, on);
+            Option(T("Smooth scaling", "Gambar halus"), "smooth", 1, off, on);
+            Option(T("FPS limit", "Batas FPS"), "fps", 1, "60 FPS", "30 FPS");
+            Option("FPS", "info", 1, off, on);
+            Note(T("Resolution, ratio, stretch and smoothing apply once the engine is connected.",
+                "Resolusi, rasio, stretch, dan gambar halus berlaku setelah mesin disambung."));
         }
         else if (tab == 1)
         {
+            Option(T("Texture filter", "Filter tekstur"), "filter", 0, off, "1", "2");
+            Option("Anti-aliasing", "aa", 0, off, "2x", "4x");
+            Note(T("Saved now, used once the engine is connected.", "Disimpan dulu, dipakai setelah mesin disambung."));
+        }
+        else if (tab == 2)
+        {
+            if (HasGamepad())
+            {
+                Option(T("Vibrate on gamepad press", "Getar saat tekan gamepad"), "padvibe", 0, off, on);
+                Option(T("Swap A/B and X/Y", "Tukar A/B dan X/Y"), "swap", 0, off, on);
+            }
+            Option(T("Touch stick sensitivity", "Sensitivitas stik sentuh"), "tsens", 1,
+                T("Low", "Rendah"), T("Medium", "Sedang"), T("High", "Tinggi"), T("Max", "Maksimal"));
+            Option(T("Button vibration", "Getar tombol"), "haptic", 0, off, T("Light", "Ringan"), T("Medium", "Sedang"), T("Strong", "Kuat"));
+            Note(T("Used once the engine is connected.", "Dipakai setelah mesin disambung."));
+        }
+        else if (tab == 3)
+        {
+            Note(T("No mods yet.", "Belum ada modifikasi."));
+        }
+        else if (tab == 4)
+        {
+            rows.AddView(status);
+            Row(T("Game data", "Data game"), T("Import ZIP", "Impor ZIP"), PickData);
+        }
+        else
+        {
             Toggle(T("Debug log", "Log debug"), debug, "on", true, v => DebugKit.Enabled = v);
             Row(T("Device info", "Info perangkat"), T("Show", "Lihat"), () => Show("Info", DebugKit.DeviceInfo(this)));
+            Row("OpenGL ES", T("Show", "Lihat"), () => Show("OpenGL ES", DebugKit.GpuInfo(true)));
             Row("Log", T("Show", "Lihat"), () =>
             {
                 var t = DebugKit.Report(this);
@@ -177,11 +279,6 @@ public class LauncherActivity : Activity
             Row(T("Save log", "Simpan log"), T("Save", "Simpan"), SaveReport);
             Row(T("Clear log", "Hapus log"), T("Clear", "Hapus"), () => { DebugKit.Clear(); Toast("OK"); });
             Row(T("Crash test", "Tes crash"), "Crash", () => throw new InvalidOperationException("Tes crash dari launcher"));
-        }
-        else
-        {
-            rows.AddView(status);
-            Row(T("Game data", "Data game"), T("Import ZIP", "Impor ZIP"), PickData);
         }
 
         var body = new LinearLayout(this);
@@ -320,5 +417,82 @@ class Checker : View
                 p.Color = (x + y) % 2 == 0 ? G.Color.White : G.Color.Black;
                 c.DrawRect(x * s, y * s, (x + 1) * s, (y + 1) * s, p);
             }
+    }
+}
+
+// Badge emas dengan kilau yang bergerak halus
+class GoldBadge : TextView
+{
+    readonly G.Paint fill = new(G.PaintFlags.AntiAlias), shine = new(G.PaintFlags.AntiAlias);
+    readonly G.Matrix move = new();
+    readonly float d;
+    G.LinearGradient? band;
+    Android.Animation.ValueAnimator? anim;
+    float phase;
+
+    public GoldBadge(Context c, string text) : base(c)
+    {
+        d = c.Resources!.DisplayMetrics!.Density;
+        Text = text;
+        TextSize = 14;
+        LetterSpacing = 0.08f;
+        SetTextColor(G.Color.Rgb(42, 26, 0));
+        SetTypeface(G.Typeface.Default, G.TypefaceStyle.BoldItalic);
+        SetPadding((int)(14 * d), (int)(5 * d), (int)(16 * d), (int)(5 * d));
+    }
+
+    protected override void OnSizeChanged(int w, int h, int oldw, int oldh)
+    {
+        base.OnSizeChanged(w, h, oldw, oldh);
+        fill.SetShader(new G.LinearGradient(0, 0, 0, h,
+            new[] { unchecked((int)0xFFFFE9A0), unchecked((int)0xFFF2B632), unchecked((int)0xFFB9770E) }, null, G.Shader.TileMode.Clamp!));
+        band = new G.LinearGradient(0, 0, w * 0.3f, h * 0.6f,
+            new[] { 0x00FFFFFF, unchecked((int)0xD0FFFFFF), 0x00FFFFFF }, null, G.Shader.TileMode.Clamp!);
+        shine.SetShader(band);
+    }
+
+    protected override void OnDraw(G.Canvas canvas)
+    {
+        using var box = new G.RectF(0, 0, Width, Height);
+        canvas.DrawRoundRect(box, 6 * d, 6 * d, fill);
+        move.SetTranslate(-Width * 0.4f + phase * Width * 2.2f, 0);
+        band?.SetLocalMatrix(move);
+        canvas.DrawRoundRect(box, 6 * d, 6 * d, shine);
+        base.OnDraw(canvas);
+    }
+
+    protected override void OnAttachedToWindow()
+    {
+        base.OnAttachedToWindow();
+        anim = Android.Animation.ValueAnimator.OfFloat(0f, 1f)!;
+        anim.SetDuration(2400);
+        anim.RepeatCount = Android.Animation.ValueAnimator.Infinite;
+        anim.SetInterpolator(new Android.Views.Animations.LinearInterpolator());
+        anim.Update += (s, e) => { phase = (float)e.Animation.AnimatedValue!; Invalidate(); };
+        anim.Start();
+    }
+
+    protected override void OnDetachedFromWindow()
+    {
+        anim?.Cancel();
+        base.OnDetachedFromWindow();
+    }
+}
+
+// Latar bintang untuk beranda (pengganti gambar sampul)
+class Stars : View
+{
+    readonly G.Paint p = new(G.PaintFlags.AntiAlias);
+    public Stars(Context c) : base(c) { }
+    protected override void OnDraw(G.Canvas c)
+    {
+        base.OnDraw(c);
+        c.DrawColor(G.Color.Rgb(12, 16, 34));
+        var r = new Random(7);
+        for (int i = 0; i < 220; i++)
+        {
+            p.Color = G.Color.Argb(r.Next(60, 255), 255, 240, 220);
+            c.DrawCircle(r.Next(Math.Max(1, Width)), r.Next(Math.Max(1, Height)), 1 + (float)r.NextDouble() * 2.5f, p);
+        }
     }
 }

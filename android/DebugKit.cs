@@ -63,6 +63,7 @@ public static class DebugKit
                $"Layar: {dm.WidthPixels}x{dm.HeightPixels}\n" +
                $"Ruang kosong: {c.FilesDir!.UsableSpace >> 20} MB\n" +
                $"GPU: {GpuInfo()}\n" +
+               AudioInfo(c) + "\n" +
                Health(c);
     }
 
@@ -80,11 +81,38 @@ public static class DebugKit
         var heat = "?";
         if (OperatingSystem.IsAndroidVersionAtLeast(29))
             heat = ((PowerManager)c.GetSystemService(Context.PowerService)!).CurrentThermalStatus.ToString();
-        return $"Memori app: {mem}\nSuhu: {heat}";
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            heat += $" headroom={((PowerManager)c.GetSystemService(Context.PowerService)!).GetThermalHeadroom(0):0.00}";
+        return $"Memori app: {mem}\nSuhu: {heat}\nCPU MHz: {CpuMhz()}";
+    }
+
+    static string CpuMhz()
+    {
+        var list = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < Java.Lang.Runtime.GetRuntime()!.AvailableProcessors(); i++)
+        {
+            try { list.Add((long.Parse(File.ReadAllText($"/sys/devices/system/cpu/cpu{i}/cpufreq/scaling_cur_freq").Trim()) / 1000).ToString()); }
+            catch (Exception) { list.Add("?"); }
+        }
+        return string.Join(" ", list);
+    }
+
+    static string AudioInfo(Context c)
+    {
+        var a = (Android.Media.AudioManager)c.GetSystemService(Context.AudioService)!;
+        return $"Audio: {a.GetProperty(Android.Media.AudioManager.PropertyOutputSampleRate)} Hz, " +
+               $"buffer {a.GetProperty(Android.Media.AudioManager.PropertyOutputFramesPerBuffer)} frame";
+    }
+
+    // Padanan dbg_gl_check
+    public static void GlCheck(string where)
+    {
+        int err;
+        while ((err = GLES20.GlGetError()) != GLES20.GlNoError) Log("gl", $"GL_ERROR 0x{err:x} di {where}");
     }
 
     // Padanan dbg_gpu_info: konteks EGL sementara
-    static string GpuInfo()
+    public static string GpuInfo(bool full = false)
     {
         var dpy = EGL14.EglGetDisplay(EGL14.EglDefaultDisplay)!;
         var v = new int[2];
@@ -97,7 +125,17 @@ public static class DebugKit
         var ctx = EGL14.EglCreateContext(dpy, cfg[0], EGL14.EglNoContext, new[] { EGL14.EglContextClientVersion, 3, EGL14.EglNone }, 0)!;
         var sur = EGL14.EglCreatePbufferSurface(dpy, cfg[0], new[] { EGL14.EglWidth, 1, EGL14.EglHeight, 1, EGL14.EglNone }, 0)!;
         EGL14.EglMakeCurrent(dpy, sur, sur, ctx);
-        var text = $"{GLES20.GlGetString(GLES20.GlRenderer)} | {GLES20.GlGetString(GLES20.GlVersion)}";
+        var text = $"{GLES20.GlGetString(GLES20.GlVendor)} {GLES20.GlGetString(GLES20.GlRenderer)} | {GLES20.GlGetString(GLES20.GlVersion)}";
+        if (full)
+        {
+            var max = new int[1];
+            GLES20.GlGetIntegerv(GLES20.GlMaxTextureSize, max, 0);
+            var ext = GLES20.GlGetString(GLES20.GlExtensions) ?? "";
+            string Has(string name) => ext.Contains(name) ? "ya" : "TIDAK";
+            text += $"\nGLSL: {GLES20.GlGetString(GLES20.GlShadingLanguageVersion)}\nTekstur maks: {max[0]}" +
+                    $"\nS3TC/DXT: {Has("texture_compression_s3tc")}\nASTC: {Has("texture_compression_astc_ldr")}" +
+                    $"\n\nEkstensi:\n{ext.Replace(' ', '\n')}";
+        }
         EGL14.EglMakeCurrent(dpy, EGL14.EglNoSurface, EGL14.EglNoSurface, EGL14.EglNoContext);
         EGL14.EglDestroySurface(dpy, sur);
         EGL14.EglDestroyContext(dpy, ctx);
@@ -115,6 +153,7 @@ public static class DebugKit
             foreach (var x in am.GetHistoricalProcessExitReasons(c.PackageName, 0, 5))
                 sb.AppendLine($"{DateTimeOffset.FromUnixTimeMilliseconds(x.Timestamp).LocalDateTime}: {x.Reason} {x.Description}");
         }
+        sb.AppendLine("=== OPENGL ES ===").AppendLine(GpuInfo(true));
         sb.AppendLine("\n=== LOG APP ===");
         if (File.Exists(file)) sb.AppendLine(File.ReadAllText(file));
         sb.AppendLine("\n=== LOGCAT ===");
