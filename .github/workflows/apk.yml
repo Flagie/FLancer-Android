@@ -21,6 +21,10 @@ jobs:
       - name: Ambil submodule
         run: git submodule update --init extern/LiteNetLib extern/StringSquash extern/wattlescript extern/bepuphysics2 extern/blurgtext
 
+      - name: Buat file versi mesin
+        run: |
+          echo "<Project><PropertyGroup><IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion><InformationalVersion>0.1.${{ github.run_number }}</InformationalVersion></PropertyGroup></Project>" > src/CommonVersion.props
+
       - name: Siapkan kunci tanda tangan
         run: |
           if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
