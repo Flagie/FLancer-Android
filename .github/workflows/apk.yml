@@ -125,3 +125,13 @@ jobs:
             --title "APK 0.1.${{ github.run_number }} (percobaan)" \
             --notes "Kerangka APK. Game belum dimuat." \
             --prerelease
+```[cite: 6]
+
+Yang berubah cuma 2 baris di bawah `cp "$(find "$RUNNER_TEMP/b-sdl" -name libSDL3.so | head -1)" android/native/arm64-v8a/`:
+* `mkdir -p android/java/org/libsdl/app`
+* `cp "$RUNNER_TEMP/sdl/android-project/app/src/main/java/org/libsdl/app/"*.java android/java/org/libsdl/app/`[cite: 6]
+
+3 opsi lanjut:
+1. Build-nya gagal pas compile Java? Paste isi `build.log` dari branch `build-log` ke sini biar langsung gua sikat.
+2. Build ijo & APK udah dipasang di HP, tapi masih force close? Tarik `logcat -b crash -d` baru terus lempar ke sini.
+3. Udah kebuka aman dan mau lanjut pasangin `proguard.cfg` biar class `org.libsdl.app.*` nggak ke-trim di mode Release?
