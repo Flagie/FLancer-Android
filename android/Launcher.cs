@@ -1,0 +1,317 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using Android.App;
+using Android.Content;
+using Android.Content.PM;
+using Android.Content.Res;
+using Android.Graphics.Drawables;
+using Android.OS;
+using Android.Views;
+using Android.Widget;
+using G = Android.Graphics;
+using Orientation = Android.Widget.Orientation;
+
+namespace FLancer;
+
+[Activity(Label = "FLancer", MainLauncher = true, ScreenOrientation = ScreenOrientation.SensorLandscape,
+    Theme = "@android:style/Theme.Material.NoActionBar.Fullscreen")]
+public class LauncherActivity : Activity
+{
+    const int PickZip = 1, SaveLog = 2;
+    TextView status = null!;
+    bool busy;
+    string DataDir => Path.Combine(FilesDir!.AbsolutePath, "freelancer");
+
+    static readonly G.Color Accent = G.Color.Rgb(255, 150, 60), Panel = G.Color.Rgb(30, 30, 34);
+    bool settings;
+    int tab;
+
+    ISharedPreferences Ui => GetSharedPreferences("ui", FileCreationMode.Private)!;
+    string T(string en, string id) => Ui.GetBoolean("indonesian", true) ? id : en;
+    int Dp(int v) => (int)(v * Resources!.DisplayMetrics!.Density);
+
+    protected override void OnCreate(Bundle? state)
+    {
+        base.OnCreate(state);
+        DebugKit.Init(this);
+        Build();
+    }
+
+#pragma warning disable CS0672, CA1422
+    public override void OnBackPressed()
+    {
+        if (settings) { settings = false; Build(); }
+        else base.OnBackPressed();
+    }
+#pragma warning restore CS0672, CA1422
+
+    LinearLayout Column() => new(this) { Orientation = Orientation.Vertical };
+
+    TextView Label(string s, float size, G.Color color, bool bold = false)
+    {
+        var v = new TextView(this) { Text = s, TextSize = size };
+        v.SetTextColor(color);
+        if (bold) v.SetTypeface(G.Typeface.Default, G.TypefaceStyle.BoldItalic);
+        return v;
+    }
+
+    static LinearLayout.LayoutParams Lp(int w, int h, float weight = 0, int bottom = 0) =>
+        new(w, h, weight) { BottomMargin = bottom };
+
+    Button Slant(string s, bool primary, Action action)
+    {
+        var b = new Button(this) { Text = s };
+        b.Background = new RippleDrawable(ColorStateList.ValueOf(G.Color.Argb(90, 255, 255, 255)),
+            new SlantDrawable(primary ? Accent : G.Color.Rgb(44, 42, 50), Dp(10)), null);
+        b.SetTextColor(primary ? G.Color.Black : G.Color.White);
+        b.SetTypeface(G.Typeface.Default, G.TypefaceStyle.BoldItalic);
+        b.SetPadding(Dp(22), Dp(6), Dp(18), Dp(6));
+        b.StateListAnimator = null;
+        b.Click += (x, e) => { if (busy) Toast(T("Wait for the import", "Tunggu impor selesai")); else action(); };
+        return b;
+    }
+
+    void Build()
+    {
+        var page = Column();
+        page.Background = new GradientDrawable(GradientDrawable.Orientation.TlBr!,
+            new[] { unchecked((int)0xFF121212), unchecked((int)0xFF101830), unchecked((int)0xFF2A1810) });
+        page.AddView(new Checker(this), Lp(-1, Dp(12)));
+        page.AddView(settings ? Settings() : Home(), Lp(-1, 0, 1));
+        SetContentView(page);
+        Refresh();
+    }
+
+    View Home()
+    {
+        var left = Column();
+        left.SetPadding(Dp(56), Dp(16), Dp(24), Dp(16));
+        left.AddView(Label("FREELANCER", 34, Accent, true));
+        var badge = Label("PORT FROM FLAGIE", 12, G.Color.Black, true);
+        badge.SetBackgroundColor(G.Color.Rgb(240, 190, 60));
+        badge.SetPadding(Dp(10), Dp(2), Dp(10), Dp(2));
+        left.AddView(badge, Lp(-2, -2, 0, Dp(14)));
+        left.AddView(Slant(T("Play", "Main"), true, () => StartActivity(new Intent(this, typeof(MainActivity)))), Lp(Dp(320), -2, 0, Dp(10)));
+        left.AddView(Slant(T("Settings", "Pengaturan"), false, () => { settings = true; Build(); }), Lp(Dp(320), -2, 0, Dp(10)));
+        left.AddView(Label(T("Engine: ", "Mesin: ") + "Librelancer (MIT)\ngithub.com/Librelancer/Librelancer", 12, G.Color.Gray));
+        var scroll = new ScrollView(this);
+        scroll.AddView(left);
+
+        var right = Column();
+        right.SetGravity(GravityFlags.Bottom | GravityFlags.End);
+        right.SetPadding(0, Dp(16), Dp(48), Dp(16));
+        status = Label("", 14, G.Color.White);
+        right.AddView(status);
+        right.AddView(Slant(T("Import data (ZIP)", "Impor data (ZIP)"), false, PickData));
+        right.AddView(Label(T("Version ", "Versi ") + PackageManager!.GetPackageInfo(PackageName!, 0)!.VersionName, 12, G.Color.Gray));
+
+        var columns = new LinearLayout(this);
+        columns.AddView(scroll, Lp(0, -1, 1.2f));
+        columns.AddView(right, Lp(0, -1, 1));
+        return columns;
+    }
+
+    View Settings()
+    {
+        var page = Column();
+        page.SetPadding(Dp(48), Dp(10), Dp(48), Dp(10));
+        var header = new LinearLayout(this);
+        header.AddView(Label(T("SETTINGS", "PENGATURAN"), 22, Accent, true), Lp(0, -2, 1));
+        header.AddView(Slant(T("‹ Back", "‹ Kembali"), false, () => { settings = false; Build(); }));
+        page.AddView(header, Lp(-1, -2, 0, Dp(8)));
+
+        LinearLayout tabs = Column(), rows = Column();
+        string[] names = { T("Display", "Tampilan"), "Debug", "Data" };
+        for (int i = 0; i < names.Length; i++)
+        {
+            int n = i;
+            tabs.AddView(Slant(names[i], tab == i, () => { tab = n; Build(); }), Lp(-1, -2, 0, Dp(6)));
+        }
+        status = Label("", 14, G.Color.White);
+
+        void Row(string name, string value, Action run)
+        {
+            var r = new LinearLayout(this);
+            r.SetGravity(GravityFlags.CenterVertical);
+            r.SetPadding(Dp(18), Dp(2), Dp(8), Dp(2));
+            var shape = new GradientDrawable();
+            shape.SetColor(Panel);
+            shape.SetCornerRadius(Dp(8));
+            r.Background = shape;
+            r.AddView(Label(name, 16, G.Color.White), Lp(0, -2, 1));
+            r.AddView(Slant(value, false, run), Lp(Dp(216), -2));
+            rows.AddView(r, Lp(-1, -2, 0, Dp(6)));
+        }
+        void Toggle(string name, ISharedPreferences p, string key, bool def, Action<bool>? after = null)
+        {
+            bool on = p.GetBoolean(key, def);
+            Row(name, on ? T("On", "Nyala") : T("Off", "Mati"), () =>
+            {
+                p.Edit()!.PutBoolean(key, !on)!.Apply();
+                after?.Invoke(!on);
+                Build();
+            });
+        }
+        var debug = GetSharedPreferences("debug", FileCreationMode.Private)!;
+        if (tab == 0)
+        {
+            Row(T("Language", "Bahasa"), T("English", "Indonesia"), () =>
+            {
+                Ui.Edit()!.PutBoolean("indonesian", !Ui.GetBoolean("indonesian", true))!.Apply();
+                Build();
+            });
+            Toggle("FPS", debug, "fps", false);
+        }
+        else if (tab == 1)
+        {
+            Toggle(T("Debug log", "Log debug"), debug, "on", true, v => DebugKit.Enabled = v);
+            Row(T("Device info", "Info perangkat"), T("Show", "Lihat"), () => Show("Info", DebugKit.DeviceInfo(this)));
+            Row("Log", T("Show", "Lihat"), () =>
+            {
+                var t = DebugKit.Report(this);
+                Show("Log", t.Length > 20000 ? t[^20000..] : t);
+            });
+            Row(T("Save log", "Simpan log"), T("Save", "Simpan"), SaveReport);
+            Row(T("Clear log", "Hapus log"), T("Clear", "Hapus"), () => { DebugKit.Clear(); Toast("OK"); });
+            Row(T("Crash test", "Tes crash"), "Crash", () => throw new InvalidOperationException("Tes crash dari launcher"));
+        }
+        else
+        {
+            rows.AddView(status);
+            Row(T("Game data", "Data game"), T("Import ZIP", "Impor ZIP"), PickData);
+        }
+
+        var body = new LinearLayout(this);
+        body.AddView(tabs, Lp(Dp(170), -1));
+        var scroll = new ScrollView(this);
+        scroll.AddView(rows);
+        body.AddView(scroll, new LinearLayout.LayoutParams(0, -1, 1) { LeftMargin = Dp(16) });
+        page.AddView(body, Lp(-1, 0, 1));
+        return page;
+    }
+
+    void PickData()
+    {
+        var i = new Intent(Intent.ActionOpenDocument);
+        i.AddCategory(Intent.CategoryOpenable);
+        i.SetType("application/zip");
+        StartActivityForResult(i, PickZip);
+    }
+
+    void SaveReport()
+    {
+        var i = new Intent(Intent.ActionCreateDocument);
+        i.AddCategory(Intent.CategoryOpenable);
+        i.SetType("text/plain");
+        i.PutExtra(Intent.ExtraTitle, $"flancer-{DateTime.Now:yyyyMMdd-HHmm}.txt");
+        StartActivityForResult(i, SaveLog);
+    }
+
+    void Refresh()
+    {
+        bool found = Directory.Exists(DataDir) && Directory.EnumerateFiles(DataDir, "*", SearchOption.AllDirectories)
+            .Any(f => Path.GetFileName(f).Equals("freelancer.ini", StringComparison.OrdinalIgnoreCase));
+        status.Text = found ? T("Game data: found", "Data game: ADA") : T("No game data yet", "Data game: BELUM ADA");
+    }
+
+    void Toast(string s) => Android.Widget.Toast.MakeText(this, s, ToastLength.Short)!.Show();
+
+    void Show(string title, string text) =>
+        new AlertDialog.Builder(this).SetTitle(title)!.SetMessage(text)!.SetPositiveButton("Tutup", (s, e) => { })!.Show();
+
+    protected override async void OnActivityResult(int request, Result result, Intent? data)
+    {
+        base.OnActivityResult(request, result, data);
+        var uri = data?.Data;
+        if (result != Result.Ok || uri == null) return;
+        try
+        {
+            if (request == SaveLog)
+            {
+                using var o = ContentResolver!.OpenOutputStream(uri)!;
+                var bytes = Encoding.UTF8.GetBytes(DebugKit.Report(this));
+                o.Write(bytes, 0, bytes.Length);
+                Toast("Log tersimpan");
+            }
+            else if (request == PickZip)
+            {
+                busy = true;
+                Window!.AddFlags(WindowManagerFlags.KeepScreenOn);
+                status.Text = "Mengimpor, jangan tutup app...";
+                await Task.Run(() => Extract(uri));
+                Toast("Impor selesai");
+                Refresh();
+            }
+        }
+        catch (Exception e)
+        {
+            DebugKit.Log("ERROR", e.ToString());
+            Show("Gagal", e.Message);
+            Refresh();
+        }
+        finally { busy = false; }
+    }
+
+    void Extract(Android.Net.Uri uri)
+    {
+        var root = Path.GetFullPath(DataDir) + "/";
+        using var input = ContentResolver!.OpenInputStream(uri)!;
+        using var zip = new Java.Util.Zip.ZipInputStream(input);
+        var buf = new byte[1 << 16];
+        int count = 0;
+        Java.Util.Zip.ZipEntry? entry;
+        while ((entry = zip.NextEntry) != null)
+        {
+            var dest = Path.GetFullPath(Path.Combine(root, entry.Name!.Replace('\\', '/')));
+            if (!dest.StartsWith(root)) continue; // tolak path keluar folder
+            if (entry.IsDirectory) { Directory.CreateDirectory(dest); continue; }
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            using var o = File.Create(dest);
+            int n;
+            while ((n = zip.Read(buf, 0, buf.Length)) > 0) o.Write(buf, 0, n);
+            count++;
+        }
+        DebugKit.Log("DATA", $"{count} file diimpor");
+    }
+}
+
+class SlantDrawable : Drawable
+{
+    readonly G.Paint paint = new(G.PaintFlags.AntiAlias);
+    readonly int lean;
+    public SlantDrawable(G.Color color, int lean) { paint.Color = color; this.lean = lean; }
+    public override void Draw(G.Canvas canvas)
+    {
+        var r = Bounds;
+        using var p = new G.Path();
+        p.MoveTo(r.Left + lean, r.Top);
+        p.LineTo(r.Right, r.Top);
+        p.LineTo(r.Right - lean, r.Bottom);
+        p.LineTo(r.Left, r.Bottom);
+        p.Close();
+        canvas.DrawPath(p, paint);
+    }
+    public override void SetAlpha(int alpha) => paint.Alpha = alpha;
+    public override void SetColorFilter(G.ColorFilter? filter) => paint.SetColorFilter(filter);
+    public override int Opacity => -3; // translucent
+}
+
+class Checker : View
+{
+    readonly G.Paint p = new();
+    public Checker(Context c) : base(c) { }
+    protected override void OnDraw(G.Canvas c)
+    {
+        base.OnDraw(c);
+        int s = Math.Max(1, Height / 2);
+        for (int y = 0; y < 2; y++)
+            for (int x = 0; x * s < Width; x++)
+            {
+                p.Color = (x + y) % 2 == 0 ? G.Color.White : G.Color.Black;
+                c.DrawRect(x * s, y * s, (x + 1) * s, (y + 1) * s, p);
+            }
+    }
+}
