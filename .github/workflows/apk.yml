@@ -131,4 +131,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "APK 0.1.${{ github.run_number }} (percobaan)" \
             --notes "Kerangka APK. Game belum dimuat." \
-            --prerelease
+            --latest
