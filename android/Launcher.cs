@@ -257,7 +257,11 @@ public class LauncherActivity : Activity
 
     void Extract(Android.Net.Uri uri)
     {
-        var root = Path.GetFullPath(DataDir) + "/";
+        // ekstrak ke folder sementara dulu, supaya data lama aman kalau impor gagal
+        var temp = DataDir + ".baru";
+        if (Directory.Exists(temp)) Directory.Delete(temp, true);
+        Directory.CreateDirectory(temp);
+        var root = Path.GetFullPath(temp) + "/";
         using var input = ContentResolver!.OpenInputStream(uri)!;
         using var zip = new Java.Util.Zip.ZipInputStream(input);
         var buf = new byte[1 << 16];
@@ -274,6 +278,9 @@ public class LauncherActivity : Activity
             while ((n = zip.Read(buf, 0, buf.Length)) > 0) o.Write(buf, 0, n);
             count++;
         }
+        if (count == 0) throw new InvalidDataException("ZIP kosong atau bukan ZIP");
+        if (Directory.Exists(DataDir)) Directory.Delete(DataDir, true);
+        Directory.Move(temp, DataDir);
         DebugKit.Log("DATA", $"{count} file diimpor");
     }
 }
