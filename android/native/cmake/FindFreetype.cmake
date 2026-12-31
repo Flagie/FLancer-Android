@@ -1,0 +1,4 @@
+# Dipakai cimgui: pakai FreeType/HarfBuzz yang sudah dibangun blurgtext
+set(FREETYPE_LIBRARIES FREETYPE_LIBRARY HARFBUZZ_LIBRARY)
+get_target_property(FREETYPE_INCLUDE_DIRS FREETYPE_LIBRARY INTERFACE_INCLUDE_DIRECTORIES)
+set(Freetype_FOUND TRUE)
