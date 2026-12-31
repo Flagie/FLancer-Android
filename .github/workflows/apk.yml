@@ -59,6 +59,20 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Siapkan kompiler shader
+        shell: bash
+        run: |
+          {
+            git submodule update --init extern/SPIRV-Cross
+            cmake -S extern/SPIRV-Cross -B "$RUNNER_TEMP/b-spvc" -DCMAKE_BUILD_TYPE=Release -DSPIRV_CROSS_SHARED=ON -DSPIRV_CROSS_CLI=OFF -DSPIRV_CROSS_ENABLE_TESTS=OFF
+            cmake --build "$RUNNER_TEMP/b-spvc" -j$(nproc)
+            mkdir -p bin/builddeps
+            source build.config
+            curl -fL "$DXC_LINUXX64" | tar -xz -C bin/builddeps
+            cp -L "$RUNNER_TEMP/b-spvc/libspirv-cross-c-shared.so" bin/builddeps/
+            dotnet build src/LLShaderCompiler/LLShaderCompiler.csproj -c Debug
+          } 2>&1 | tee build.log
+
       - name: Pasang workload Android
         run: dotnet workload install android
 
@@ -78,7 +92,6 @@ jobs:
           -p:ApplicationVersion=${{ github.run_number }}
           -p:ApplicationDisplayVersion=0.1.${{ github.run_number }}
           -p:AndroidKeyStore=true
-          -p:DisableShaders=True
           -p:AndroidSigningKeyStore="$RUNNER_TEMP/flancer.keystore"
           -p:AndroidSigningKeyAlias=flancer
           -p:AndroidSigningStorePass=env:KS_PASS
