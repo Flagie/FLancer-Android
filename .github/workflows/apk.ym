@@ -1,0 +1,70 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+      KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan kunci tanda tangan
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 atau KEYSTORE_PASSWORD belum diisi"
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/flancer.keystore"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pasang workload Android
+        run: dotnet workload install android
+
+      - name: Pasang komponen Android SDK
+        run: >
+          dotnet build android/FLancer.csproj -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+
+      - name: Build dan sign APK
+        run: >
+          dotnet publish android/FLancer.csproj -c Release -o out
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:ApplicationVersion=${{ github.run_number }}
+          -p:ApplicationDisplayVersion=0.1.${{ github.run_number }}
+          -p:AndroidKeyStore=true
+          -p:AndroidSigningKeyStore="$RUNNER_TEMP/flancer.keystore"
+          -p:AndroidSigningKeyAlias=flancer
+          -p:AndroidSigningStorePass=env:KS_PASS
+          -p:AndroidSigningKeyPass=env:KS_PASS
+
+      - name: Rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp out/*-Signed.apk "FLancer-0.1.${{ github.run_number }}.apk"
+          gh release create "apk-${{ github.run_number }}" FLancer-*.apk \
+            --target "$GITHUB_SHA" \
+            --title "APK 0.1.${{ github.run_number }} (percobaan)" \
+            --notes "Kerangka APK. Game belum dimuat." \
+            --prerelease
