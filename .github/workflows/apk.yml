@@ -125,6 +125,3 @@ jobs:
             --title "APK 0.1.${{ github.run_number }} (percobaan)" \
             --notes "Kerangka APK. Game belum dimuat." \
             --prerelease
-1. Build-nya gagal pas compile Java? Paste isi `build.log` dari branch `build-log` ke sini biar langsung gua sikat.
-2. Build ijo & APK udah dipasang di HP, tapi masih force close? Tarik `logcat -b crash -d` baru terus lempar ke sini.
-3. Udah kebuka aman dan mau lanjut pasangin `proguard.cfg` biar class `org.libsdl.app.*` nggak ke-trim di mode Release?
