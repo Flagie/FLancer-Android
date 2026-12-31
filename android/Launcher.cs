@@ -23,7 +23,7 @@ public class LauncherActivity : Activity
     const int PickZip = 1, SaveLog = 2;
     TextView status = null!;
     bool busy;
-    string DataDir => Path.Combine(FilesDir!.AbsolutePath, "freelancer");
+    string GameDir => Path.Combine(FilesDir!.AbsolutePath, "freelancer");
 
     static readonly G.Color Accent = G.Color.Rgb(255, 150, 60), Panel = G.Color.Rgb(30, 30, 34);
     bool settings;
@@ -49,11 +49,11 @@ public class LauncherActivity : Activity
     public override void OnWindowFocusChanged(bool focus)
     {
         base.OnWindowFocusChanged(focus);
-        if (focus) Immersive(this);
+        if (focus) GoFullscreen(this);
     }
 
 #pragma warning disable CA1422
-    public static void Immersive(Activity a) =>
+    public static void GoFullscreen(Activity a) =>
         a.Window!.DecorView.SystemUiVisibility = (StatusBarVisibility)(int)(
             SystemUiFlags.LayoutStable | SystemUiFlags.LayoutFullscreen | SystemUiFlags.LayoutHideNavigation |
             SystemUiFlags.Fullscreen | SystemUiFlags.HideNavigation | SystemUiFlags.ImmersiveSticky);
@@ -309,7 +309,7 @@ public class LauncherActivity : Activity
 
     void Refresh()
     {
-        bool found = Directory.Exists(DataDir) && Directory.EnumerateFiles(DataDir, "*", SearchOption.AllDirectories)
+        bool found = Directory.Exists(GameDir) && Directory.EnumerateFiles(GameDir, "*", SearchOption.AllDirectories)
             .Any(f => Path.GetFileName(f).Equals("freelancer.ini", StringComparison.OrdinalIgnoreCase));
         status.Text = found ? T("Game data: found", "Data game: ADA") : T("No game data yet", "Data game: BELUM ADA");
     }
@@ -355,7 +355,7 @@ public class LauncherActivity : Activity
     void Extract(Android.Net.Uri uri)
     {
         // ekstrak ke folder sementara dulu, supaya data lama aman kalau impor gagal
-        var temp = DataDir + ".baru";
+        var temp = GameDir + ".baru";
         if (Directory.Exists(temp)) Directory.Delete(temp, true);
         Directory.CreateDirectory(temp);
         var root = Path.GetFullPath(temp) + "/";
@@ -376,8 +376,8 @@ public class LauncherActivity : Activity
             count++;
         }
         if (count == 0) throw new InvalidDataException("ZIP kosong atau bukan ZIP");
-        if (Directory.Exists(DataDir)) Directory.Delete(DataDir, true);
-        Directory.Move(temp, DataDir);
+        if (Directory.Exists(GameDir)) Directory.Delete(GameDir, true);
+        Directory.Move(temp, GameDir);
         DebugKit.Log("DATA", $"{count} file diimpor");
     }
 }

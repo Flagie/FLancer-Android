@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
@@ -44,7 +44,7 @@ public class MainActivity : Activity
     public override void OnWindowFocusChanged(bool focus)
     {
         base.OnWindowFocusChanged(focus);
-        if (focus) LauncherActivity.Immersive(this);
+        if (focus) LauncherActivity.GoFullscreen(this);
     }
 
     public override bool DispatchTouchEvent(MotionEvent? e)
