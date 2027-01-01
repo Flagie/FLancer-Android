@@ -50,18 +50,19 @@ class FlancerControls {
         boolean id = activity.getSharedPreferences("ui", Activity.MODE_PRIVATE).getBoolean("indonesian", true);
 
         lever = new Throttle(activity, id ? "GAS" : "THRUST", id ? "MUNDUR" : "REVERSE");
-        add(activity, lever, 150, 420, Gravity.TOP | Gravity.LEFT, 2, 440);
+        add(activity, lever, 150, 420, Gravity.TOP | Gravity.LEFT, 1, 660);
 
         flight = new Button[] {
                 // sisa jarak dari kanan, posisi tengah, jari-jari (layar setinggi 1080)
-                place(activity, new Button(activity, FIRE, id ? "TEMBAK" : "FIRE", CYAN), 153, 807, 145),
-                place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 345, 729, 62),
+                place(activity, new Button(activity, FIRE, id ? "TEMBAK" : "FIRE", CYAN), 157, 807, 145),
+                place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 353, 905, 62),
                 place(activity, new Button(activity, TARGET, "TARGET", RED), 247, 622, 62),
-                place(activity, new Button(activity, BOOST, "BOOST", CYAN), 348, 878, 65),
+                new Button(activity, BOOST, "BOOST", CYAN), // di kiri bawah, sebelah tuas gas
                 new Button(activity, CRUISE, "CRUISE", CYAN), // di atas tuas gas
         };
 
-        add(activity, flight[4], 140, 140, Gravity.TOP | Gravity.LEFT, 30, 160);
+        add(activity, flight[3], 154, 154, Gravity.TOP | Gravity.LEFT, 164, 912);
+        add(activity, flight[4], 140, 140, Gravity.TOP | Gravity.LEFT, 0, 499);
 
         skip = new Button(activity, SKIP, id ? "LEWATI >>" : "SKIP >>", CYAN);
         add(activity, skip, 260, 108, Gravity.BOTTOM | Gravity.RIGHT, 43, 22);
@@ -69,13 +70,10 @@ class FlancerControls {
         add(activity, go, 188, 188, Gravity.TOP | Gravity.LEFT, 0, 0);
         go.setVisibility(View.GONE);
         editing = false;
-        SharedPreferences saved = activity.getSharedPreferences("layout3", Activity.MODE_PRIVATE);
+        SharedPreferences saved = activity.getSharedPreferences("layout4", Activity.MODE_PRIVATE);
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
-            // daftar Modern di kiri atas: Cruise yang belum pernah diatur digeser ke kanan
-            float shift = KEYS[i].equals("cruise") && activity.getSharedPreferences("gfx", Activity.MODE_PRIVATE)
-                    .getInt("contacts", 0) == 1 ? 400 : 0;
-            views[i].setTranslationX(saved.getFloat(KEYS[i] + "_x", shift) * unit);
+            views[i].setTranslationX(saved.getFloat(KEYS[i] + "_x", 0) * unit);
             views[i].setTranslationY(saved.getFloat(KEYS[i] + "_y", 0) * unit);
         }
         show(0);
@@ -180,7 +178,7 @@ class FlancerControls {
     void finishEdit(Activity activity) {
         if (!editing) return;
         editing = false;
-        SharedPreferences.Editor out = activity.getSharedPreferences("layout3", Activity.MODE_PRIVATE).edit();
+        SharedPreferences.Editor out = activity.getSharedPreferences("layout4", Activity.MODE_PRIVATE).edit();
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
             out.putFloat(KEYS[i] + "_x", views[i].getTranslationX() / unit);
