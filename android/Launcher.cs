@@ -16,7 +16,7 @@ using Orientation = Android.Widget.Orientation;
 
 namespace FLancer;
 
-[Activity(Label = "FLancer", MainLauncher = true, ScreenOrientation = ScreenOrientation.SensorLandscape,
+[Activity(Label = "FLauncer", MainLauncher = true, ScreenOrientation = ScreenOrientation.SensorLandscape,
     Theme = "@android:style/Theme.Material.NoActionBar.Fullscreen")]
 public class LauncherActivity : Activity
 {
@@ -115,7 +115,7 @@ public class LauncherActivity : Activity
     {
         var left = Column();
         left.SetPadding(Dp(56), Dp(16), Dp(24), Dp(16));
-        left.AddView(Label("FREELANCER", 34, Accent, true));
+        left.AddView(Label("FLAUNCER", 34, Accent, true));
         left.AddView(new GoldBadge(this, "PORT FROM FLAGIE"), Lp(-2, -2, 0, Dp(18)));
         left.AddView(Slant(T("Play", "Main"), true, () => SdlGame.Start(this)), Lp(Dp(320), -2, 0, Dp(10)));
         left.AddView(Slant(T("Settings", "Pengaturan"), false, () => { settings = true; Build(); }), Lp(Dp(320), -2, 0, Dp(10)));
@@ -135,7 +135,10 @@ public class LauncherActivity : Activity
         columns.AddView(scroll, Lp(0, -1, 1.2f));
         columns.AddView(right, Lp(0, -1, 1));
         var home = new FrameLayout(this);
-        home.AddView(new Stars(this), new FrameLayout.LayoutParams(-1, -1));
+        var cover = new ImageView(this);
+        cover.SetImageResource(Resources!.GetIdentifier("launcher_bg", "drawable", PackageName));
+        cover.SetScaleType(ImageView.ScaleType.CenterCrop);
+        home.AddView(cover, new FrameLayout.LayoutParams(-1, -1));
         var shade = new View(this);
         shade.Background = new GradientDrawable(GradientDrawable.Orientation.LeftRight!,
             new[] { unchecked((int)0xF0121212), unchecked((int)0xA0121212), 0x10121212 });
@@ -478,23 +481,5 @@ class GoldBadge : TextView
     {
         anim?.Cancel();
         base.OnDetachedFromWindow();
-    }
-}
-
-// Latar bintang untuk beranda (pengganti gambar sampul)
-class Stars : View
-{
-    readonly G.Paint p = new(G.PaintFlags.AntiAlias);
-    public Stars(Context c) : base(c) { }
-    protected override void OnDraw(G.Canvas c)
-    {
-        base.OnDraw(c);
-        c.DrawColor(G.Color.Rgb(12, 16, 34));
-        var r = new Random(7);
-        for (int i = 0; i < 220; i++)
-        {
-            p.Color = G.Color.Argb(r.Next(60, 255), 255, 240, 220);
-            c.DrawCircle(r.Next(Math.Max(1, Width)), r.Next(Math.Max(1, Height)), 1 + (float)r.NextDouble() * 2.5f, p);
-        }
     }
 }
