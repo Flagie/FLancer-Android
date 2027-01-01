@@ -7,5 +7,6 @@ public static class AssistOptions
     public static bool AutoFire;
     public static bool AutoRoute;
     public static bool ModernContacts; // daftar kontak kotak penuh di kiri
+    public static int ContactPosition; // 0 atas, 1 bawah
     public const float FireRange = 700f;
 }

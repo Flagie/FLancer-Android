@@ -245,8 +245,10 @@ namespace LibreLancer.Interface
                 {
                     // penanda gulung tipis yang memudar ke bawah
                     var pos = childOffset / (float) scrollCount;
-                    var thumb = new RectangleF(rect.X + rect.Width - 3, rect.Y + pos * (rect.Height - 20), 1.5f, 20);
-                    drawList.FillRectangle(context.PointsToPixels(thumb), new Color4(0f, 0.82f, 1f, 0.85f - pos * 0.6f));
+                    var rail = new RectangleF(rect.X + rect.Width - 5, rect.Y + 2, 2.5f, rect.Height * 0.75f);
+                    drawList.FillRectangle(context.PointsToPixels(rail), new Color4(0.25f, 0.40f, 0.50f, 0.35f));
+                    var thumb = rail with { Y = rail.Y + pos * (rail.Height - 30), Height = 30 };
+                    drawList.FillRectangle(context.PointsToPixels(thumb), new Color4(0.40f, 0.62f, 0.72f, 0.90f));
                 }
                 else if (scrollCount > 0)
                 {

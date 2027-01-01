@@ -9,21 +9,19 @@ internal static class ModernContactsSkin
 {
     private const float Width = 172, Tools = 28, Filters = 22, Row = 11;
     private const int Rows = 9;
-    private static readonly Color4 Cyan = new(0f, 0.82f, 1f, 0.55f);
-    private static readonly Color4 Steel = new(0.85f, 0.89f, 0.93f, 1f);
+    private static readonly Color4 Steel = new(0.72f, 0.83f, 0.87f, 1f);
     private static readonly Color4 Gold = new(1f, 0.84f, 0f, 1f);
     private static UiRenderable? box;
-
-    private static Color4 Glass(float a) => new(0.043f, 0.086f, 0.149f, a);
 
     public static void Apply(UiWidget w)
     {
         var id = w.ID?.ToLowerInvariant();
         if (id == "opencontacts")
         {
-            w.Anchor = AnchorKind.TopLeft;
+            var low = AssistOptions.ContactPosition == 1;
+            w.Anchor = low ? AnchorKind.BottomLeft : AnchorKind.TopLeft;
             w.X = 4;
-            w.Y = 40;
+            w.Y = 4;
         }
         if (id != "contactpanel" || w is not Container panel) return;
         if (box == null)
@@ -31,9 +29,11 @@ internal static class ModernContactsSkin
             box = new UiRenderable();
             box.AddElement(new Background());
         }
-        w.Anchor = AnchorKind.TopLeft;
+        // 0 = mentok pojok kiri atas (menutupi FPS), 1 = bawah
+        var bottom = AssistOptions.ContactPosition == 1;
+        w.Anchor = bottom ? AnchorKind.BottomLeft : AnchorKind.TopLeft;
         w.X = 0;
-        w.Y = 38; // di bawah angka FPS
+        w.Y = 0;
         w.Width = Width;
         w.Height = Tools + Filters + Rows * Row + 2;
         w.Background = box;
@@ -81,29 +81,54 @@ internal static class ModernContactsSkin
         protected override void Render(UiContext context, DrawList2D drawList, RectangleF r, Color4 tint)
         {
             float head = Tools + Filters;
-            void Band(float y, float h, float top, float bottom) => drawList.DrawVerticalGradient(
-                context.PointsToPixels(new RectangleF(r.X, r.Y + y, r.Width, h)), Glass(top), Glass(bottom));
-            void Line(float x, float y, float w, float h, Color4 color) => drawList.FillRectangle(
-                context.PointsToPixels(new RectangleF(r.X + x, r.Y + y, w, h)), color);
+            var headGlass = new Color4(0.12f, 0.22f, 0.29f, 0.90f);
+            var listGlass = new Color4(0.09f, 0.16f, 0.22f, 0.85f);
+            var trim = new Color4(0.30f, 0.62f, 0.74f, 0.85f);
+            var divider = new Color4(0.30f, 0.46f, 0.55f, 0.80f);
+            var glow = new Color4(0.60f, 0.90f, 1f, 0.90f);
 
-            Band(0, head, 0.70f, 0.55f);
-            Band(head, Row, 0.45f, 0.35f);
-            Band(head + Row, Row, 0.30f, 0.20f);
-            Band(head + Row * 2, Row, 0.14f, 0f);
-
-            Line(0, 0, r.Width, 0.8f, Cyan);
-            Line(0, Tools, r.Width, 0.6f, Cyan);
-            Line(0, head, r.Width, 0.6f, Cyan with { A = 0.35f });
-            for (int i = 1; i < 4; i++) Line(i * r.Width / 4, 0, 0.5f, Tools, Cyan with { A = 0.3f });
-            for (int i = 1; i < 5; i++) Line(i * r.Width / 5, Tools, 0.5f, Filters, Cyan with { A = 0.25f });
-            // garis tepi memudar, bagian bawah tanpa bingkai
-            foreach (var x in new[] { 0f, r.Width - 0.8f })
+            RectangleF Area(float x, float y, float w, float h) =>
+                context.PointsToPixels(new RectangleF(r.X + x, r.Y + y, w, h));
+            void Fade(float x, float y, float w, float h, Color4 top, Color4 bottom) =>
+                drawList.DrawVerticalGradient(Area(x, y, w, h), top, bottom);
+            void Line(float x, float y, float w, float h, Color4 color) =>
+                drawList.FillRectangle(Area(x, y, w, h), color);
+            // siku sudut: dx/dy menunjuk ke arah dalam
+            void Corner(float x, float y, float dx, float dy, float len)
             {
-                Line(x, 0, 0.8f, head, Cyan);
-                drawList.DrawVerticalGradient(
-                    context.PointsToPixels(new RectangleF(r.X + x, r.Y + head, 0.8f, Row * 3)),
-                    Cyan, Cyan with { A = 0f });
+                Line(dx > 0 ? x : x - len, dy > 0 ? y : y - 0.9f, len, 0.9f, trim);
+                Line(dx > 0 ? x : x - 0.9f, dy > 0 ? y : y - len, 0.9f, len, trim);
             }
+
+            // kaca: kepala pekat, baris 1-5 gelap, lalu memudar sampai tembus
+            Fade(0, 0, r.Width, head, headGlass, headGlass with { A = 0.86f });
+            Fade(0, head, r.Width, Row * 5, listGlass, listGlass with { A = 0.70f });
+            Fade(0, head + Row * 5, r.Width, Row * 2.5f, listGlass with { A = 0.70f }, listGlass with { A = 0.32f });
+            Fade(0, head + Row * 7.5f, r.Width, Row * 1.5f, listGlass with { A = 0.32f }, listGlass with { A = 0f });
+
+            // pemisah ikon
+            for (int i = 1; i < 4; i++) Line(i * r.Width / 4, 1, 0.8f, Tools - 2, divider);
+            for (int i = 1; i < 5; i++) Line(i * r.Width / 5, Tools + 1.5f, 0.8f, Filters - 2, divider);
+            Line(0, head, r.Width, 0.8f, divider);
+            // garis pemisah bercahaya di bawah baris aksi
+            Fade(0, Tools - 3, r.Width, 3, glow with { A = 0f }, glow with { A = 0.30f });
+            Line(0, Tools, r.Width, 1, glow);
+            Fade(0, Tools + 1, r.Width, 3, glow with { A = 0.25f }, glow with { A = 0f });
+
+            // bingkai samping memudar ke bawah
+            Line(0, 0, r.Width, 0.9f, trim);
+            foreach (var x in new[] { 0f, r.Width - 0.9f })
+            {
+                Line(x, 0, 0.9f, head, trim);
+                Fade(x, head, 0.9f, Row * 8, trim, trim with { A = 0f });
+            }
+            // siku luar dan dalam seperti rancangan
+            Corner(0, 0, 1, 1, 10);
+            Corner(r.Width, 0, -1, 1, 10);
+            Corner(2.5f, 2.5f, 1, 1, 4);
+            Corner(r.Width - 2.5f, 2.5f, -1, 1, 4);
+            Corner(2.5f, Tools - 3, 1, -1, 4);
+            Corner(r.Width - 2.5f, Tools - 3, -1, -1, 4);
         }
     }
 
@@ -123,7 +148,7 @@ internal static class ModernContactsSkin
         // pesawat: dua segitiga yang diisi baris demi baris
         void Ship(float cx, float top, float h)
         {
-            const int steps = 14;
+            const int steps = 32;
             for (int i = 0; i < steps; i++)
             {
                 float t = (i + 0.5f) / steps, half = t * h * 0.42f;

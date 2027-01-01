@@ -25,6 +25,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         AssistOptions.AutoFire = gfx.GetInt("autofire", 1) == 1;
         AssistOptions.AutoRoute = gfx.GetInt("autoroute", 1) == 1;
         AssistOptions.ModernContacts = gfx.GetInt("contacts", 0) == 1;
+        AssistOptions.ContactPosition = gfx.GetInt("contactpos", 0);
 
         var cls = JNIEnv.FindClass(ActivityName);
         var field = JNIEnv.GetStaticFieldID(cls, "game", "Ljava/lang/Runnable;");
