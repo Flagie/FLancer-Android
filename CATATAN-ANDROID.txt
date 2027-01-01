@@ -9,3 +9,5 @@ Tombol Jeda (menu pause) di layar.
 - Tombol Pause juga ada di bar menu planet/stasiun
 - Percobaan: fisika satu thread di Android (crash saat keluar planet)
 - Perbaikan crash saat mulai: sintaks baseside.lua
+
+- Percobaan: interpreter aktif, AOT mati, untuk melacak crash SIGSEGV saat keluar planet.
