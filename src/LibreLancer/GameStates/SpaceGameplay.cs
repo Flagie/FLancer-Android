@@ -1938,6 +1938,17 @@ namespace LibreLancer
             GameObject? result = null;
             var bestDistance = float.MaxValue;
             var cameraPosition = activeCamera.Position;
+
+            // waypoint didahulukan tanpa batas jarak, supaya tidak kalah oleh planet di belakangnya
+            foreach (var point in new[] { userWaypoint, missionWaypoint })
+            {
+                if (point != null && IsSelectionCandidate(point) &&
+                    TryGetPickRect(point, out var pointRect) && pointRect.Contains(mouseX, mouseY))
+                {
+                    return point;
+                }
+            }
+
             foreach (var obj in world.SpatialLookup.GetNearbyObjects(player,
                      cameraPosition, MaxScreenPickDistance))
             {
