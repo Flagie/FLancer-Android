@@ -311,6 +311,7 @@ public partial class LauncherActivity : Activity
             Option(T("Auto aim", "Bidik otomatis"), "autoaim", 1, off, on);
             Option(T("Auto fire", "Tembak otomatis"), "autofire", 1, off, on);
             Option(T("Auto route", "Rute otomatis"), "autoroute", 1, off, on);
+            Option(T("Contact list", "Daftar kontak"), "contacts", 0, "Original", "Modern");
             Note(T("Auto route: ship flies to your waypoint and docks by itself.", "Rute otomatis: kapal terbang ke waypoint dan dock sendiri."));
             Note(T("Single player only. Select an enemy ship first.", "Hanya single player. Pilih dulu kapal musuh."));
         }

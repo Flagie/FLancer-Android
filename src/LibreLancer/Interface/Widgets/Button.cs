@@ -337,6 +337,9 @@ namespace LibreLancer.Interface
 
         public bool Hovered { get; set; }
 
+        // diisi tampilan daftar kontak Modern: ikon digambar sendiri
+        internal string? Icon;
+
         // ikon pause bergaya logam, senada dengan ikon manuver di sebelahnya
         private void DrawPauseIcon(UiContext context, DrawList2D drawList)
         {
@@ -396,6 +399,13 @@ namespace LibreLancer.Interface
             if (State == ButtonState.Hover && Strid != 0)
             {
                 context.SetRollover(Strid);
+            }
+
+            if (Icon != null)
+            {
+                ModernContactsSkin.DrawIcon(context, drawList, Icon, ClientRectangle,
+                    Selected || State == ButtonState.Pressed);
+                return;
             }
 
             Appearance.Background?.Draw(context, drawList, ClientRectangle);

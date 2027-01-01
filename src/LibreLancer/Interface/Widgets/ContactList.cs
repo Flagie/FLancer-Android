@@ -239,8 +239,16 @@ namespace LibreLancer.Interface
                     childOffset = (int) (Scrollbar.ScrollOffset * scrollCount);
                 }
 
+                var modern = AssistOptions.ModernContacts;
                 Scrollbar.Visible = scrollCount > 0;
-                if (scrollCount > 0)
+                if (scrollCount > 0 && modern)
+                {
+                    // penanda gulung tipis yang memudar ke bawah
+                    var pos = childOffset / (float) scrollCount;
+                    var thumb = new RectangleF(rect.X + rect.Width - 3, rect.Y + pos * (rect.Height - 20), 1.5f, 20);
+                    drawList.FillRectangle(context.PointsToPixels(thumb), new Color4(0f, 0.82f, 1f, 0.85f - pos * 0.6f));
+                }
+                else if (scrollCount > 0)
                 {
                     Scrollbar.Render(context, delta, drawList);
                     rect.Width -= Scrollbar.ClientRectangle.Width;
@@ -254,7 +262,7 @@ namespace LibreLancer.Interface
                 }
 
                 var distSize = MeasureText(context, ref distanceWidth, GetCell(rect, 0),
-                    FontSize, Font, TextShadow != null, "9999", 0);
+                    FontSize, Font, TextShadow != null, modern ? "999 m" : "9999", 0);
 
                 for (int row = 0; row < rowCount; row++)
                 {
@@ -263,6 +271,7 @@ namespace LibreLancer.Interface
                     var selected = data.IsSelected(row + childOffset);
                     var label = data.GetLabel(row + childOffset);
                     var distance = data.GetDistanceString(row + childOffset);
+                    if (modern && int.TryParse(distance, out _)) distance += " m";
                     var icon = data.GetIcon(row + childOffset);
                     if (!selected)
                     {

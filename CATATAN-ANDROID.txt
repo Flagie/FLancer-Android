@@ -1,3 +1,5 @@
 Ikon senjata di bar atas, gaya bawaan game.
 
 Tombol sentuh bundar sesuai desain, tuas gas lurus.
+
+Pilihan daftar kontak Original / Modern di menu Mods.

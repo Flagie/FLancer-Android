@@ -72,7 +72,10 @@ class FlancerControls {
         SharedPreferences saved = activity.getSharedPreferences("layout3", Activity.MODE_PRIVATE);
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
-            views[i].setTranslationX(saved.getFloat(KEYS[i] + "_x", 0) * unit);
+            // daftar Modern di kiri atas: Cruise yang belum pernah diatur digeser ke kanan
+            float shift = KEYS[i].equals("cruise") && activity.getSharedPreferences("gfx", Activity.MODE_PRIVATE)
+                    .getInt("contacts", 0) == 1 ? 400 : 0;
+            views[i].setTranslationX(saved.getFloat(KEYS[i] + "_x", shift) * unit);
             views[i].setTranslationY(saved.getFloat(KEYS[i] + "_y", 0) * unit);
         }
         show(0);

@@ -35,6 +35,8 @@ namespace LibreLancer.Interface
             for (int i = 0; i < Children.Count; i++)
             {
                 var child = Children[i];
+                if (AssistOptions.ModernContacts)
+                    ModernContactsSkin.Apply(child);
                 child.Zoom = TouchZoom(child);
                 if (child.Zoom == 1)
                 {
