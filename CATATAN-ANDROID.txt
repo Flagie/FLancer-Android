@@ -1,1 +1,1 @@
-Auto aim, auto fire, FPS meter, resolusi layar.
+Rute otomatis: terbang ke gate sendiri.

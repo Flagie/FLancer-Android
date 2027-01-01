@@ -1043,6 +1043,7 @@ namespace LibreLancer
             TimeDilatedUpdate(delta);
             UpdateBestPathRoute(delta);
             UpdateUserWaypointRoute();
+            UpdateAutoRoute(delta);
             sysrender.Camera = GetCurrentCamera();
 
             if (frameCount < 2)
@@ -1870,6 +1871,46 @@ namespace LibreLancer
             const bool continueGoto = false;
             session.RemoveActiveUserWaypoint();
             RefreshActiveUserWaypoint(continueGoto);
+        }
+
+        private UserWaypoint? autoRouteDone;
+        private double autoRouteWait;
+
+        // Ikuti rute "best path" sendiri: terbang ke gate/tradelane lalu dock
+        private void UpdateAutoRoute(double delta)
+        {
+            if (!AssistOptions.AutoRoute || session.Multiplayer || paused || Dead || session.InTradelane ||
+                !session.BestPathActive || pilotComponent?.CurrentBehavior != AutopilotBehaviors.None ||
+                !session.TryGetActiveUserWaypoint(sys.CRC, out var waypoint))
+            {
+                autoRouteWait = 0;
+                return;
+            }
+
+            // sekali per titik rute, supaya pemain bisa membatalkan autopilot
+            if (autoRouteDone == waypoint)
+                return;
+
+            autoRouteWait += delta;
+            if (autoRouteWait < 3)
+                return;
+            autoRouteWait = 0;
+
+            if (waypoint.Kind is UserWaypointKind.JumpEntry or UserWaypointKind.TradelaneEntry)
+            {
+                var target = world.Objects.FirstOrDefault(x => x.NicknameCRC == waypoint.TargetObjectHash);
+                if (target == null)
+                    return;
+                Selection.Selected = target;
+                if (ManeuverSelect("Dock"))
+                    autoRouteDone = waypoint;
+            }
+            else if (userWaypoint != null)
+            {
+                Selection.Selected = userWaypoint;
+                if (ManeuverSelect("Goto"))
+                    autoRouteDone = waypoint;
+            }
         }
 
         private void UpdateBestPathRoute(double delta)

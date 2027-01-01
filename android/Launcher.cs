@@ -288,6 +288,8 @@ public class LauncherActivity : Activity
         {
             Option(T("Auto aim", "Bidik otomatis"), "autoaim", 0, off, on);
             Option(T("Auto fire", "Tembak otomatis"), "autofire", 0, off, on);
+            Option(T("Auto route", "Rute otomatis"), "autoroute", 0, off, on);
+            Note(T("Auto route: set Best Path on the nav map.", "Rute otomatis: pilih Best Path di peta navigasi."));
             Note(T("Single player only. Select an enemy ship first.", "Hanya single player. Pilih dulu kapal musuh."));
         }
         else if (tab == 4)
