@@ -23,12 +23,12 @@ import android.widget.LinearLayout;
 class FlancerControls {
     private static final int CYAN = 0xFF5FCDEB, AMBER = 0xFFFFAA32, RED = 0xFFFF5F55;
     private static final int WHITE = 0xFFE6F5FF, BACK = 0xBE08162C;
-    private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5;
+    private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5, PAUSE = 6;
 
     private final Throttle lever;
     private final Button[] flight;
     private final Button skip;
-    private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise" };
+    private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise", "pause" };
     private static boolean editing; // mode atur tata letak: tombol digeser, bukan ditekan
     private View shade, bar;
     Runnable onDone; // dipakai editor di launcher
@@ -51,6 +51,7 @@ class FlancerControls {
                 place(activity, new Button(activity, TARGET, "TARGET", RED), 503, 550, 82),
                 place(activity, new Button(activity, BOOST, "BOOST", CYAN), 268, 340, 82),
                 new Button(activity, CRUISE, "CRUISE", CYAN), // di atas tuas gas
+                place(activity, new Button(activity, PAUSE, id ? "JEDA" : "PAUSE", CYAN), 150, 190, 60),
         };
 
         add(activity, flight[4], 164, 164, Gravity.TOP | Gravity.LEFT, 28, 68);
@@ -69,7 +70,7 @@ class FlancerControls {
 
     // urutannya sama dengan KEYS
     private View[] movable() {
-        return new View[] { lever, flight[FIRE], flight[MISSILE], flight[TARGET], flight[BOOST], flight[CRUISE] };
+        return new View[] { lever, flight[FIRE], flight[MISSILE], flight[TARGET], flight[BOOST], flight[CRUISE], flight[5] };
     }
 
     boolean isEditing() {
@@ -213,6 +214,7 @@ class FlancerControls {
                 else if (kind == BOOST) FlancerActivity.boost = 1;
                 else if (kind == CRUISE) FlancerActivity.cruiseSeq++;
                 else if (kind == TARGET) FlancerActivity.targetSeq++;
+                else if (kind == PAUSE) FlancerActivity.pauseSeq++;
                 else FlancerActivity.skip = 1;
                 invalidate();
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
@@ -314,6 +316,10 @@ class FlancerControls {
                 shape(c, x - 0.3f * s, cy - 0.28f * s, x - s, cy - 0.75f * s, x - 0.9f * s, cy - 0.2f * s);
                 shape(c, x - 0.3f * s, cy + 0.28f * s, x - s, cy + 0.75f * s, x - 0.9f * s, cy + 0.2f * s);
                 c.restore();
+            } else if (kind == PAUSE) {
+                fill(color);
+                c.drawRect(x - s * 0.65f, cy - s * 0.8f, x - s * 0.2f, cy + s * 0.8f, paint);
+                c.drawRect(x + s * 0.2f, cy - s * 0.8f, x + s * 0.65f, cy + s * 0.8f, paint);
             } else if (kind == TARGET) {
                 for (int a = -1; a <= 1; a += 2)
                     for (int b = -1; b <= 1; b += 2)

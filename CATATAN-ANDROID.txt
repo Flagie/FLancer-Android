@@ -1,1 +1,1 @@
-Atur tombol sentuh dari menu keluar dan launcher.
+Tombol Jeda (menu pause) di layar.

@@ -16,6 +16,7 @@ public static class TouchControls
     public static bool Boost;
     public static int CruiseSeq;
     public static int TargetSeq;
+    public static int PauseSeq;
     public static bool CruiseOn;
     public static bool HasMissile;
     public static int GyroX; // -1000 (kiri) .. 1000 (kanan)

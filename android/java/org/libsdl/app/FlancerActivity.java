@@ -36,6 +36,7 @@ public class FlancerActivity extends SDLActivity {
     // tombol sentuh, dibaca/diisi dari C#
     public static volatile int uiState, shipThrottle, throttle, throttleSeq, fire, skip;
     public static volatile int missile, boost, cruiseSeq, targetSeq, cruiseOn, hasMissile;
+    public static volatile int pauseSeq;
     public static volatile int gyroX, gyroY; // -1000..1000
     private FlancerGyro gyro;
     private FlancerControls controls;

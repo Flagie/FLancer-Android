@@ -809,15 +809,7 @@ namespace LibreLancer
             {
                 if (!pausemenu && e.Key == Keys.F1)
                 {
-                    pausemenu = true;
-
-                    if (!session.Multiplayer)
-                    {
-                        paused = true;
-                    }
-
-                    session.Pause();
-                    ui.Event("Pause");
+                    OpenPauseMenu();
                 }
                 if (e.Key == Keys.R && (e.Modifiers & KeyModifiers.Control) != 0)
                 {
@@ -827,6 +819,19 @@ namespace LibreLancer
 #endif
                 }
             }
+        }
+
+        private void OpenPauseMenu()
+        {
+            pausemenu = true;
+
+            if (!session.Multiplayer)
+            {
+                paused = true;
+            }
+
+            session.Pause();
+            ui.Event("Pause");
         }
 
         private void Game_TextInput(string text)
@@ -1175,7 +1180,15 @@ namespace LibreLancer
             // cutscene luar angkasa tanpa tombol Skip: misinya diatur timer, jadi harus diputar utuh
             TouchControls.Set(cutscene ? 0 : !Dead && !paused && !ui.HasModal && ShowHud && !IsSpecialCamera() ? 1 : 0);
             TouchControls.Skip = false;
+            if (pauseSeq != TouchControls.PauseSeq)
+            {
+                pauseSeq = TouchControls.PauseSeq;
+                if (!pausemenu && !cutscene && !Dead)
+                    OpenPauseMenu();
+            }
         }
+
+        private int pauseSeq = TouchControls.PauseSeq;
 
         private void TractorSelected()
         {

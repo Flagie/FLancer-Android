@@ -101,7 +101,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         IntPtr state = Id("uiState"), ship = Id("shipThrottle"), value = Id("throttle"),
             seq = Id("throttleSeq"), fire = Id("fire"), skip = Id("skip"),
             missile = Id("missile"), boost = Id("boost"), cruise = Id("cruiseSeq"), target = Id("targetSeq"),
-            cruiseOn = Id("cruiseOn"), hasMissile = Id("hasMissile"),
+            cruiseOn = Id("cruiseOn"), hasMissile = Id("hasMissile"), pause = Id("pauseSeq"),
             gyroX = Id("gyroX"), gyroY = Id("gyroY");
         TouchControls.Sync = () =>
         {
@@ -116,6 +116,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             TouchControls.Boost = JNIEnv.GetStaticIntField(cls, boost) != 0;
             TouchControls.CruiseSeq = JNIEnv.GetStaticIntField(cls, cruise);
             TouchControls.TargetSeq = JNIEnv.GetStaticIntField(cls, target);
+            TouchControls.PauseSeq = JNIEnv.GetStaticIntField(cls, pause);
             JNIEnv.SetStaticField(cls, cruiseOn, TouchControls.CruiseOn ? 1 : 0);
             JNIEnv.SetStaticField(cls, hasMissile, TouchControls.HasMissile ? 1 : 0);
             if (JNIEnv.GetStaticIntField(cls, skip) != 0)
