@@ -917,7 +917,7 @@ public class GameItemDb
         tasks.Begin(InitGCSScripts);
         tasks.WaitAll();
         flData.Universe = null; //Free universe ini!
-        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+        if (!OperatingSystem.IsAndroid()) GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
         GC.Collect(); //We produced a crapload of garbage
     }
 

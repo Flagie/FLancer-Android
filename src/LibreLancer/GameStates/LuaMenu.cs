@@ -62,7 +62,7 @@ namespace LibreLancer
             }
 
             // Set low latency GC mode only once everything has been loaded in
-            GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
+            if (!OperatingSystem.IsAndroid()) GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
             FadeIn(0.1, 0.3);
         }
 

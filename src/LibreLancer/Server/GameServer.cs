@@ -336,7 +336,7 @@ namespace LibreLancer.Server
                 FLLog.Info("Server", "Loading Game Data...");
                 GameData.LoadData(null);
                 FLLog.Info("Server", "Finished Loading Game Data");
-                GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
+                if (!OperatingSystem.IsAndroid()) GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
             }
             Task.Run(() => PhysicsWarmup.Warmup());
             InitBaselinePrices();
