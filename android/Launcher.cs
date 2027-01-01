@@ -113,6 +113,16 @@ public class LauncherActivity : Activity
         Refresh();
     }
 
+    // resolusi penuh layar, sisi panjang ditulis dulu
+    string ScreenSize()
+    {
+        var m = new Android.Util.DisplayMetrics();
+#pragma warning disable CA1422
+        WindowManager!.DefaultDisplay!.GetRealMetrics(m);
+#pragma warning restore CA1422
+        return $"{Math.Max(m.WidthPixels, m.HeightPixels)}x{Math.Min(m.WidthPixels, m.HeightPixels)}";
+    }
+
     View Home()
     {
         var left = Column();
@@ -138,6 +148,7 @@ public class LauncherActivity : Activity
         right.AddView(status);
         right.AddView(Slant(T("Import data (ZIP)", "Impor data (ZIP)"), false, PickData));
         right.AddView(Label(T("Version ", "Versi ") + PackageManager!.GetPackageInfo(PackageName!, 0)!.VersionName, 12, G.Color.Gray));
+        right.AddView(Label(T("Screen ", "Layar ") + ScreenSize(), 12, G.Color.Gray));
 
         var columns = new LinearLayout(this);
         columns.AddView(scroll, Lp(0, -1, 1.2f));
@@ -246,14 +257,14 @@ public class LauncherActivity : Activity
                 Ui.Edit()!.PutBoolean("indonesian", !Ui.GetBoolean("indonesian", true))!.Apply();
                 Build();
             });
-            Option(T("Resolution", "Resolusi"), "res", 2, "1x", "2x", "3x", "4x", "5x", "6x");
+            Row(T("Screen resolution", "Resolusi layar"), ScreenSize(), () => { });
             Option(T("Aspect ratio", "Rasio layar"), "aspect", 1, "4:3", "16:9", "20:9", "21:9");
             Option(T("Stretch to screen", "Stretch penuh"), "stretch", 1, off, on);
             Option(T("Smooth scaling", "Gambar halus"), "smooth", 1, off, on);
             Option(T("FPS limit", "Batas FPS"), "fps", 1, "60 FPS", "30 FPS");
             Option("FPS", "info", 1, off, on);
-            Note(T("Resolution, ratio, stretch and smoothing apply once the engine is connected.",
-                "Resolusi, rasio, stretch, dan gambar halus berlaku setelah mesin disambung."));
+            Note(T("Ratio, stretch, smoothing and FPS limit are not connected to the engine yet.",
+                "Rasio, stretch, gambar halus, dan batas FPS belum tersambung ke mesin."));
         }
         else if (tab == 1)
         {

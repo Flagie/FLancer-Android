@@ -6,6 +6,8 @@ import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -26,6 +28,16 @@ import java.util.Locale;
 // Activity game: SDL mengurus layar dan input, isi loop dijalankan dari C#
 public class FlancerActivity extends SDLActivity {
     public static volatile Runnable game;
+    public static volatile String fps = ""; // diisi dari C#
+    private TextView fpsView;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable showFps = new Runnable() {
+        @Override
+        public void run() {
+            fpsView.setText(fps);
+            handler.postDelayed(this, 500);
+        }
+    };
     private Dialog exitDialog;
     private static final int SAVE_LOG = 4711;
     public static volatile Runnable report;
@@ -57,6 +69,22 @@ public class FlancerActivity extends SDLActivity {
         back.setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (6 * d));
         back.setOnClickListener(v -> confirmExit());
         addContentView(back, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        // setelan "FPS" di launcher (default nyala)
+        if (getSharedPreferences("gfx", MODE_PRIVATE).getInt("info", 1) == 1) {
+            fps = "";
+            fpsView = new TextView(this);
+            fpsView.setTextColor(Color.GREEN);
+            fpsView.setShadowLayer(4, 1, 1, Color.BLACK);
+            fpsView.setPadding((int) (40 * d), (int) (6 * d), 0, 0);
+            addContentView(fpsView, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT));
+            handler.post(showFps);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(showFps);
+        super.onDestroy();
     }
 
     // SDL mengatur ulang orientasi sesuai jendela; paksa tetap landscape

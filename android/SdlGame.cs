@@ -63,7 +63,15 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         config.FreelancerPath = root;
         try
         {
-            new FreelancerGame(config).Run();
+            var engine = new FreelancerGame(config);
+            var cls = JNIEnv.FindClass(ActivityName);
+            var field = JNIEnv.GetStaticFieldID(cls, "fps", "Ljava/lang/String;");
+            using var meter = new System.Threading.Timer(_ =>
+            {
+                using var text = new Java.Lang.String($"{engine.RenderFrequency:0} FPS");
+                JNIEnv.SetStaticField(cls, field, text.Handle);
+            }, null, 1000, 500);
+            engine.Run();
         }
         finally
         {
