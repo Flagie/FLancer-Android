@@ -84,6 +84,7 @@ namespace LibreLancer
         private GameObject playerShip = null!;
         private HashSet<string> processedPaths = [];
         private Queue<StoryCutsceneIni> toPlay = new();
+        private readonly Dictionary<string, string> baseNpcSpots = new(StringComparer.OrdinalIgnoreCase);
         private bool didLaunch = false;
         private readonly bool isPlanet;
         private bool hasLandingAnimation;
@@ -1167,6 +1168,8 @@ namespace LibreLancer
                     spot = ct.Reserves[0].Spot[position++];
                 }
 
+                RemoveBaseNpcAt(spot);
+
                 var thnObj = ThnRoomHandler.AddNpc(
                     scene,
                     Game.ResourceManager,
@@ -1270,12 +1273,47 @@ namespace LibreLancer
             return objects.OfType<IEnumerable<ThnScript?>>().SelectMany(obj => obj).OfType<ThnScript>();
         }
 
+        private HashSet<string> GetStorySpots()
+        {
+            var spots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            IEnumerable<StoryCutsceneIni> stories = toPlay;
+            if (currentCutscene != null)
+                stories = stories.Append(currentCutscene);
+
+            foreach (var ct in stories)
+            {
+                foreach (var spot in ct.Reserves.SelectMany(x => x.Spot))
+                    spots.Add(spot);
+                foreach (var ch in ct.Chars.Where(x => !string.IsNullOrEmpty(x.Spot)))
+                    spots.Add(ch.Spot!);
+            }
+
+            return spots;
+        }
+
+        private void RemoveBaseNpcAt(string spot)
+        {
+            foreach (var name in baseNpcSpots
+                         .Where(x => x.Value.Equals(spot, StringComparison.OrdinalIgnoreCase))
+                         .Select(x => x.Key)
+                         .ToArray())
+            {
+                if (baseNpcObjects.Remove(name, out var obj))
+                    scene!.RemoveObject(obj);
+                baseNpcData.Remove(name);
+                baseNpcRumors.Remove(name);
+                baseNpcBribes.Remove(name);
+                baseNpcSpots.Remove(name);
+            }
+        }
+
         private void PopulateRoomNpcs()
         {
             baseNpcObjects.Clear();
             baseNpcData.Clear();
             baseNpcRumors.Clear();
             baseNpcBribes.Clear();
+            baseNpcSpots.Clear();
 
             if (scene == null || currentRoom.SetScript == null)
                 return;
@@ -1298,8 +1336,17 @@ namespace LibreLancer
                 Game.GameData.Items,
                 random);
 
+            // Kursi tokoh cerita tidak boleh diisi pengunjung acak
+            var storySpots = GetStorySpots();
+
             foreach (var assignment in assignments)
             {
+                if (storySpots.Contains(assignment.SceneSpot))
+                    continue;
+                // Saat cutscene cerita, pengunjung acak tidak dimunculkan
+                if (currentState == ScriptState.Cutscene && !assignment.Fixed)
+                    continue;
+
                 var marker = scene.GetObject(assignment.SceneSpot);
                 if (marker == null)
                     continue;
@@ -1325,6 +1372,7 @@ namespace LibreLancer
                         assignment.FidgetScript);
 
                     baseNpcObjects[assignment.Npc.Nickname] = npcObject;
+                    baseNpcSpots[assignment.Npc.Nickname] = assignment.SceneSpot;
                     baseNpcData[assignment.Npc.Nickname] = assignment.Npc;
                     baseNpcRumors[assignment.Npc.Nickname] = assignment.SelectedRumor;
                 }

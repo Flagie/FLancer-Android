@@ -195,9 +195,15 @@ public class ThnObjectParent(ThnSceneObject obj, IRenderHardpoint? hardpoint, Ri
     : ThnAttachParent
 {
     public Transform3D ChildOffset = Transform3D.Identity;
+    public Func<Transform3D>? Bone;
     public override Transform3D GetTransform(bool pathLookAt)
     {
         var tr = obj.GetTransform();
+        if (Bone != null)
+        {
+            return ChildOffset * Bone() * tr;
+        }
+
         if (part != null)
         {
             if (obj.HpMount != null)

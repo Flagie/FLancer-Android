@@ -76,6 +76,7 @@ namespace LibreLancer.Thn.Events
             // Attach GameObjects to eachother
             IRenderHardpoint? hardpoint = null;
             RigidModelPart? part = null;
+            Func<Transform3D>? bone = null;
             switch (TargetType)
             {
                 case TargetTypes.Hardpoint when !string.IsNullOrEmpty(TargetPart):
@@ -94,7 +95,29 @@ namespace LibreLancer.Thn.Events
 
                 case TargetTypes.Part when !string.IsNullOrEmpty(TargetPart):
                 {
-                    if (objB.Object?.Model?.RigidModel.Parts == null)
+                    if (objB.Object?.RenderComponent is CharacterRenderer character)
+                    {
+                        // Karakter tidak punya "part" model, yang dituju adalah tulang
+                        var name = TargetPart;
+                        var skeleton = character.Skeleton;
+                        if (skeleton.TryGetBoneTransform(name, out _))
+                        {
+                            bone = () =>
+                            {
+                                skeleton.TryGetBoneTransform(name, out var tr);
+                                return tr;
+                            };
+                        }
+                        else if (skeleton.Hardpoints.TryGetValue(name, out var hp))
+                        {
+                            hardpoint = hp;
+                        }
+                        else
+                        {
+                            FLLog.Error("Thn", $"Could not find bone {name} on " + objB.Name);
+                        }
+                    }
+                    else if (objB.Object?.Model?.RigidModel.Parts == null)
                     {
                         FLLog.Error("Thn", "Could not get parts on " + objB.Name);
                     }
@@ -110,7 +133,7 @@ namespace LibreLancer.Thn.Events
                 }
             }
 
-            var tgt = new ThnObjectParent(objB, hardpoint, part);
+            var tgt = new ThnObjectParent(objB, hardpoint, part) { Bone = bone };
             Quaternion lastRotate = Quaternion.Identity;
             if ((Flags & AttachFlags.Orientation) == AttachFlags.Orientation &&
                 (Flags & AttachFlags.OrientationRelative) == AttachFlags.OrientationRelative)

@@ -4,11 +4,14 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.util.DisplayMetrics;
+import android.view.MotionEvent;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -41,6 +44,7 @@ public class FlancerActivity extends SDLActivity {
     private Dialog exitDialog;
     private static final int SAVE_LOG = 4711;
     public static volatile Runnable report;
+    public static volatile Runnable pauseSound, resumeSound; // diisi dari C#
 
     @Override
     protected String[] getLibraries() {
@@ -56,6 +60,7 @@ public class FlancerActivity extends SDLActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applyResolution();
         if (Build.VERSION.SDK_INT >= 28) { // isi sampai area notch
             WindowManager.LayoutParams lp = getWindow().getAttributes();
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -72,6 +77,47 @@ public class FlancerActivity extends SDLActivity {
             addContentView(fpsView, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT));
             handler.post(showFps);
         }
+    }
+
+    // game diminimize: suara ikut berhenti
+    @Override
+    protected void onStop() {
+        Runnable r = pauseSound;
+        if (r != null) r.run();
+        super.onStop();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        Runnable r = resumeSound;
+        if (r != null) r.run();
+    }
+
+    // setelan "Resolusi game" di launcher; gambar diperbesar sistem ke layar penuh
+    private void applyResolution() {
+        int height = getSharedPreferences("gfx", MODE_PRIVATE).getInt("res_h", 0);
+        if (height <= 0 || mSurface == null) return;
+        DisplayMetrics m = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(m);
+        int wide = Math.max(m.widthPixels, m.heightPixels);
+        int tall = Math.min(m.widthPixels, m.heightPixels);
+        if (height >= tall) return;
+        int width = Math.round(wide * (float) height / tall) / 2 * 2;
+        mSurface.getHolder().setFixedSize(width, height);
+
+        // SDL menghitung sentuhan terhadap ukuran gambar, jadi koordinat ikut diskalakan
+        final SDLSurface surface = mSurface;
+        surface.setOnTouchListener((view, event) -> {
+            if (view.getWidth() <= 0 || view.getHeight() <= 0) return surface.onTouch(view, event);
+            Matrix scale = new Matrix();
+            scale.setScale((float) width / view.getWidth(), (float) height / view.getHeight());
+            MotionEvent copy = MotionEvent.obtain(event);
+            copy.transform(scale);
+            boolean used = surface.onTouch(view, copy);
+            copy.recycle();
+            return used;
+        });
     }
 
     @Override

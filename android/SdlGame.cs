@@ -30,6 +30,12 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         var report = new LogReport(context.ApplicationContext!);
         JNIEnv.SetStaticField(cls, JNIEnv.GetStaticFieldID(cls, "report", "Ljava/lang/Runnable;"), report.Handle);
         GC.KeepAlive(report);
+        var pause = new SoundSwitch(true);
+        var resume = new SoundSwitch(false);
+        JNIEnv.SetStaticField(cls, JNIEnv.GetStaticFieldID(cls, "pauseSound", "Ljava/lang/Runnable;"), pause.Handle);
+        JNIEnv.SetStaticField(cls, JNIEnv.GetStaticFieldID(cls, "resumeSound", "Ljava/lang/Runnable;"), resume.Handle);
+        GC.KeepAlive(pause);
+        GC.KeepAlive(resume);
         var game = new SdlGame(context.FilesDir!.AbsolutePath);
         JNIEnv.SetStaticField(cls, field, game.Handle);
         GC.KeepAlive(game);
@@ -119,4 +125,34 @@ class LogReport : Java.Lang.Object, Java.Lang.IRunnable
         FLLog.Flush();
         File.WriteAllText(Path.Combine(context.FilesDir!.AbsolutePath, "report.txt"), DebugKit.Report(context));
     }
+}
+
+// Menghentikan / melanjutkan semua suara OpenAL saat game diminimize
+class SoundSwitch : Java.Lang.Object, Java.Lang.IRunnable
+{
+    readonly bool pause;
+    public SoundSwitch(bool pause) => this.pause = pause;
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    delegate void DeviceCall(IntPtr device);
+
+    public void Run()
+    {
+        try
+        {
+            var context = alcGetCurrentContext();
+            if (context == IntPtr.Zero) return;
+            var device = alcGetContextsDevice(context);
+            var proc = alcGetProcAddress(device, pause ? "alcDevicePauseSOFT" : "alcDeviceResumeSOFT");
+            if (proc == IntPtr.Zero) { DebugKit.Log("audio", "jeda suara tidak didukung"); return; }
+            Marshal.GetDelegateForFunctionPointer<DeviceCall>(proc)(device);
+            DebugKit.Log("audio", pause ? "jeda" : "lanjut");
+        }
+        catch (Exception e) { DebugKit.Log("audio", e.ToString()); }
+    }
+
+    const string Lib = "openal";
+    [DllImport(Lib)] static extern IntPtr alcGetCurrentContext();
+    [DllImport(Lib)] static extern IntPtr alcGetContextsDevice(IntPtr context);
+    [DllImport(Lib)] static extern IntPtr alcGetProcAddress(IntPtr device, string name);
 }

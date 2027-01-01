@@ -223,9 +223,12 @@ public class LauncherActivity : Activity
             b.Click += (x, e) => run();
             return b;
         }
-        void Option(string name, string key, int def, params string[] values)
+        void Option(string name, string key, int def, params string[] values) => Choice(name, key, def, null, values);
+        // stored = angka yang disimpan per pilihan (kalau null, yang disimpan nomor urut)
+        void Choice(string name, string key, int def, int[]? stored, string[] values)
         {
-            int now = Math.Clamp(gfx.GetInt(key, def), 0, values.Length - 1);
+            int saved = gfx.GetInt(key, def);
+            int now = stored == null ? Math.Clamp(saved, 0, values.Length - 1) : Math.Max(0, Array.IndexOf(stored, saved));
             var r = new LinearLayout(this);
             r.SetGravity(GravityFlags.CenterVertical);
             r.SetMinimumHeight(Dp(52));
@@ -237,7 +240,7 @@ public class LauncherActivity : Activity
             r.AddView(Label(name, 16, G.Color.White), Lp(0, -2, 1));
             void Set(int v)
             {
-                gfx.Edit()!.PutInt(key, v)!.Apply();
+                gfx.Edit()!.PutInt(key, stored == null ? v : stored[v])!.Apply();
                 DebugKit.Log("SET", $"{key}={values[v]}");
                 Build();
             }
@@ -257,7 +260,12 @@ public class LauncherActivity : Activity
                 Ui.Edit()!.PutBoolean("indonesian", !Ui.GetBoolean("indonesian", true))!.Apply();
                 Build();
             });
-            Row(T("Screen resolution", "Resolusi layar"), ScreenSize(), () => { });
+            // resolusi game: tinggi dipilih, lebar mengikuti bentuk layar HP
+            var size = ScreenSize().Split('x');
+            int wide = int.Parse(size[0]), tall = int.Parse(size[1]);
+            int[] heights = new[] { 0, 1080, 900, 720, 540, 480 }.Where(h => h < tall).ToArray();
+            Choice(T("Game resolution", "Resolusi game"), "res_h", 0, heights,
+                heights.Select(h => h == 0 ? T("Native", "Asli") : $"{(int)Math.Round(wide * (double)h / tall) / 2 * 2}x{h}").ToArray());
             Option(T("Aspect ratio", "Rasio layar"), "aspect", 1, "4:3", "16:9", "20:9", "21:9");
             Option(T("Stretch to screen", "Stretch penuh"), "stretch", 1, off, on);
             Option(T("Smooth scaling", "Gambar halus"), "smooth", 1, off, on);

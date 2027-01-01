@@ -427,6 +427,39 @@ namespace LibreLancer.Render
             return false;
         }
 
+        /// <summary>
+        /// Posisi tulang karakter dalam ruang model (dipakai cutscene)
+        /// </summary>
+        public bool TryGetBoneTransform(string name, out Transform3D transform)
+        {
+            if (BodySkinning.Bones.TryGetValue(name, out var bone))
+            {
+                transform = bone.LocalTransform;
+                return true;
+            }
+
+            if (HeadSkinning != null && HeadSkinning.Bones.TryGetValue(name, out bone))
+            {
+                transform = bone.LocalTransform * HeadConnection!.Transform;
+                return true;
+            }
+
+            if (LeftHandSkinning != null && LeftHandSkinning.Bones.TryGetValue(name, out bone))
+            {
+                transform = bone.LocalTransform * LeftHandConnection!.Transform;
+                return true;
+            }
+
+            if (RightHandSkinning != null && RightHandSkinning.Bones.TryGetValue(name, out bone))
+            {
+                transform = bone.LocalTransform * RightHandConnection!.Transform;
+                return true;
+            }
+
+            transform = Transform3D.Identity;
+            return false;
+        }
+
         private void AddHardpoints(DfmSkinning skinning, Connection? connection)
         {
             foreach (var hp in skinning.GetHardpoints())
