@@ -719,6 +719,7 @@ namespace LibreLancer.World
 
             for (int i = 0; i < components.Count; i++)
             {
+                if (CrashTrace.Active) CrashTrace.Step($"  komponen {components[i].GetType().Name}");
                 components[i].Update(time, world);
             }
         }

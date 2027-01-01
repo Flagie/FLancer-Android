@@ -17,3 +17,5 @@ Tombol Jeda (menu pause) di layar.
 - Nama aplikasi, judul launcher, dan nama file APK: FLancer.
 
 - Interpreter dimatikan lagi (crash keluar planet tetap sama dengan interpreter).
+
+- Log jejak [JEJAK] di Game Server, aktif 3 tick saat Thorn dipanggil (lacak crash keluar planet).

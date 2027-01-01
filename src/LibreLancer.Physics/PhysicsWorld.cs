@@ -426,18 +426,22 @@ namespace LibreLancer.Physics
                 return;
             }
 
+            if (CrashTrace.Active) CrashTrace.Step($"fisika: properti, {objects.Count} benda");
             foreach (var obj in objects)
             {
                 obj.UpdateProperties();
             }
+            if (CrashTrace.Active) CrashTrace.Step("fisika: Timestep Bepu");
             Simulation.Timestep(timestep, threadDispatcher);
             foreach (var obj in objects)
             {
                 obj.UpdateProperties();
             }
 
+            if (CrashTrace.Active) CrashTrace.Step("fisika: kontak");
             contactEvents.Flush();
 
+            if (CrashTrace.Active) CrashTrace.Step("fisika: tabrakan");
             while (collisionEvents.TryDequeue(out var ev))
             {
                 OnCollision?.Invoke(ev.A, ev.B);

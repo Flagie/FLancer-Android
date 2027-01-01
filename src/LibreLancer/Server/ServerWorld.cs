@@ -1224,6 +1224,7 @@ namespace LibreLancer.Server
 
             while (actions.Count > 0 && actions.TryDequeue(out var act))
             {
+                if (CrashTrace.Active) CrashTrace.Step($"world: aksi {act.Method.DeclaringType?.Name}.{act.Method.Name}");
                 act();
             }
 
@@ -1232,6 +1233,7 @@ namespace LibreLancer.Server
             {
                 if (delayedActions.TryDequeue(out delayedAct))
                 {
+                    if (CrashTrace.Active) CrashTrace.Step($"world: aksi tunda {delayedAct.Item1.Method.DeclaringType?.Name}.{delayedAct.Item1.Method.Name}");
                     delayedAct.Item1();
                 }
             }
@@ -1243,11 +1245,16 @@ namespace LibreLancer.Server
             }
 
             // Update
+            if (CrashTrace.Active) CrashTrace.Step("world: NPC");
             NPCs.FrameStart();
+            if (CrashTrace.Active) CrashTrace.Step("world: populasi");
             Population.Update(delta);
+            if (CrashTrace.Active) CrashTrace.Step("world: objek dan fisika");
             GameWorld.Update(delta);
+            if (CrashTrace.Active) CrashTrace.Step("world: zona damage");
             ApplyDamageZones(delta);
 
+            if (CrashTrace.Active) CrashTrace.Step("world: proyektil");
             // projectiles
             if (GameWorld.Projectiles!.HasQueued)
             {
@@ -1266,7 +1273,9 @@ namespace LibreLancer.Server
             if (step < 2 || (step % 2) != 0)
             {
                 // Network update tick
+                if (CrashTrace.Active) CrashTrace.Step("world: kirim update");
                 SendWorldUpdates(currentTick);
+                if (CrashTrace.Active) CrashTrace.Step("world: info debug");
                 UpdateDebugInfo();
             }
 

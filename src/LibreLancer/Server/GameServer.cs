@@ -258,16 +258,20 @@ namespace LibreLancer.Server
         {
             CurrentTick = currentTick;
             var startTime = serverTiming.Elapsed;
+            if (CrashTrace.Active) CrashTrace.Step("tick: paket lokal");
             Limits.Update();
             while (!localPackets.IsEmpty && localPackets.TryDequeue(out var local))
                 LocalPlayer!.ProcessPacketDirect(local);
+            if (CrashTrace.Active) CrashTrace.Step("tick: permintaan world");
             if (worldRequests.Count > 0 && worldRequests.TryDequeue(out var a))
                 a();
+            if (CrashTrace.Active) CrashTrace.Step("tick: runtime misi");
             // Update
             if (!(LocalPlayer?.Space?.World?.Paused ?? false))
             {
                 LocalPlayer?.UpdateMissionRuntime(time.TotalSeconds);
             }
+            if (CrashTrace.Active) CrashTrace.Step("tick: simpan");
             LocalPlayer?.RunSave();
             debugInfoForFrame = "";
 
@@ -284,10 +288,13 @@ namespace LibreLancer.Server
                         totalTime.TotalSeconds,
                         currentTick, step);
             }
+            if (CrashTrace.Active) CrashTrace.Step("tick: update world");
             updateRunner.RunActions(Worker, allSystems.Length);
 
+            if (CrashTrace.Active) CrashTrace.Step("tick: kirim paket");
             DebugInfo = debugInfoForFrame;
             Listener?.Server?.TriggerUpdate(); // Send packets asap
+            if (CrashTrace.Active) CrashTrace.Step("tick: hapus world kosong");
             // Remove
             for (int i = 0; i < allSystems.Length; i++)
             {
@@ -326,6 +333,7 @@ namespace LibreLancer.Server
                 FLLog.Info("Server", $"Not running slow: update took {updateDuration.TotalMilliseconds:F2}ms");
                 slowCount = 0;
             }
+            CrashTrace.EndTick();
             if (!running) processingLoop.Stop();
         }
 

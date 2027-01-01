@@ -944,7 +944,9 @@ namespace LibreLancer.Missions.Actions
                 }
 
                 FLLog.Info("Server", $"Calling Thorn {Thorn} with mainObject `{mainObject}`");
+                CrashTrace.Arm(3);
                 runtime.Player.RpcClient.CallThorn(Thorn, mainObject);
+                if (CrashTrace.Active) CrashTrace.Step("CallThorn terkirim");
             });
         }
     }

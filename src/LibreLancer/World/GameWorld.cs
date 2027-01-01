@@ -398,14 +398,18 @@ namespace LibreLancer.World
             Projectiles?.Update(t);
             for (int i = 0; i < objects.Count; i++)
             {
+                if (CrashTrace.Active) CrashTrace.Step($"objek {i}/{objects.Count} {objects[i].Nickname} {objects[i].Kind}");
                 objects[i].PhysicsComponent?.SetOldTransform();
                 objects[i].Update(t, this);
             }
 
+            if (CrashTrace.Active) CrashTrace.Step("fisika: mulai");
             Physics?.StepSimulation((float)t);
+            if (CrashTrace.Active) CrashTrace.Step("fisika: selesai");
 
             for (int i = 0; i < objects.Count; i++)
             {
+                if (CrashTrace.Active) CrashTrace.Step($"pasca fisika {i} {objects[i].Nickname}");
                 objects[i].PhysicsComponent?.Update(t, this);
                 SpatialLookup.UpdatePosition(objects[i], objects[i].Transform.Position);
             }
