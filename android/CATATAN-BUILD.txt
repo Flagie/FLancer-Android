@@ -1,1 +1,1 @@
-Panel kontak ringkas.
+Paket UI dibuat ulang.

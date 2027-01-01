@@ -1,1 +1,1 @@
-Daftar kontak: geser penunjuk, lalu ketuk untuk memilih.
+Layout dimasukkan ke interface.json: bar atas, panel kontak.
