@@ -46,7 +46,7 @@ jobs:
           git commit -m "Ekstrak zip"
           git push
           # push dari bot tidak memicu workflow lain, jadi APK dipanggil manual
-          if ! git diff --quiet HEAD~1 HEAD -- android; then
+          if ! git diff --quiet HEAD~1 HEAD -- android src; then
             gh workflow run apk.yml --ref "$GITHUB_REF_NAME"
           fi
 
