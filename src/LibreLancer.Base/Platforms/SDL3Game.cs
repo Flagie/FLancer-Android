@@ -669,11 +669,13 @@ internal class SDL3Game : IGame
             loop.OnUpdate(elapsed);
             if (!running)
                 break;
+            var updated = timer.Elapsed.TotalSeconds;
             loop.OnDraw(elapsed);
             RenderContext.EndFrame();
             //Frame time before, FPS after
             var tk = timer.Elapsed.TotalSeconds - totalTime;
             frameTime = CalcAverageTime(tk);
+            var drawn = timer.Elapsed.TotalSeconds;
             if (_screenshot)
             {
                 var scr = RenderContext.Backend.SwapAndTakeScreenshot(sdlWin, isVsync, IsFullScreen);
@@ -684,6 +686,9 @@ internal class SDL3Game : IGame
             {
                 RenderContext.Backend.SwapWindow(sdlWin, isVsync, IsFullScreen);
             }
+
+            PerfLog.Frame((updated - totalTime) * 1000, (drawn - updated) * 1000,
+                (timer.Elapsed.TotalSeconds - drawn) * 1000);
 
             elapsed = timer.Elapsed.TotalSeconds - last;
             renderFrequency = (1.0 / CalcAverageTick(elapsed));

@@ -83,6 +83,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
                 JNIEnv.SetStaticField(cls, field, text.Handle);
             }, null, 1000, 500);
             TouchLink(cls);
+            DebugKit.Log("perf", "pencatat waktu aktif, ringkasan tiap 10 detik");
             engine.Run();
         }
         finally

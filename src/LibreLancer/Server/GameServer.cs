@@ -305,6 +305,7 @@ namespace LibreLancer.Server
 
             var updateDuration = serverTiming.Elapsed - startTime;
             PerformanceStats?.AddEntry((float)updateDuration.TotalMilliseconds);
+            PerfLog.Server(updateDuration.TotalMilliseconds);
             bool slow = (updateDuration > TimeSpan.FromTicks(166667));
             if (slowCount == 0 && slow)
             {
