@@ -1,12 +1,13 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
+using LibreLancer;
 using Android.Content;
-using Android.Opengl;
 using Android.Runtime;
 
 namespace FLancer;
 
-// Tahap 1: SDL3 membuka layar kosong. Tahap 2 mengganti loop ini dengan Librelancer.
+// Menjalankan mesin Librelancer di thread utama SDL.
 class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
 {
     const string ActivityName = "org/libsdl/app/FlancerActivity";
@@ -15,11 +16,14 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     {
         var cls = JNIEnv.FindClass(ActivityName);
         var field = JNIEnv.GetStaticFieldID(cls, "game", "Ljava/lang/Runnable;");
-        var game = new SdlGame();
+        var game = new SdlGame(context.FilesDir!.AbsolutePath);
         JNIEnv.SetStaticField(cls, field, game.Handle);
         GC.KeepAlive(game);
         context.StartActivity(new Intent().SetClassName(context, ActivityName.Replace('/', '.')));
     }
+
+    readonly string filesDir;
+    SdlGame(string filesDir) => this.filesDir = filesDir;
 
     public void Run()
     {
@@ -27,65 +31,53 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         catch (Exception e) { DebugKit.Log("CRASH", e.ToString()); }
     }
 
-    static void Loop()
+    void Loop()
     {
         DebugKit.Log("sdl", "mulai");
         SDL_SetMainReady();
         AllowReopen();
-        if (!SDL_Init(0x20)) { Fail("SDL_Init"); return; }
 
-        SDL_GL_SetAttribute(17, 3); // versi mayor
-        SDL_GL_SetAttribute(18, 0); // versi minor
-        SDL_GL_SetAttribute(20, 4); // profil ES
-        var window = SDL_CreateWindow("FLancer", 1280, 720, 0x1 | 0x2); // fullscreen, OpenGL
-        if (window == IntPtr.Zero) { Fail("SDL_CreateWindow"); Quit(); return; }
-        var gl = SDL_GL_CreateContext(window);
-        if (gl == IntPtr.Zero) { Fail("SDL_GL_CreateContext"); SDL_DestroyWindow(window); Quit(); return; }
-        DebugKit.Log("sdl", $"layar siap: {GLES20.GlGetString(GLES20.GlVersion)}");
+        // harus diisi sebelum kelas Platform milik mesin dipakai pertama kali
+        Android.Systems.Os.Setenv("librelancer_renderer", "gles", true);
 
-        var ev = new byte[128];
-        bool running = true;
-        while (running)
+        var root = FindData(Path.Combine(filesDir, "freelancer"));
+        if (root == null) { DebugKit.Log("game", "data tidak ditemukan, impor ZIP dulu"); return; }
+        DebugKit.Log("game", $"data: {root}");
+
+        FLLog.CreateSpewFile(Path.Combine(filesDir, "engine.log"));
+        var config = GameConfig.Create(true, () => Path.Combine(filesDir, "librelancer.ini"));
+        config.FreelancerPath = root;
+        try
         {
-            while (SDL_PollEvent(ev))
-            {
-                if (BitConverter.ToUInt32(ev, 0) is 0x100 or 0x101) running = false; // quit, terminating
-            }
-            GLES20.GlClearColor(0.05f, 0.06f, 0.13f, 1);
-            GLES20.GlClear(GLES20.GlColorBufferBit);
-            SDL_GL_SwapWindow(window);
-            System.Threading.Thread.Sleep(16);
+            new FreelancerGame(config).Run();
         }
-
-        SDL_GL_DestroyContext(gl);
-        SDL_DestroyWindow(window);
-        Quit();
+        finally
+        {
+            FLLog.Flush();
+            AllowReopen(); // SDL_Quit di mesin menghapus semua hint
+        }
         DebugKit.Log("sdl", "selesai");
+    }
+
+    // ZIP bisa punya folder pembungkus, jadi cari EXE/freelancer.ini
+    static string? FindData(string dir)
+    {
+        if (!Directory.Exists(dir)) return null;
+        foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+        {
+            var exe = Path.GetDirectoryName(file)!;
+            if (Path.GetFileName(file).Equals("freelancer.ini", StringComparison.OrdinalIgnoreCase) &&
+                Path.GetFileName(exe).Equals("EXE", StringComparison.OrdinalIgnoreCase))
+                return Path.GetDirectoryName(exe);
+        }
+        return null;
     }
 
     // tanpa ini SDL mematikan aplikasi saat Main ditekan kedua kali
     static void AllowReopen() => SDL_SetHint("SDL_ANDROID_ALLOW_RECREATE_ACTIVITY", "1");
 
-    static void Quit()
-    {
-        SDL_Quit();
-        AllowReopen(); // SDL_Quit menghapus semua hint
-    }
-
-    static void Fail(string what) =>
-        DebugKit.Log("sdl", $"{what} gagal: {Marshal.PtrToStringUTF8(SDL_GetError())}");
-
     const string Lib = "SDL3";
     [DllImport(Lib)] static extern void SDL_SetMainReady();
     [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_SetHint(string name, string value);
     [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_Init(uint flags);
-    [DllImport(Lib)] static extern void SDL_Quit();
-    [DllImport(Lib)] static extern IntPtr SDL_GetError();
-    [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_GL_SetAttribute(int attr, int value);
-    [DllImport(Lib)] static extern IntPtr SDL_CreateWindow(string title, int w, int h, ulong flags);
-    [DllImport(Lib)] static extern void SDL_DestroyWindow(IntPtr window);
-    [DllImport(Lib)] static extern IntPtr SDL_GL_CreateContext(IntPtr window);
-    [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_GL_DestroyContext(IntPtr context);
-    [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_GL_SwapWindow(IntPtr window);
-    [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_PollEvent(byte[] ev);
 }

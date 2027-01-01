@@ -158,6 +158,15 @@ public static class DebugKit
         sb.AppendLine("=== OPENGL ES ===").AppendLine(GpuInfo(true));
         sb.AppendLine("\n=== LOG APP ===");
         if (File.Exists(file)) sb.AppendLine(File.ReadAllText(file));
+        var engine = Path.Combine(c.FilesDir!.AbsolutePath, "engine.log");
+        sb.AppendLine("\n=== LOG MESIN ===");
+        if (File.Exists(engine))
+        {
+            using var fs = new FileStream(engine, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(fs);
+            var log = reader.ReadToEnd();
+            sb.AppendLine(log.Length > 100_000 ? log[^100_000..] : log);
+        }
         sb.AppendLine("\n=== LOGCAT ===");
         try
         {

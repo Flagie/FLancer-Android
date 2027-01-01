@@ -72,7 +72,7 @@ public static class Platform
                     RunningPlatform = new MacOSPlatform();
                 } else {
                     RunningOS = OS.Linux;
-                    RunningPlatform = new LinuxPlatform ();
+                    RunningPlatform = OperatingSystem.IsAndroid() ? new AndroidPlatform() : new LinuxPlatform ();
                     //Get current distribution
                     if (File.Exists("/etc/os-release"))
                     {
