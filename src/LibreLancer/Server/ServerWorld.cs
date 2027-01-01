@@ -654,6 +654,13 @@ namespace LibreLancer.Server
         {
             actions.Enqueue(() =>
             {
+                // penembak bisa sudah dihapus sebelum aksi ini jalan (mis. NPC di-despawn saat cutscene);
+                // membaca body fisikanya menyebabkan SIGSEGV
+                if (!owner.Flags.HasFlag(GameObjectFlags.Exists) || owner.PhysicsComponent?.Body == null)
+                {
+                    return;
+                }
+
                 var go = new GameObject(missile.ModelFile!.LoadFile(Server.Resources)!, Server.Resources, false, true);
                 go.SetTransform(transform);
                 go.Kind = GameObjectKind.Missile;
@@ -679,7 +686,8 @@ namespace LibreLancer.Server
         {
             actions.Enqueue(() =>
             {
-                if (munition.ModelFile == null || owner.PhysicsComponent?.Body == null)
+                if (munition.ModelFile == null || !owner.Flags.HasFlag(GameObjectFlags.Exists) ||
+                    owner.PhysicsComponent?.Body == null)
                 {
                     return;
                 }

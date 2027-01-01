@@ -19,3 +19,5 @@ Tombol Jeda (menu pause) di layar.
 - Interpreter dimatikan lagi (crash keluar planet tetap sama dengan interpreter).
 
 - Log jejak [JEJAK] di Game Server, aktif 3 tick saat Thorn dipanggil (lacak crash keluar planet).
+
+- Perbaikan crash keluar planet: misil dari penembak yang sudah dihapus tidak lagi dibuat.
