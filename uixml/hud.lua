@@ -172,12 +172,11 @@ class hud : hud_Designer
         base();
         this.ManeuverButtons = {}
         local btns = Game.GetManeuvers()
-        local container = navbox.GetNavbox(this.Widget, btns)
-        local locX = navbox.GetStartX(btns) - 15
-        // slot tambahan untuk Pause: bar dilebarkan satu tombol
-        local slot = navbox.XSpacing + 10
-        locX = locX - slot / 2
-        container.Width = container.Width * (btns.length + 1) / btns.length
+        // 3 manuver + Pause = 4 tombol, jadi pakai bingkai navbox4
+        // (navbox3 di hud.xml kosong, bar hilang kalau dipakai)
+        local slots = { 1, 2, 3, 4 }
+        local container = navbox.GetNavbox(this.Widget, slots)
+        local locX = navbox.GetStartX(slots) - 15
         local activeIDS = 0
         for (index, button in ipairs(btns)) {
             local obj = HudButton(button.ActiveModel, button.InactiveModel)
