@@ -34,13 +34,17 @@ public class FlancerActivity extends SDLActivity {
     public static volatile String fps = ""; // diisi dari C#
     // tombol sentuh, dibaca/diisi dari C#
     public static volatile int uiState, shipThrottle, throttle, throttleSeq, fire, skip;
-    public static volatile int missile, boost, cruiseSeq, targetSeq, cruiseOn;
+    public static volatile int missile, boost, cruiseSeq, targetSeq, cruiseOn, hasMissile;
+    public static volatile int gyroX, gyroY; // -1000..1000
+    private FlancerGyro gyro;
     private FlancerControls controls;
-    private int shownState, shownThrottle, shownCruise;
+    private int shownState, shownThrottle, shownCruise, shownMissile;
     private final Runnable showControls = new Runnable() {
         @Override
         public void run() {
-            if (uiState != shownState || shipThrottle != shownThrottle || cruiseOn != shownCruise) {
+            if (uiState != shownState || shipThrottle != shownThrottle || cruiseOn != shownCruise
+                    || hasMissile != shownMissile) {
+                shownMissile = hasMissile;
                 shownCruise = cruiseOn;
                 shownState = uiState;
                 shownThrottle = shipThrottle;
@@ -84,8 +88,9 @@ public class FlancerActivity extends SDLActivity {
             getWindow().setAttributes(lp);
         }
         uiState = shipThrottle = throttle = fire = skip = 0;
-        missile = boost = cruiseOn = 0;
+        missile = boost = cruiseOn = hasMissile = 0;
         controls = new FlancerControls(this);
+        gyro = new FlancerGyro(this);
         handler.post(showControls);
         float d = getResources().getDisplayMetrics().density;
         // setelan "FPS" di launcher (default nyala)
@@ -141,6 +146,18 @@ public class FlancerActivity extends SDLActivity {
             copy.recycle();
             return used;
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (gyro != null) gyro.start();
+    }
+
+    @Override
+    protected void onPause() {
+        if (gyro != null) gyro.stop();
+        super.onPause();
     }
 
     @Override

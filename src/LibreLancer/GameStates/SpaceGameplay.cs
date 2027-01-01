@@ -1129,11 +1129,23 @@ namespace LibreLancer
                 Selection.Selected = closest;
         }
 
+        // dipanggil tiap frame, jadi tanpa LINQ
+        private bool HasMissileAmmo()
+        {
+            foreach (var weapon in weapons.AllWeapons)
+            {
+                if (weapon is MissileLauncher launcher && (!launcher.UsesAmmo || launcher.AmmoCount > 0))
+                    return true;
+            }
+            return false;
+        }
+
         private void UpdateTouch()
         {
             var cutscene = Thn is { Running: true };
             TouchControls.ShipThrottle = (int)(shipInput.Throttle * 1000);
             TouchControls.CruiseOn = steering.Cruise;
+            TouchControls.HasMissile = HasMissileAmmo();
             TouchControls.Set(cutscene ? 2 : !Dead && !paused && !ui.HasModal && ShowHud && !IsSpecialCamera() ? 1 : 0);
             if (TouchControls.Skip && cutscene)
             {
@@ -1532,6 +1544,18 @@ namespace LibreLancer
                     _chaseCamera.MouseFlight = true;
                     _turretViewCamera.PanControls = Vector2.Zero;
                 }
+            }
+            else if (TouchControls.State == 1 && control.Active &&
+                     (TouchControls.GyroX != 0 || TouchControls.GyroY != 0))
+            {
+                // gyro dianggap kursor yang digeser dari tengah layar; sentuhan tetap didahulukan
+                var mX = Game.Width * (0.5f + TouchControls.GyroX / 2000f);
+                var mY = Game.Height * (0.5f + TouchControls.GyroY / 2000f);
+                _chaseCamera.MousePosition = new Vector2(mX, Game.Height - mY);
+                _chaseCamera.MouseFlight = true;
+                shipInput.MouseFlight = true;
+                shipInput.MousePosition = new Vector2(mX, mY);
+                _turretViewCamera.PanControls = Vector2.Zero;
             }
             else
             {

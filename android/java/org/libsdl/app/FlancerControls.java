@@ -35,7 +35,7 @@ class FlancerControls {
         boolean id = activity.getSharedPreferences("ui", Activity.MODE_PRIVATE).getBoolean("indonesian", true);
 
         lever = new Throttle(activity, id ? "GAS" : "THRUST", id ? "MUNDUR" : "REVERSE");
-        add(activity, lever, 150, 490, Gravity.TOP | Gravity.LEFT, 35, 100);
+        add(activity, lever, 150, 460, Gravity.TOP | Gravity.LEFT, 35, 222);
 
         flight = new Button[] {
                 // sisa jarak dari kanan dan posisi tengah mengikuti sketsa
@@ -43,8 +43,10 @@ class FlancerControls {
                 place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 88, 405, 82),
                 place(activity, new Button(activity, TARGET, "TARGET", RED), 503, 550, 82),
                 place(activity, new Button(activity, BOOST, "BOOST", CYAN), 268, 340, 82),
-                place(activity, new Button(activity, CRUISE, "CRUISE", CYAN), 98, 225, 82),
+                new Button(activity, CRUISE, "CRUISE", CYAN), // di atas tuas gas
         };
+
+        add(activity, flight[4], 164, 164, Gravity.TOP | Gravity.LEFT, 28, 68);
 
         skip = new Button(activity, SKIP, id ? "LEWATI >>" : "SKIP >>", CYAN);
         add(activity, skip, 260, 108, Gravity.BOTTOM | Gravity.RIGHT, 43, 22);
@@ -78,6 +80,11 @@ class FlancerControls {
             b.invalidate();
         }
         skip.setVisibility(state == 2 ? View.VISIBLE : View.GONE);
+        // tombol misil hanya ada kalau kapal punya misil/torpedo
+        if (FlancerActivity.hasMissile == 0) {
+            flight[MISSILE].release();
+            flight[MISSILE].setVisibility(View.GONE);
+        }
         lever.invalidate();
     }
 

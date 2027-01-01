@@ -17,6 +17,9 @@ public static class TouchControls
     public static int CruiseSeq;
     public static int TargetSeq;
     public static bool CruiseOn;
+    public static bool HasMissile;
+    public static int GyroX; // -1000 (kiri) .. 1000 (kanan)
+    public static int GyroY; // -1000 (atas) .. 1000 (bawah)
 
     public static void Set(int state)
     {

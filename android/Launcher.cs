@@ -291,6 +291,9 @@ public class LauncherActivity : Activity
                 T("Low", "Rendah"), T("Medium", "Sedang"), T("High", "Tinggi"), T("Max", "Maksimal"));
             Option(T("Button vibration", "Getar tombol"), "haptic", 0, off, T("Light", "Ringan"), T("Medium", "Sedang"), T("Strong", "Kuat"));
             Note(T("Used once the engine is connected.", "Dipakai setelah mesin disambung."));
+            Option(T("Gyro steering", "Kemudi gyro"), "gyro", 0, off, on);
+            Option(T("Gyro sensitivity", "Sensitivitas gyro"), "gyrosens", 1,
+                T("Low", "Rendah"), T("Medium", "Sedang"), T("High", "Tinggi"), T("Max", "Maksimal"));
         }
         else if (tab == 3)
         {
