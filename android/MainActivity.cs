@@ -12,7 +12,7 @@ using Javax.Microedition.Khronos.Opengles;
 namespace FLancer;
 
 // Layar tes OpenGL ES sampai mesin game disambung
-[Activity(Label = "FLauncer", ScreenOrientation = ScreenOrientation.SensorLandscape,
+[Activity(Label = "FLancer", ScreenOrientation = ScreenOrientation.SensorLandscape,
     Theme = "@android:style/Theme.Material.NoActionBar.Fullscreen")]
 public class MainActivity : Activity
 {

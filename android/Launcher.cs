@@ -16,7 +16,7 @@ using Orientation = Android.Widget.Orientation;
 
 namespace FLancer;
 
-[Activity(Label = "FLauncer", MainLauncher = true, ScreenOrientation = ScreenOrientation.SensorLandscape,
+[Activity(Label = "FLancer", MainLauncher = true, ScreenOrientation = ScreenOrientation.SensorLandscape,
     Theme = "@android:style/Theme.Material.NoActionBar.Fullscreen")]
 public class LauncherActivity : Activity
 {
@@ -128,7 +128,7 @@ public class LauncherActivity : Activity
         var left = Column();
         left.SetGravity(GravityFlags.CenterVertical);
         left.SetPadding(Dp(56), Dp(16), Dp(24), Dp(16));
-        left.AddView(Label("FLAUNCER", 34, Accent, true), Lp(-1, -2, 0, Dp(2)));
+        left.AddView(Label("FLANCER", 34, Accent, true), Lp(-1, -2, 0, Dp(2)));
         left.AddView(new GoldBadge(this, "PORT FROM FLAGIE"), Lp(-2, -2, 0, Dp(18)));
         var play = Slant(T("Play", "Main"), true, () => SdlGame.Start(this));
         play.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
