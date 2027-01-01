@@ -286,7 +286,9 @@ public class LauncherActivity : Activity
         }
         else if (tab == 3)
         {
-            Note(T("No mods yet.", "Belum ada modifikasi."));
+            Option(T("Auto aim", "Bidik otomatis"), "autoaim", 0, off, on);
+            Option(T("Auto fire", "Tembak otomatis"), "autofire", 0, off, on);
+            Note(T("Single player only. Select an enemy ship first.", "Hanya single player. Pilih dulu kapal musuh."));
         }
         else if (tab == 4)
         {

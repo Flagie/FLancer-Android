@@ -20,6 +20,10 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         LibreLancer.Interface.UiDebug.Dialog = debug.GetBoolean("ui_dialog", false);
         LibreLancer.Interface.UiDebug.Touch = debug.GetBoolean("ui_touch", false);
 
+        var gfx = context.GetSharedPreferences("gfx", FileCreationMode.Private)!;
+        AssistOptions.AutoAim = gfx.GetInt("autoaim", 0) == 1;
+        AssistOptions.AutoFire = gfx.GetInt("autofire", 0) == 1;
+
         var cls = JNIEnv.FindClass(ActivityName);
         var field = JNIEnv.GetStaticFieldID(cls, "game", "Ljava/lang/Runnable;");
         var report = new LogReport(context.ApplicationContext!);

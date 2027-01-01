@@ -1490,7 +1490,19 @@ namespace LibreLancer
 
             weapons.AimPoint = GetAimPoint();
 
-            if (Input.IsActionDown(InputAction.USER_FIRE_WEAPONS))
+            // bantuan bidik/tembak: hanya ke kapal musuh yang sedang dipilih dan terlihat di layar
+            bool autoFire = false;
+            if (!session.Multiplayer && (AssistOptions.AutoAim || AssistOptions.AutoFire) &&
+                GetCrosshair(out _, out var lead) &&
+                GetRepToPlayer(Selection.Selected!) == RepAttitude.Hostile)
+            {
+                if (AssistOptions.AutoAim)
+                    weapons.AimPoint = lead;
+                autoFire = AssistOptions.AutoFire &&
+                    Vector3.Distance(player.Transform.Position, lead) < AssistOptions.FireRange;
+            }
+
+            if (autoFire || Input.IsActionDown(InputAction.USER_FIRE_WEAPONS))
             {
                 weapons.FireAll(world);
             }

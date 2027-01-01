@@ -1,1 +1,1 @@
-FPS meter di game, resolusi layar di launcher.
+Auto aim, auto fire, FPS meter, resolusi layar.
