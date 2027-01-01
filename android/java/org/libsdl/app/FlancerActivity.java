@@ -1,6 +1,6 @@
 package org.libsdl.app;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
@@ -13,11 +13,22 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 // Activity game: SDL mengurus layar dan input, isi loop dijalankan dari C#
 public class FlancerActivity extends SDLActivity {
     public static volatile Runnable game;
-    private AlertDialog exitDialog;
+    private Dialog exitDialog;
+    private static final int SAVE_LOG = 4711;
+    public static volatile Runnable report;
 
     @Override
     protected String[] getLibraries() {
@@ -76,11 +87,39 @@ public class FlancerActivity extends SDLActivity {
 
     private void confirmExit() {
         if (exitDialog != null && exitDialog.isShowing()) return;
-        exitDialog = new AlertDialog.Builder(this)
-                .setMessage("Kembali ke launcher? Progres yang belum disimpan akan hilang.")
-                .setPositiveButton("Kembali", (dialog, which) -> startActivity(
-                        new Intent(this, RestartActivity.class).putExtra("pid", Process.myPid())))
-                .setNegativeButton("Batal", null)
-                .show();
+        exitDialog = FlancerExitDialog.create(this,
+                () -> startActivity(new Intent(this, RestartActivity.class).putExtra("pid", Process.myPid())),
+                this::pickLogFile);
+        exitDialog.show();
+    }
+
+    private void pickLogFile() {
+        String stamp = new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date());
+        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TITLE, "flancer-" + stamp + ".txt"), SAVE_LOG);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != SAVE_LOG) {
+            super.onActivityResult(request, result, data);
+            return;
+        }
+        if (result != RESULT_OK || data == null || data.getData() == null || report == null) return;
+        String message = "Log tersimpan";
+        try {
+            report.run(); // C# menulis laporan ke report.txt
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                try (InputStream in = new FileInputStream(new File(getFilesDir(), "report.txt"))) {
+                    byte[] buffer = new byte[65536];
+                    for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+                }
+            }
+        } catch (Exception e) {
+            message = "Gagal simpan log: " + e.getMessage();
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 }

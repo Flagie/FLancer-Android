@@ -22,6 +22,9 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
 
         var cls = JNIEnv.FindClass(ActivityName);
         var field = JNIEnv.GetStaticFieldID(cls, "game", "Ljava/lang/Runnable;");
+        var report = new LogReport(context.ApplicationContext!);
+        JNIEnv.SetStaticField(cls, JNIEnv.GetStaticFieldID(cls, "report", "Ljava/lang/Runnable;"), report.Handle);
+        GC.KeepAlive(report);
         var game = new SdlGame(context.FilesDir!.AbsolutePath);
         JNIEnv.SetStaticField(cls, field, game.Handle);
         GC.KeepAlive(game);
@@ -91,4 +94,16 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     [DllImport(Lib)] static extern void SDL_SetMainReady();
     [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_SetHint(string name, string value);
     [DllImport(Lib)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SDL_Init(uint flags);
+}
+
+// Dipanggil tombol "Simpan log" di dialog keluar
+class LogReport : Java.Lang.Object, Java.Lang.IRunnable
+{
+    readonly Context context;
+    public LogReport(Context context) => this.context = context;
+    public void Run()
+    {
+        FLLog.Flush();
+        File.WriteAllText(Path.Combine(context.FilesDir!.AbsolutePath, "report.txt"), DebugKit.Report(context));
+    }
 }

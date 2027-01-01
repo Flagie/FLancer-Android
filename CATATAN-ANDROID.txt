@@ -1,1 +1,1 @@
-Tahap 1: tombol Main membuka layar SDL3 kosong.
+UI disamakan dengan NASCAR, warna biru. Menu keluar baru + Simpan log.

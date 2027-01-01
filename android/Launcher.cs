@@ -25,7 +25,7 @@ public class LauncherActivity : Activity
     bool busy;
     string GameDir => Path.Combine(FilesDir!.AbsolutePath, "freelancer");
 
-    static readonly G.Color Accent = G.Color.Rgb(255, 150, 60), Panel = G.Color.Rgb(30, 30, 34);
+    static readonly G.Color Accent = G.Color.Rgb(60, 160, 255), Panel = G.Color.Rgb(30, 30, 34);
     bool settings;
     int tab;
 
@@ -106,8 +106,7 @@ public class LauncherActivity : Activity
     void Build()
     {
         var page = Column();
-        page.Background = new GradientDrawable(GradientDrawable.Orientation.TlBr!,
-            new[] { unchecked((int)0xFF121212), unchecked((int)0xFF101830), unchecked((int)0xFF2A1810) });
+        page.SetBackgroundColor(G.Color.Rgb(18, 18, 18));
         page.AddView(new Checker(this), Lp(-1, Dp(12)));
         page.AddView(settings ? Settings() : Home(), Lp(-1, 0, 1));
         SetContentView(page);
@@ -117,13 +116,19 @@ public class LauncherActivity : Activity
     View Home()
     {
         var left = Column();
+        left.SetGravity(GravityFlags.CenterVertical);
         left.SetPadding(Dp(56), Dp(16), Dp(24), Dp(16));
-        left.AddView(Label("FLAUNCER", 34, Accent, true));
+        left.AddView(Label("FLAUNCER", 34, Accent, true), Lp(-1, -2, 0, Dp(2)));
         left.AddView(new GoldBadge(this, "PORT FROM FLAGIE"), Lp(-2, -2, 0, Dp(18)));
-        left.AddView(Slant(T("Play", "Main"), true, () => SdlGame.Start(this)), Lp(Dp(320), -2, 0, Dp(10)));
-        left.AddView(Slant(T("Settings", "Pengaturan"), false, () => { settings = true; Build(); }), Lp(Dp(320), -2, 0, Dp(10)));
+        var play = Slant(T("Play", "Main"), true, () => SdlGame.Start(this));
+        play.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
+        play.TextSize = 24;
+        left.AddView(play, Lp(Dp(320), -2, 0, Dp(10)));
+        var more = Slant(T("Settings", "Pengaturan"), false, () => { settings = true; Build(); });
+        more.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
+        left.AddView(more, Lp(Dp(320), -2, 0, Dp(10)));
         left.AddView(Label(T("Engine: ", "Mesin: ") + "Librelancer (MIT)\ngithub.com/Librelancer/Librelancer", 12, G.Color.Gray));
-        var scroll = new ScrollView(this);
+        var scroll = new ScrollView(this) { FillViewport = true };
         scroll.AddView(left);
 
         var right = Column();
@@ -155,6 +160,7 @@ public class LauncherActivity : Activity
         var page = Column();
         page.SetPadding(Dp(48), Dp(10), Dp(48), Dp(10));
         var header = new LinearLayout(this);
+        header.SetGravity(GravityFlags.CenterVertical);
         header.AddView(Label(T("SETTINGS", "PENGATURAN"), 22, Accent, true), Lp(0, -2, 1));
         header.AddView(Slant(T("‹ Back", "‹ Kembali"), false, () => { settings = false; Build(); }));
         page.AddView(header, Lp(-1, -2, 0, Dp(8)));
@@ -165,7 +171,9 @@ public class LauncherActivity : Activity
         for (int i = 0; i < names.Length; i++)
         {
             int n = i;
-            tabs.AddView(Slant(names[i], tab == i, () => { tab = n; Build(); }), Lp(-1, -2, 0, Dp(6)));
+            var tabButton = Slant(names[i], tab == i, () => { tab = n; Build(); });
+            tabButton.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
+            tabs.AddView(tabButton, Lp(-1, -2, 0, Dp(6)));
         }
         status = Label("", 14, G.Color.White);
 
@@ -173,6 +181,7 @@ public class LauncherActivity : Activity
         {
             var r = new LinearLayout(this);
             r.SetGravity(GravityFlags.CenterVertical);
+            r.SetMinimumHeight(Dp(52));
             r.SetPadding(Dp(18), Dp(2), Dp(8), Dp(2));
             var shape = new GradientDrawable();
             shape.SetColor(Panel);
@@ -208,6 +217,7 @@ public class LauncherActivity : Activity
             int now = Math.Clamp(gfx.GetInt(key, def), 0, values.Length - 1);
             var r = new LinearLayout(this);
             r.SetGravity(GravityFlags.CenterVertical);
+            r.SetMinimumHeight(Dp(52));
             r.SetPadding(Dp(18), Dp(2), Dp(8), Dp(2));
             var shape = new GradientDrawable();
             shape.SetColor(Panel);
@@ -294,7 +304,9 @@ public class LauncherActivity : Activity
         }
 
         var body = new LinearLayout(this);
-        body.AddView(tabs, Lp(Dp(170), -1));
+        var side = new ScrollView(this);
+        side.AddView(tabs);
+        body.AddView(side, Lp(Dp(170), -1));
         var scroll = new ScrollView(this);
         scroll.AddView(rows);
         body.AddView(scroll, new LinearLayout.LayoutParams(0, -1, 1) { LeftMargin = Dp(16) });
@@ -485,7 +497,7 @@ class GoldBadge : TextView
         Text = text;
         TextSize = 14;
         LetterSpacing = 0.08f;
-        SetTextColor(G.Color.Rgb(42, 26, 0));
+        SetTextColor(G.Color.Rgb(6, 24, 46));
         SetTypeface(G.Typeface.Default, G.TypefaceStyle.BoldItalic);
         SetPadding((int)(14 * d), (int)(5 * d), (int)(16 * d), (int)(5 * d));
     }
@@ -494,7 +506,7 @@ class GoldBadge : TextView
     {
         base.OnSizeChanged(w, h, oldw, oldh);
         fill.SetShader(new G.LinearGradient(0, 0, 0, h,
-            new[] { unchecked((int)0xFFFFE9A0), unchecked((int)0xFFF2B632), unchecked((int)0xFFB9770E) }, null, G.Shader.TileMode.Clamp!));
+            new[] { unchecked((int)0xFFBFE3FF), unchecked((int)0xFF4AA8FF), unchecked((int)0xFF1F6FD0) }, null, G.Shader.TileMode.Clamp!));
         band = new G.LinearGradient(0, 0, w * 0.3f, h * 0.6f,
             new[] { 0x00FFFFFF, unchecked((int)0xD0FFFFFF), 0x00FFFFFF }, null, G.Shader.TileMode.Clamp!);
         shine.SetShader(band);
