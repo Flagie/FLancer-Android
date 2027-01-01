@@ -9,9 +9,6 @@
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
-    <!-- percobaan crash keluar planet: tanpa JIT/AOT, pakai interpreter -->
-    <UseInterpreter>true</UseInterpreter>
-    <RunAOTCompilation>false</RunAOTCompilation>
     <AndroidManifest>AndroidManifest.xml</AndroidManifest>
   </PropertyGroup>
   <ItemGroup>

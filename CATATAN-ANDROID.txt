@@ -15,3 +15,5 @@ Tombol Jeda (menu pause) di layar.
 - Launcher: link repo bisa ditekan; garis bendera kotak diganti deretan pesawat (launcher dan menu keluar).
 
 - Nama aplikasi, judul launcher, dan nama file APK: FLancer.
+
+- Interpreter dimatikan lagi (crash keluar planet tetap sama dengan interpreter).
