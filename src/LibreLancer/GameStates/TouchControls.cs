@@ -17,6 +17,10 @@ public static class TouchControls
     public static int CruiseSeq;
     public static int TargetSeq;
     public static int PauseSeq;
+    // jari yang menahan TEMBAK digeser: jarak geser dalam per seribu tinggi layar
+    public static bool FireDrag;
+    public static int FireDragX, FireDragY;
+    public static bool GunsOpen; // panel daftar senjata sedang terbuka
     public static int PointX = -1; // posisi pop-up waypoint, per seribu layar
     public static int PointY;
     public static int GotoSeq;

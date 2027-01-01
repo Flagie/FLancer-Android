@@ -81,6 +81,34 @@ class FlancerControls {
         show(0);
     }
 
+    private float lifted; // seberapa tinggi tombol kanan sedang dinaikkan (piksel)
+
+    // panel senjata terbuka: tombol di kolom kanan naik dulu supaya daftarnya terlihat
+    void lift() {
+        View parent = (View) lever.getParent();
+        if (parent == null || parent.getWidth() == 0) return;
+        float left = parent.getWidth() - 465 * unit, top = parent.getHeight() - 400 * unit;
+        float need = 0, room = parent.getHeight();
+        View[] views = movable();
+        boolean[] column = new boolean[views.length];
+        for (int i = 0; i < views.length; i++) {
+            View v = views[i];
+            float x = v.getLeft() + v.getTranslationX() + v.getWidth() / 2f;
+            column[i] = x > left;
+            if (!column[i]) continue;
+            float y = v.getTop() + v.getTranslationY() + lifted;
+            need = Math.max(need, y + v.getHeight() - top);
+            room = Math.min(room, y);
+        }
+        boolean open = !editing && FlancerActivity.uiState == 1 && FlancerActivity.gunsOpen != 0;
+        float target = open ? Math.max(0, Math.min(need, room)) : 0;
+        if (Math.abs(target - lifted) < 1) return;
+        for (int i = 0; i < views.length; i++) {
+            if (column[i]) views[i].setTranslationY(views[i].getTranslationY() + lifted - target);
+        }
+        lifted = target;
+    }
+
     // posisi waypoint dikirim mesin dalam per seribu layar, -1 = sembunyikan
     void point() {
         int px = FlancerActivity.pointX, py = FlancerActivity.pointY;
@@ -113,6 +141,7 @@ class FlancerControls {
         for (Button b : flight) b.release();
         lever.release();
         editing = true;
+        lift(); // kembalikan dulu ke posisi asli sebelum diatur
         boolean id = activity.getSharedPreferences("ui", Activity.MODE_PRIVATE).getBoolean("indonesian", true);
 
         // lapisan gelap menahan sentuhan supaya kapal tidak ikut bergerak
@@ -220,6 +249,7 @@ class FlancerControls {
         private final Path path = new Path();
         private final RectF oval = new RectF();
         private boolean down;
+        private float startX, startY;
         private final float[] last = new float[2];
 
         Button(Context context, int kind, String label, int color) {
@@ -241,6 +271,8 @@ class FlancerControls {
                 if (kind != SKIP && Math.hypot(e.getX() - getWidth() / 2f, e.getY() - getHeight() / 2f)
                         > getWidth() * (kind == FIRE ? 0.36f : 0.46f)) return false;
                 down = true;
+                startX = e.getRawX();
+                startY = e.getRawY();
                 if (kind == FIRE) FlancerActivity.fire = 1;
                 else if (kind == MISSILE) FlancerActivity.missile = 1;
                 else if (kind == BOOST) FlancerActivity.boost = 1;
@@ -250,6 +282,15 @@ class FlancerControls {
                 else if (kind == GOTO) FlancerActivity.gotoSeq++;
                 else FlancerActivity.skip = 1;
                 invalidate();
+            } else if (a == MotionEvent.ACTION_MOVE && kind == FIRE && down) {
+                // jari penahan TEMBAK digeser = membidik sambil menembak
+                float dx = e.getRawX() - startX, dy = e.getRawY() - startY;
+                int screen = ((View) getParent()).getHeight();
+                if (screen > 0 && (FlancerActivity.fireDrag != 0 || Math.hypot(dx, dy) > screen * 0.03f)) {
+                    FlancerActivity.fireDragX = Math.round(dx * 1000 / screen);
+                    FlancerActivity.fireDragY = Math.round(dy * 1000 / screen);
+                    FlancerActivity.fireDrag = 1;
+                }
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
                 release();
             }
@@ -258,7 +299,10 @@ class FlancerControls {
 
         void release() {
             down = false;
-            if (kind == FIRE) FlancerActivity.fire = 0;
+            if (kind == FIRE) {
+                FlancerActivity.fire = 0;
+                FlancerActivity.fireDrag = 0;
+            }
             else if (kind == MISSILE) FlancerActivity.missile = 0;
             else if (kind == BOOST) FlancerActivity.boost = 0;
             invalidate();

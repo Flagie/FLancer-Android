@@ -87,7 +87,7 @@ internal static class ModernContactsSkin
             var divider = new Color4(0.30f, 0.46f, 0.55f, 0.80f);
             var glow = new Color4(0.60f, 0.90f, 1f, 0.90f);
 
-            RectangleF Area(float x, float y, float w, float h) =>
+            Rectangle Area(float x, float y, float w, float h) =>
                 context.PointsToPixels(new RectangleF(r.X + x, r.Y + y, w, h));
             void Fade(float x, float y, float w, float h, Color4 top, Color4 bottom) =>
                 drawList.DrawVerticalGradient(Area(x, y, w, h), top, bottom);

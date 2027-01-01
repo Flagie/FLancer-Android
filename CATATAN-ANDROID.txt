@@ -1,1 +1,1 @@
-Daftar Modern mentok pojok kiri atas.
+TEMBAK bisa digeser untuk membidik; tombol naik saat panel senjata dibuka; fix build 94.

@@ -103,7 +103,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         IntPtr state = Id("uiState"), ship = Id("shipThrottle"), value = Id("throttle"),
             seq = Id("throttleSeq"), fire = Id("fire"), skip = Id("skip"),
             missile = Id("missile"), boost = Id("boost"), cruise = Id("cruiseSeq"), target = Id("targetSeq"),
-            cruiseOn = Id("cruiseOn"), hasMissile = Id("hasMissile"), pause = Id("pauseSeq"),
+            cruiseOn = Id("cruiseOn"), hasMissile = Id("hasMissile"), pause = Id("pauseSeq"), guns = Id("gunsOpen"), fdrag = Id("fireDrag"), fx = Id("fireDragX"), fy = Id("fireDragY"),
             gyroX = Id("gyroX"), gyroY = Id("gyroY"),
             pointX = Id("pointX"), pointY = Id("pointY"), go = Id("gotoSeq");
         TouchControls.Sync = () =>
@@ -124,6 +124,10 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             TouchControls.TargetSeq = JNIEnv.GetStaticIntField(cls, target);
             TouchControls.PauseSeq = JNIEnv.GetStaticIntField(cls, pause);
             JNIEnv.SetStaticField(cls, cruiseOn, TouchControls.CruiseOn ? 1 : 0);
+            JNIEnv.SetStaticField(cls, guns, TouchControls.GunsOpen ? 1 : 0);
+            TouchControls.FireDrag = JNIEnv.GetStaticIntField(cls, fdrag) != 0;
+            TouchControls.FireDragX = JNIEnv.GetStaticIntField(cls, fx);
+            TouchControls.FireDragY = JNIEnv.GetStaticIntField(cls, fy);
             JNIEnv.SetStaticField(cls, hasMissile, TouchControls.HasMissile ? 1 : 0);
             if (JNIEnv.GetStaticIntField(cls, skip) != 0)
             {

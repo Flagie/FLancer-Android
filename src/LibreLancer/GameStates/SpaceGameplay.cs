@@ -113,6 +113,7 @@ namespace LibreLancer
         private bool isLeftDown = false;
         private double leftDownTimer = 0;
         private Vector2 dragStart;
+        private static bool FireDragging => TouchControls.State == 1 && TouchControls.FireDrag;
         private const float DragSensitivity = 1.575f;
         private GameObject? assistTarget;
         private const float AssistRadius = 0.38f; // radius lingkaran bantuan, bagian dari tinggi layar
@@ -130,6 +131,9 @@ namespace LibreLancer
                 if (isLeftDown && leftDownTimer < 0)
                     return Vector2.Clamp(center + (mouse - dragStart) * DragSensitivity,
                         Vector2.Zero, new Vector2(Game.Width, Game.Height));
+                if (TouchControls.FireDrag)
+                    return Vector2.Clamp(center + new Vector2(TouchControls.FireDragX, TouchControls.FireDragY) *
+                        (Game.Height / 1000f) * DragSensitivity, Vector2.Zero, new Vector2(Game.Width, Game.Height));
                 return center + new Vector2(
                     Game.Width * (TouchControls.GyroX / 2000f),
                     Game.Height * (TouchControls.GyroY / 2000f));
@@ -1604,7 +1608,7 @@ namespace LibreLancer
             shipInput.Viewport = new Vector2(Game.Width, Game.Height);
             shipInput.Camera = _chaseCamera;
 
-            if (((isLeftDown && leftDownTimer < 0) || mouseFlight) && control.Active)
+            if (((isLeftDown && leftDownTimer < 0) || mouseFlight || FireDragging) && control.Active)
             {
                 var mX = AimCursor.X;
                 var mY = AimCursor.Y;
@@ -1667,7 +1671,7 @@ namespace LibreLancer
             bool autoFire = false;
             var assistCenter = new Vector2(Game.Width, Game.Height) * 0.5f;
             var assistRadius = Game.Height * AssistRadius;
-            bool dragging = (isLeftDown && leftDownTimer < 0) || mouseFlight;
+            bool dragging = (isLeftDown && leftDownTimer < 0) || mouseFlight || FireDragging;
             if (!session.Multiplayer && (AssistOptions.AutoAim || AssistOptions.AutoFire) &&
                 dragging && control.Active)
             {
@@ -1711,7 +1715,7 @@ namespace LibreLancer
 
             bool touchFire = TouchControls.State == 1 && TouchControls.Fire;
             // tombol TEMBAK tanpa menggeser layar: bidik target, kalau tidak ada lurus ke depan
-            if (touchFire && !(isLeftDown && leftDownTimer < 0) && !mouseFlight)
+            if (touchFire && !(isLeftDown && leftDownTimer < 0) && !mouseFlight && !FireDragging)
             {
                 weapons.AimPoint = GetCrosshair(out _, out var aim)
                     ? aim

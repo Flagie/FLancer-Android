@@ -35,6 +35,13 @@ namespace LibreLancer.Interface
             for (int i = 0; i < Children.Count; i++)
             {
                 var child = Children[i];
+                if (child.ID == "weaponpanel" && child is Container guns)
+                {
+                    var open = false;
+                    foreach (var item in guns.Children)
+                        open |= item.ID == "weapons_list" && item.Visible;
+                    LibreLancer.TouchControls.GunsOpen = open;
+                }
                 if (AssistOptions.ModernContacts)
                     ModernContactsSkin.Apply(child);
                 child.Zoom = TouchZoom(child);
