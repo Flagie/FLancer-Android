@@ -4,3 +4,5 @@ Tombol Jeda (menu pause) di layar.
 - Rute otomatis: waypoint baru langsung diterbangi, dock sendiri di planet/stasiun/gate
 - Tombol Pause dipindah ke dalam bar manuver atas
 - Tampilan tombol sentuh disamakan dengan panel HUD bawaan
+- Bidik, tembak, dan rute otomatis menyala dari awal
+- Auto aim mengunci satu musuh selama layar digeser, ganti kalau keluar zona

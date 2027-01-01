@@ -114,6 +114,7 @@ namespace LibreLancer
         private double leftDownTimer = 0;
         private Vector2 dragStart;
         private const float DragSensitivity = 1.5f;
+        private GameObject? assistTarget;
         private const float AssistRadius = 0.38f; // radius lingkaran bantuan, bagian dari tinggi layar
 
         // Sentuhan: joystick tak terlihat. Bidikan mulai dari tengah layar dan bergeser
@@ -1621,19 +1622,28 @@ namespace LibreLancer
             var assistRadius = Game.Height * AssistRadius;
             bool dragging = (isLeftDown && leftDownTimer < 0) || mouseFlight;
             if (!session.Multiplayer && (AssistOptions.AutoAim || AssistOptions.AutoFire) &&
-                dragging && control.Active && Vector2.Distance(AimCursor, assistCenter) <= assistRadius)
+                dragging && control.Active)
             {
-                var enemy = world.Objects
-                    .Where(x => x != player && x.Kind == GameObjectKind.Ship && x.PhysicsComponent != null &&
-                                x.Flags.HasFlag(GameObjectFlags.Exists) &&
-                                GetRepToPlayer(x) == RepAttitude.Hostile)
-                    .Where(x =>
-                    {
-                        var (pos, visible) = ScreenPosition(x);
-                        return visible && Vector2.Distance(pos, assistCenter) <= assistRadius;
-                    })
-                    .OrderBy(x => Vector3.Distance(player.Transform.Position, x.Transform.Position))
-                    .FirstOrDefault();
+                bool InZone(GameObject x)
+                {
+                    if (!x.Flags.HasFlag(GameObjectFlags.Exists) || GetRepToPlayer(x) != RepAttitude.Hostile)
+                        return false;
+                    var (pos, visible) = ScreenPosition(x);
+                    return visible && Vector2.Distance(pos, assistCenter) <= assistRadius;
+                }
+
+                // kunci satu musuh selama layar masih digeser; baru ganti kalau dia keluar zona atau hancur
+                if (assistTarget != null && !InZone(assistTarget))
+                    assistTarget = null;
+                if (assistTarget == null && Vector2.Distance(AimCursor, assistCenter) <= assistRadius)
+                {
+                    assistTarget = world.Objects
+                        .Where(x => x != player && x.Kind == GameObjectKind.Ship && x.PhysicsComponent != null &&
+                                    InZone(x))
+                        .OrderBy(x => Vector3.Distance(player.Transform.Position, x.Transform.Position))
+                        .FirstOrDefault();
+                }
+                var enemy = assistTarget;
 
                 if (enemy != null)
                 {
@@ -1646,6 +1656,10 @@ namespace LibreLancer
                             Vector3.Distance(player.Transform.Position, lead) < AssistOptions.FireRange;
                     }
                 }
+            }
+            else
+            {
+                assistTarget = null; // jari diangkat: kunci dilepas
             }
 
             bool touchFire = TouchControls.State == 1 && TouchControls.Fire;
