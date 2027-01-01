@@ -187,6 +187,6 @@ jobs:
           cp out/*-Signed.apk "FLauncer-0.1.${{ github.run_number }}.apk"
           gh release create "apk-${{ github.run_number }}" FLauncer-*.apk \
             --target "$GITHUB_SHA" \
-            --title "APK 0.1.${{ github.run_number }} (percobaan)" \
-            --notes "Kerangka APK. Game belum dimuat." \
+            --title "FLauncer 0.1.${{ github.run_number }}" \
+            --notes "Port Android dari Librelancer. Masih tahap pengembangan." \
             --latest
