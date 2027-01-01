@@ -1322,7 +1322,7 @@ namespace LibreLancer.Server
                     {
                         zoneLogWait = 1;
                         FLLog.Info("Zona", $"pemain di zona berbahaya, damage/dtk={damagePerSecond:0} " +
-                            $"docking={docking?.Nickname ?? "-"}");
+                            $"docking={docking?.Nickname ?? "-"} {NearestDockState(obj)}");
                     }
 
                     // sedang masuk dock: planet di dekat ring tidak boleh menghancurkan kapal
@@ -1333,6 +1333,19 @@ namespace LibreLancer.Server
                 if (damagePerSecond > 0)
                     health.DamageZone(damagePerSecond * (float)delta, GameWorld);
             }
+        }
+
+        // untuk log: dok terdekat dan status permintaan dock kapal ini
+        private string NearestDockState(GameObject ship)
+        {
+            var near = GameWorld.Objects
+                .Where(x => x.TryGetComponent<SDockableComponent>(out _))
+                .OrderBy(x => Vector3.Distance(x.Transform.Position, ship.Transform.Position))
+                .FirstOrDefault();
+            if (near == null || !near.TryGetComponent<SDockableComponent>(out var dock))
+                return "dok=-";
+            return $"dok={near.Nickname} jarak={Vector3.Distance(near.Transform.Position, ship.Transform.Position):0} " +
+                   $"proses={dock.IsDocking(ship)} antre={dock.IsQueuedForDock(ship)}";
         }
 
         private void UpdateDebugInfo()

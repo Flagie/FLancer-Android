@@ -356,8 +356,15 @@ namespace LibreLancer.Server.Components
             if (Action.Kind == DockKinds.Base &&
                 !TryGetAvailableDockIndex(obj, index, out dockIndex))
             {
-                QueueDock(obj, index, kind);
-                return;
+                // Docking ring cuma dilewati, jadi pemain tidak perlu antre di belakang NPC.
+                // Kalau antre, kapal tetap terbang masuk tanpa didaratkan lalu hancur di planet.
+                if (!IsDockingRingIndex(index) || !obj.TryGetComponent<SPlayerComponent>(out _))
+                {
+                    QueueDock(obj, index, kind);
+                    return;
+                }
+
+                dockIndex = index;
             }
 
             StartDockNow(obj, dockIndex, kind, world, requestedTradelaneHardpoint);
