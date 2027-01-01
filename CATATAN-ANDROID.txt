@@ -9,3 +9,4 @@ Pencatat waktu (Perf) di log.
 01-01-2027: tombol misil hanya muncul kalau punya misil/torpedo.
 01-01-2027: kemudi gyro dengan pengaturan sensitivitas di menu Kontrol.
 01-01-2027: perbaikan build (cek amunisi misil).
+01-01-2027: sentuhan presisi saat resolusi diturunkan.

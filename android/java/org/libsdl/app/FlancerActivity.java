@@ -1,6 +1,7 @@
 package org.libsdl.app;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
@@ -120,6 +121,25 @@ public class FlancerActivity extends SDLActivity {
         if (r != null) r.run();
     }
 
+    // SDL membagi koordinat sentuh dengan ukuran gambar, jadi diskalakan dulu dari ukuran layar.
+    // Harus lewat subclass: SDL memasang ulang pendengar sentuhnya setiap game dilanjutkan.
+    @Override
+    protected SDLSurface createSDLSurface(Context context) {
+        return new SDLSurface(context) {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                if (view.getWidth() <= 0 || view.getHeight() <= 0) return super.onTouch(view, event);
+                Matrix scale = new Matrix();
+                scale.setScale(mWidth / view.getWidth(), mHeight / view.getHeight());
+                MotionEvent copy = MotionEvent.obtain(event);
+                copy.transform(scale);
+                boolean used = super.onTouch(view, copy);
+                copy.recycle();
+                return used;
+            }
+        };
+    }
+
     // setelan "Resolusi game" di launcher; gambar diperbesar sistem ke layar penuh
     private void applyResolution() {
         int height = getSharedPreferences("gfx", MODE_PRIVATE).getInt("res_h", 0);
@@ -134,18 +154,6 @@ public class FlancerActivity extends SDLActivity {
         // tanpa ini SurfaceView ikut mengecil ke ukuran gambar (pojok kiri atas)
         mSurface.setLayoutParams(new android.widget.RelativeLayout.LayoutParams(-1, -1));
 
-        // SDL menghitung sentuhan terhadap ukuran gambar, jadi koordinat ikut diskalakan
-        final SDLSurface surface = mSurface;
-        surface.setOnTouchListener((view, event) -> {
-            if (view.getWidth() <= 0 || view.getHeight() <= 0) return surface.onTouch(view, event);
-            Matrix scale = new Matrix();
-            scale.setScale((float) width / view.getWidth(), (float) height / view.getHeight());
-            MotionEvent copy = MotionEvent.obtain(event);
-            copy.transform(scale);
-            boolean used = surface.onTouch(view, copy);
-            copy.recycle();
-            return used;
-        });
     }
 
     @Override
