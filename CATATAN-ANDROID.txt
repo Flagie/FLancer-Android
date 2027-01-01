@@ -7,3 +7,4 @@ Tombol Jeda (menu pause) di layar.
 - Bidik, tembak, dan rute otomatis menyala dari awal
 - Auto aim mengunci satu musuh selama layar digeser, ganti kalau keluar zona
 - Tombol Pause juga ada di bar menu planet/stasiun
+- Percobaan: fisika satu thread di Android (crash saat keluar planet)

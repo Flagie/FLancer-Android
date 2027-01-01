@@ -63,7 +63,8 @@ namespace LibreLancer.Physics
             // Particularly on raspberry pi the cost of dispatch is too high.
             var threadCount = Math.Clamp((Environment.ProcessorCount - 4) / 2, 1, 4);
 
-            if (threadCount > 1)
+            // percobaan: satu thread saja di Android (crash SIGSEGV saat keluar planet)
+            if (threadCount > 1 && !OperatingSystem.IsAndroid())
             {
                 threadDispatcher = new ThreadDispatcher(threadCount);
             }
