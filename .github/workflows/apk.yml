@@ -25,12 +25,31 @@ jobs:
         run: |
           echo "<Project><PropertyGroup><IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion><InformationalVersion>0.1.${{ github.run_number }}</InformationalVersion></PropertyGroup></Project>" > src/CommonVersion.props
 
+      - name: Hitung kunci cache
+        id: kunci
+        run: |
+          echo "native=$(git ls-tree -r HEAD extern/lancerdecode extern/thorncompiler extern/imgui extern/blurgtext android/native src/cimgui_ext .github/workflows/apk.yml | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "shader=$(git ls-tree HEAD extern/SPIRV-Cross build.config | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Ambil cache library native
+        id: native
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            android/native/arm64-v8a
+            .sdl-java
+          key: native-${{ steps.kunci.outputs.native }}
+
+      - name: Ambil submodule library
+        run: |
+          git submodule update --init extern/lancerdecode extern/thorncompiler extern/imgui
+          git submodule update --init --recursive extern/blurgtext
+
       - name: Build library native
+        if: steps.native.outputs.cache-hit != 'true'
         shell: bash
         run: |
           {
-            git submodule update --init extern/lancerdecode extern/thorncompiler extern/imgui
-            git submodule update --init --recursive extern/blurgtext
             git clone --depth 1 --branch 1.24.3 https://github.com/kcat/openal-soft "$RUNNER_TEMP/openal"
             OPSI="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_static -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release"
             sed -i '1i #include <stdlib.h>' "$RUNNER_TEMP/openal/fmt-11.1.1/include/fmt/format.h"
@@ -58,9 +77,23 @@ jobs:
             cmake -S "$RUNNER_TEMP/sdl" -B "$RUNNER_TEMP/b-sdl" $OPSI -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF
             cmake --build "$RUNNER_TEMP/b-sdl" -j$(nproc)
             cp "$(find "$RUNNER_TEMP/b-sdl" -name libSDL3.so | head -1)" android/native/arm64-v8a/
-            mkdir -p android/java/org/libsdl/app
-            cp "$RUNNER_TEMP/sdl/android-project/app/src/main/java/org/libsdl/app/"*.java android/java/org/libsdl/app/
+            mkdir -p .sdl-java
+            cp "$RUNNER_TEMP/sdl/android-project/app/src/main/java/org/libsdl/app/"*.java .sdl-java/
           } 2>&1 | tee build.log
+
+      - name: Simpan cache library native
+        if: steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            android/native/arm64-v8a
+            .sdl-java
+          key: native-${{ steps.kunci.outputs.native }}
+
+      - name: Pasang file Java SDL3
+        run: |
+          mkdir -p android/java/org/libsdl/app
+          cp .sdl-java/*.java android/java/org/libsdl/app/
 
       - name: Siapkan kunci tanda tangan
         run: |
@@ -79,7 +112,15 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Siapkan kompiler shader
+      - name: Ambil cache alat shader
+        id: shader
+        uses: actions/cache@v4
+        with:
+          path: bin/builddeps
+          key: shader-${{ steps.kunci.outputs.shader }}
+
+      - name: Siapkan alat shader
+        if: steps.shader.outputs.cache-hit != 'true'
         shell: bash
         run: |
           {
@@ -90,8 +131,11 @@ jobs:
             source build.config
             curl -fL "$DXC_LINUXX64" | tar -xz -C bin/builddeps
             cp -L "$RUNNER_TEMP/b-spvc/libspirv-cross-c-shared.so" bin/builddeps/
-            dotnet build src/LLShaderCompiler/LLShaderCompiler.csproj -c Debug
           } 2>&1 | tee build.log
+
+      - name: Build kompiler shader
+        shell: bash
+        run: dotnet build src/LLShaderCompiler/LLShaderCompiler.csproj -c Debug 2>&1 | tee build.log
 
       - name: Pasang workload Android
         run: dotnet workload install android
