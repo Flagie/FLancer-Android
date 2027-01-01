@@ -275,6 +275,10 @@ public class LauncherActivity : Activity
         else
         {
             Toggle(T("Debug log", "Log debug"), debug, "on", true, v => DebugKit.Enabled = v);
+            Toggle(T("UI inspector", "Inspeksi UI"), debug, "ui_inspect", false);
+            Toggle(T("Screen name", "Nama layar"), debug, "ui_screen", false);
+            Toggle(T("Dialog log", "Log dialog"), debug, "ui_dialog", false);
+            Toggle(T("Show touch", "Posisi sentuhan"), debug, "ui_touch", false);
             Row(T("Device info", "Info perangkat"), T("Show", "Lihat"), () => Show("Info", DebugKit.DeviceInfo(this)));
             Row("OpenGL ES", T("Show", "Lihat"), () => Show("OpenGL ES", DebugKit.GpuInfo(true)));
             Row(T("Sound test", "Tes suara"), T("Play", "Putar"), async () => Toast(await DebugAudio.TestTone()));

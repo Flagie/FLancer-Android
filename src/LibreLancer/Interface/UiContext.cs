@@ -109,6 +109,9 @@ namespace LibreLancer.Interface
 
         public void OpenScene(string scene, params object[] args)
         {
+            debugScene = scene;
+            debugWidget = null;
+            if (UiDebug.ScreenName) FLLog.Info("UiDebug", $"layar: {scene}");
             lua.OpenScene(scene, args);
         }
 
@@ -136,6 +139,7 @@ namespace LibreLancer.Interface
 
             if ((e.Buttons & MouseButtons.Left) == MouseButtons.Left)
             {
+                DebugTap();
                 OnMouseDown();
             }
         }
@@ -453,6 +457,72 @@ namespace LibreLancer.Interface
             tooltipParent = controlRectangle;
         }
 
+        private string debugScene = "";
+        private UiWidget? debugWidget;
+        private Vector2? debugTouch;
+
+        private void DebugTap()
+        {
+            if (UiDebug.Touch)
+            {
+                debugTouch = new Vector2(game!.Mouse.X, game.Mouse.Y);
+                FLLog.Info("UiDebug", $"sentuh piksel {game.Mouse.X},{game.Mouse.Y} = poin {MouseX:0},{MouseY:0}");
+            }
+
+            if (!UiDebug.Inspect) return;
+            var inputRatio = 480 / ViewportHeight;
+            var x = game!.Mouse.X * inputRatio;
+            var y = game.Mouse.Y * inputRatio;
+            var root = modals.Count > 0 ? modals[modals.Count - 1].Widget : Visible ? baseWidget : null;
+            debugWidget = FindAt(root, x, y);
+            FLLog.Info("UiDebug", debugWidget == null
+                ? $"tidak ada elemen di {x:0},{y:0}"
+                : $"elemen {Describe(debugWidget)} layar={debugScene}");
+        }
+
+        private static UiWidget? FindAt(UiWidget? widget, float x, float y)
+        {
+            if (widget == null || !widget.Visible) return null;
+            if (widget is Container container)
+            {
+                for (int i = container.Children.Count - 1; i >= 0; i--)
+                {
+                    var hit = FindAt(container.Children[i], x, y);
+                    if (hit != null) return hit;
+                }
+            }
+
+            var r = widget.ClientRectangle;
+            return x >= r.X && y >= r.Y && x <= r.X + r.Width && y <= r.Y + r.Height ? widget : null;
+        }
+
+        private static string Describe(UiWidget w)
+        {
+            var r = w.ClientRectangle;
+            return $"{w.GetType().Name} id={w.ID ?? "-"} x={r.X:0} y={r.Y:0} {r.Width:0}x{r.Height:0}";
+        }
+
+        private void DrawDebug(DrawList2D drawList)
+        {
+            var font = Data.GetFont("Arial");
+            var size = TextSize(11);
+            var line = (float) PointsToPixels(14f);
+            var left = (float) PointsToPixels(6f);
+            if (UiDebug.ScreenName)
+                drawList.DrawStringBaseline(font, size, $"layar: {debugScene}", left, line, Color4.Yellow);
+            if (UiDebug.Inspect && debugWidget != null)
+            {
+                drawList.DrawRectangle(PointsToPixels(debugWidget.ClientRectangle), Color4.Yellow, 2);
+                drawList.DrawStringBaseline(font, size, Describe(debugWidget), left, line * 2, Color4.Yellow);
+            }
+
+            if (UiDebug.Touch && debugTouch is { } t)
+            {
+                drawList.FillRectangle(new Rectangle((int) t.X - 6, (int) t.Y - 6, 12, 12), Color4.Red);
+                drawList.DrawStringBaseline(font, size, $"{t.X:0},{t.Y:0}", left, line * 3, Color4.Red);
+            }
+        }
+
         public void RenderWidget(double delta)
         {
             requestedRollover = null;
@@ -548,6 +618,7 @@ namespace LibreLancer.Interface
                 style?.Border?.Draw(this, dlist, ttRect);
             }
 
+            DrawDebug(dlist);
             dlist.Render();
         }
 

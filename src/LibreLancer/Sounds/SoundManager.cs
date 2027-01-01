@@ -415,6 +415,21 @@ namespace LibreLancer.Sounds
             }
 
             var instance = GetInstance(voice, PermuteLine(voice, lineHash));
+            if (Interface.UiDebug.Dialog)
+            {
+                var label = $"{voice} 0x{lineHash:X8}";
+                FLLog.Info("Dialog", instance == null ? $"tidak ditemukan: {label}" : $"mulai: {label}");
+                if (instance != null)
+                {
+                    var next = onEnd;
+                    onEnd = () =>
+                    {
+                        FLLog.Info("Dialog", $"selesai: {label}");
+                        next?.Invoke();
+                    };
+                }
+            }
+
             if (instance == null)
             {
                 onEnd?.Invoke();

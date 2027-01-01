@@ -14,6 +14,12 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
 
     public static void Start(Context context)
     {
+        var debug = context.GetSharedPreferences("debug", FileCreationMode.Private)!;
+        LibreLancer.Interface.UiDebug.Inspect = debug.GetBoolean("ui_inspect", false);
+        LibreLancer.Interface.UiDebug.ScreenName = debug.GetBoolean("ui_screen", false);
+        LibreLancer.Interface.UiDebug.Dialog = debug.GetBoolean("ui_dialog", false);
+        LibreLancer.Interface.UiDebug.Touch = debug.GetBoolean("ui_touch", false);
+
         var cls = JNIEnv.FindClass(ActivityName);
         var field = JNIEnv.GetStaticFieldID(cls, "game", "Ljava/lang/Runnable;");
         var game = new SdlGame(context.FilesDir!.AbsolutePath);
