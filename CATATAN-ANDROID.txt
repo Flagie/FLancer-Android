@@ -1,1 +1,1 @@
-Tanpa tombol Skip di cutscene luar angkasa.
+Lingkaran auto aim dan auto fire saat layar digeser.

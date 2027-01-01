@@ -114,7 +114,7 @@ namespace LibreLancer
         private double leftDownTimer = 0;
         private Vector2 dragStart;
         private const float DragSensitivity = 1.5f;
-        private const int AutoAimRadius = 4; // kelipatan magnet bidikan
+        private const float AssistRadius = 0.38f; // radius lingkaran bantuan, bagian dari tinggi layar
 
         // Sentuhan: joystick tak terlihat. Bidikan mulai dari tengah layar dan bergeser
         // sejauh jari digeser dari titik sentuh awal, lepas jari kembali ke tengah.
@@ -1601,17 +1601,38 @@ namespace LibreLancer
 
             weapons.AimPoint = GetAimPoint();
 
-            // bantuan bidik/tembak: hanya ke kapal musuh yang sedang dipilih dan terlihat di layar
+            // bantuan bidik/tembak: aktif saat layar digeser dan bidikan ada di dalam lingkaran tengah.
+            // Musuh terdekat di dalam lingkaran otomatis dipilih, dibidik, lalu ditembak.
             bool autoFire = false;
+            var assistCenter = new Vector2(Game.Width, Game.Height) * 0.5f;
+            var assistRadius = Game.Height * AssistRadius;
+            bool dragging = (isLeftDown && leftDownTimer < 0) || mouseFlight;
             if (!session.Multiplayer && (AssistOptions.AutoAim || AssistOptions.AutoFire) &&
-                GetCrosshair(out var leadScreen, out var lead) &&
-                GetRepToPlayer(Selection.Selected!) == RepAttitude.Hostile)
+                dragging && control.Active && Vector2.Distance(AimCursor, assistCenter) <= assistRadius)
             {
-                if (AssistOptions.AutoAim &&
-                    Vector2.Distance(AimCursor, leadScreen) < CrosshairSize() * AutoAimRadius)
-                    weapons.AimPoint = lead;
-                autoFire = AssistOptions.AutoFire &&
-                    Vector3.Distance(player.Transform.Position, lead) < AssistOptions.FireRange;
+                var enemy = world.Objects
+                    .Where(x => x != player && x.Kind == GameObjectKind.Ship && x.PhysicsComponent != null &&
+                                x.Flags.HasFlag(GameObjectFlags.Exists) &&
+                                GetRepToPlayer(x) == RepAttitude.Hostile)
+                    .Where(x =>
+                    {
+                        var (pos, visible) = ScreenPosition(x);
+                        return visible && Vector2.Distance(pos, assistCenter) <= assistRadius;
+                    })
+                    .OrderBy(x => Vector3.Distance(player.Transform.Position, x.Transform.Position))
+                    .FirstOrDefault();
+
+                if (enemy != null)
+                {
+                    Selection.Selected = enemy;
+                    if (GetCrosshair(out _, out var lead))
+                    {
+                        if (AssistOptions.AutoAim)
+                            weapons.AimPoint = lead;
+                        autoFire = AssistOptions.AutoFire &&
+                            Vector3.Distance(player.Transform.Position, lead) < AssistOptions.FireRange;
+                    }
+                }
             }
 
             bool touchFire = TouchControls.State == 1 && TouchControls.Fire;
