@@ -148,7 +148,9 @@ class baseside : baseside_Designer
 	    local shipdealer_button = {}
 	
         local actionbox = navbox.GetActionBox(this.Widget, container, btns, actions, activeIDS)
-        if (actions.length > 0) actionbox.X = actionbox.X - navbox.XSpacing / 2
+        if (actions.length > 0) {
+            actionbox.X = actionbox.X - navbox.XSpacing / 2
+        }
         for (index, action in ipairs(actions)) {
             local obj = action.IconName == "IDS_HOTSPOT_MISSIONVENDOR" ? MissionVendorAction() : NavbarAction(action.IconName)
             switch(action.IconName) {

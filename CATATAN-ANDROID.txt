@@ -8,3 +8,4 @@ Tombol Jeda (menu pause) di layar.
 - Auto aim mengunci satu musuh selama layar digeser, ganti kalau keluar zona
 - Tombol Pause juga ada di bar menu planet/stasiun
 - Percobaan: fisika satu thread di Android (crash saat keluar planet)
+- Perbaikan crash saat mulai: sintaks baseside.lua
