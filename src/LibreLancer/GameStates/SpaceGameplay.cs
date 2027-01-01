@@ -889,6 +889,7 @@ namespace LibreLancer
                     {
                         SetDockCam(dockCam);
                     }
+                    FLLog.Info("Dock", $"minta dock ke {Selection.Selected.Nickname}");
                     session.RegisterRouteDock(Selection.Selected.NicknameCRC, sys.CRC);
                     session.SpaceRpc.RequestDock(Selection.Selected, tradelaneHardpoint);
                     return true;

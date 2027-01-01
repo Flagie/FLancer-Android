@@ -795,6 +795,14 @@ partial class SpaceGameplay
                 return;
             }
 
+            var picked = g.Selection.Selected;
+            FLLog.Info("Dock", $"tombol={e} sasaran={picked?.Nickname ?? "-"} jenis={picked?.Kind.ToString() ?? "-"} " +
+                $"bisaDock={picked?.GetComponent<DockInfoComponent>() != null} " +
+                $"diizinkan={(picked == null ? "-" : g.session.DockAllowed(picked).ToString())}");
+            // dilarang misi: tetap terbang (Goto), tapi beri tahu pemain
+            if (e == "Goto" && picked?.GetComponent<DockInfoComponent>() != null && !g.session.DockAllowed(picked))
+                g.Game.Sound.PlayVoiceLine(VoiceLines.NnVoiceName, VoiceLines.NnVoice.DockingNotAllowed);
+
             if (e == "Formation" && GetActiveManeuver() == "Formation")
                 e = "FreeFlight"; // tekan lagi = batalkan formasi
             else if (e == "Goto" && g.Selection.Selected is { } target &&
