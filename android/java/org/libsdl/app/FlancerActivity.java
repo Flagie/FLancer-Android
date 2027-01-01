@@ -61,14 +61,7 @@ public class FlancerActivity extends SDLActivity {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
         }
-        TextView back = new TextView(this);
-        back.setText("‹ LAUNCHER");
-        back.setTextColor(Color.WHITE);
-        back.setBackgroundColor(0x80000000);
         float d = getResources().getDisplayMetrics().density;
-        back.setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (6 * d));
-        back.setOnClickListener(v -> confirmExit());
-        addContentView(back, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         // setelan "FPS" di launcher (default nyala)
         if (getSharedPreferences("gfx", MODE_PRIVATE).getInt("info", 1) == 1) {
             fps = "";

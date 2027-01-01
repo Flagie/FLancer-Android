@@ -1,1 +1,1 @@
-Rute otomatis: terbang ke gate sendiri.
+Tombol LAUNCHER di game dihapus, pakai tombol back.
