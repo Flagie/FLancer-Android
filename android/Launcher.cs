@@ -53,10 +53,13 @@ public class LauncherActivity : Activity
     }
 
 #pragma warning disable CA1422
-    public static void GoFullscreen(Activity a) =>
+    public static void GoFullscreen(Activity a)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(30)) a.Window!.SetDecorFitsSystemWindows(false);
         a.Window!.DecorView.SystemUiVisibility = (StatusBarVisibility)(int)(
             SystemUiFlags.LayoutStable | SystemUiFlags.LayoutFullscreen | SystemUiFlags.LayoutHideNavigation |
             SystemUiFlags.Fullscreen | SystemUiFlags.HideNavigation | SystemUiFlags.ImmersiveSticky);
+    }
 #pragma warning restore CA1422
 
     static bool HasGamepad() => InputDevice.GetDeviceIds()!.Any(id =>
@@ -343,7 +346,28 @@ public class LauncherActivity : Activity
                 busy = true;
                 Window!.AddFlags(WindowManagerFlags.KeepScreenOn);
                 status.Text = "Mengimpor, jangan tutup app...";
-                await Task.Run(() => Extract(uri));
+                var box = new LinearLayout(this) { Orientation = Orientation.Vertical };
+                box.SetPadding(48, 24, 48, 24);
+                var bar = new ProgressBar(this, null, Android.Resource.Attribute.ProgressBarStyleHorizontal) { Max = 100 };
+                var percent = new TextView(this) { Text = "0%", TextSize = 20 };
+                var files = new TextView(this) { TextSize = 12 };
+                files.SetLines(6);
+                box.AddView(percent);
+                box.AddView(bar);
+                box.AddView(files);
+                var dialog = new AlertDialog.Builder(this).SetTitle("Mengimpor ZIP")!.SetView(box)!.SetCancelable(false)!.Create()!;
+                dialog.Show();
+                try
+                {
+                    await Task.Run(() => Extract(uri, (p, count, names) => RunOnUiThread(() =>
+                    {
+                        bar.Indeterminate = p < 0;
+                        bar.Progress = Math.Max(0, p);
+                        percent.Text = (p < 0 ? "" : $"{p}%  ·  ") + $"{count} file";
+                        files.Text = names;
+                    })));
+                }
+                finally { dialog.Dismiss(); }
                 Toast("Impor selesai");
                 Refresh();
             }
@@ -357,17 +381,29 @@ public class LauncherActivity : Activity
         finally { busy = false; }
     }
 
-    void Extract(Android.Net.Uri uri)
+    void Extract(Android.Net.Uri uri, Action<int, int, string> progress)
     {
         // ekstrak ke folder sementara dulu, supaya data lama aman kalau impor gagal
         var temp = GameDir + ".baru";
         if (Directory.Exists(temp)) Directory.Delete(temp, true);
         Directory.CreateDirectory(temp);
         var root = Path.GetFullPath(temp) + "/";
-        using var input = ContentResolver!.OpenInputStream(uri)!;
+        int count = 0;
+        // lewat file descriptor supaya ukuran ZIP dan posisi baca diketahui
+        using var fd = ContentResolver!.OpenFileDescriptor(uri, "r")!;
+        long size = fd.StatSize;
+        using var input = new FileStream(new Microsoft.Win32.SafeHandles.SafeFileHandle((IntPtr)fd.Fd, false), FileAccess.Read);
+        var recent = new System.Collections.Generic.Queue<string>();
+        long shown = 0;
+        void Report(bool force)
+        {
+            if (!force && System.Environment.TickCount64 - shown < 120) return;
+            shown = System.Environment.TickCount64;
+            int p = size > 0 && input.CanSeek ? (int)Math.Min(99, input.Position * 100 / size) : -1;
+            progress(p, count, string.Join("\n", recent));
+        }
         using var zip = new Java.Util.Zip.ZipInputStream(input);
         var buf = new byte[1 << 16];
-        int count = 0;
         Java.Util.Zip.ZipEntry? entry;
         while ((entry = zip.NextEntry) != null)
         {
@@ -375,11 +411,15 @@ public class LauncherActivity : Activity
             if (!dest.StartsWith(root)) continue; // tolak path keluar folder
             if (entry.IsDirectory) { Directory.CreateDirectory(dest); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            recent.Enqueue(entry.Name!);
+            if (recent.Count > 6) recent.Dequeue();
+            Report(false);
             using var o = File.Create(dest);
             int n;
-            while ((n = zip.Read(buf, 0, buf.Length)) > 0) o.Write(buf, 0, n);
+            while ((n = zip.Read(buf, 0, buf.Length)) > 0) { o.Write(buf, 0, n); Report(false); }
             count++;
         }
+        Report(true);
         if (count == 0) throw new InvalidDataException("ZIP kosong atau bukan ZIP");
         if (Directory.Exists(GameDir)) Directory.Delete(GameDir, true);
         Directory.Move(temp, GameDir);

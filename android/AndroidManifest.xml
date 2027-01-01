@@ -7,5 +7,10 @@
         android:screenOrientation="sensorLandscape"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+    <activity
+        android:name="org.libsdl.app.RestartActivity"
+        android:exported="false"
+        android:process=":restart"
+        android:theme="@android:style/Theme.Translucent.NoTitleBar" />
   </application>
 </manifest>
