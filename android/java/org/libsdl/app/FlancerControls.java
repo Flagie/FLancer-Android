@@ -26,11 +26,13 @@ class FlancerControls {
     // warna panel HUD bawaan: kaca ungu-abu, bingkai biru baja, pilihan kuning
     private static final int GLASS = 0x99484868, STEEL = 0xFF4F8DAA, GLOW = 0xFF86D2EC,
             SILVER = 0xFFD8E2EA, SELECT = 0xFFFFE63C;
-    private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5, PAUSE = 6;
+    private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5, PAUSE = 6, GOTO = 7;
+    private static final int PURPLE = 0xFFF078FA;
 
     private final Throttle lever;
     private final Button[] flight;
     private final Button skip;
+    private final Button go; // pop-up GO TO di sebelah waypoint yang diketuk
     private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise" };
     private static boolean editing; // mode atur tata letak: tombol digeser, bukan ditekan
     private View shade, bar;
@@ -60,6 +62,9 @@ class FlancerControls {
 
         skip = new Button(activity, SKIP, id ? "LEWATI >>" : "SKIP >>", CYAN);
         add(activity, skip, 260, 108, Gravity.BOTTOM | Gravity.RIGHT, 43, 22);
+        go = new Button(activity, GOTO, "GO TO", PURPLE);
+        add(activity, go, 188, 188, Gravity.TOP | Gravity.LEFT, 0, 0);
+        go.setVisibility(View.GONE);
         editing = false;
         SharedPreferences saved = activity.getSharedPreferences("layout2", Activity.MODE_PRIVATE);
         View[] views = movable();
@@ -68,6 +73,24 @@ class FlancerControls {
             views[i].setTranslationY(saved.getFloat(KEYS[i] + "_y", 0) * unit);
         }
         show(0);
+    }
+
+    // posisi waypoint dikirim mesin dalam per seribu layar, -1 = sembunyikan
+    void point() {
+        int px = FlancerActivity.pointX, py = FlancerActivity.pointY;
+        View parent = (View) go.getParent();
+        if (editing || FlancerActivity.uiState != 1 || px < 0 || parent == null) {
+            go.setVisibility(View.GONE);
+            return;
+        }
+        float size = 188 * unit, gap = 60 * unit, w = parent.getWidth(), h = parent.getHeight();
+        float x = px * w / 1000f + gap;
+        // pindah ke kiri waypoint kalau menabrak tombol di sisi kanan
+        if (x + size > w - 300 * unit) x = px * w / 1000f - gap - size;
+        float y = py * h / 1000f - size / 2;
+        go.setTranslationX(Math.max(0, Math.min(w - size, x)));
+        go.setTranslationY(Math.max(150 * unit, Math.min(h - size, y)));
+        go.setVisibility(View.VISIBLE);
     }
 
     // urutannya sama dengan KEYS
@@ -217,6 +240,7 @@ class FlancerControls {
                 else if (kind == CRUISE) FlancerActivity.cruiseSeq++;
                 else if (kind == TARGET) FlancerActivity.targetSeq++;
                 else if (kind == PAUSE) FlancerActivity.pauseSeq++;
+                else if (kind == GOTO) FlancerActivity.gotoSeq++;
                 else FlancerActivity.skip = 1;
                 invalidate();
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
@@ -308,7 +332,19 @@ class FlancerControls {
 
             float s = r * 0.36f, cy = y - r * 0.14f;
             stroke(color, Math.max(3, u * (kind == FIRE ? 2.0f : 2.8f)));
-            if (kind == FIRE) {
+            if (kind == GOTO) {
+                stroke(PURPLE, Math.max(3, u * 2.8f));
+                path.reset();
+                path.moveTo(x, cy - s * 1.2f);
+                path.lineTo(x + s * 1.2f, cy);
+                path.lineTo(x, cy + s * 1.2f);
+                path.lineTo(x - s * 1.2f, cy);
+                path.close();
+                c.drawPath(path, paint);
+                fill(PURPLE);
+                shape(c, x, cy - s * 0.6f, x + s * 0.55f, cy + s * 0.45f, x, cy + s * 0.15f,
+                        x - s * 0.55f, cy + s * 0.45f);
+            } else if (kind == FIRE) {
                 c.drawCircle(x, cy, s * 0.75f, paint);
                 line(c, x + s * 0.4f, cy, x + s * 1.15f, cy);
                 line(c, x - s * 0.4f, cy, x - s * 1.15f, cy);

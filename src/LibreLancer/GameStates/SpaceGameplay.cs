@@ -1174,8 +1174,48 @@ namespace LibreLancer
             return false;
         }
 
+        private GameObject? popupPoint;
+        private int gotoSeq = TouchControls.GotoSeq;
+
+        private void UpdateWaypointPopup()
+        {
+            if (popupPoint != null && (popupPoint != Selection.Selected ||
+                                       (popupPoint != userWaypoint && popupPoint != missionWaypoint)))
+                popupPoint = null;
+
+            if (gotoSeq != TouchControls.GotoSeq)
+            {
+                gotoSeq = TouchControls.GotoSeq;
+                if (popupPoint != null && !paused && !Dead)
+                {
+                    var dock = FindDockNear(popupPoint.Transform.Position);
+                    if (dock != null && session.DockAllowed(dock))
+                    {
+                        Selection.Selected = dock;
+                        ManeuverSelect("Dock");
+                    }
+                    else
+                    {
+                        ManeuverSelect("Goto");
+                    }
+
+                    popupPoint = null;
+                }
+            }
+
+            TouchControls.PointX = -1;
+            if (popupPoint == null)
+                return;
+            var (pos, visible) = ScreenPosition(popupPoint.Transform.Position);
+            if (!visible)
+                return;
+            TouchControls.PointX = (int)Math.Clamp(pos.X * 1000 / Game.Width, 0, 1000);
+            TouchControls.PointY = (int)Math.Clamp(pos.Y * 1000 / Game.Height, 0, 1000);
+        }
+
         private void UpdateTouch()
         {
+            UpdateWaypointPopup();
             var cutscene = Thn is { Running: true };
             TouchControls.ShipThrottle = (int)(shipInput.Throttle * 1000);
             TouchControls.CruiseOn = steering.Cruise;
@@ -1327,6 +1367,9 @@ namespace LibreLancer
                     {
                         Selection.Selected = newSelection;
                     }
+
+                    // pop-up GO TO hanya untuk waypoint yang diketuk; ketuk tempat lain = hilang
+                    popupPoint = newSelection?.Kind == GameObjectKind.Waypoint ? newSelection : null;
                 }
 
                 leftDownTimer = 0;

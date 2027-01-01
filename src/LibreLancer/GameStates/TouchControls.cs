@@ -17,6 +17,9 @@ public static class TouchControls
     public static int CruiseSeq;
     public static int TargetSeq;
     public static int PauseSeq;
+    public static int PointX = -1; // posisi pop-up waypoint, per seribu layar
+    public static int PointY;
+    public static int GotoSeq;
     public static bool CruiseOn;
     public static bool HasMissile;
     public static int GyroX; // -1000 (kiri) .. 1000 (kanan)

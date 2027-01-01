@@ -37,6 +37,7 @@ public class FlancerActivity extends SDLActivity {
     public static volatile int uiState, shipThrottle, throttle, throttleSeq, fire, skip;
     public static volatile int missile, boost, cruiseSeq, targetSeq, cruiseOn, hasMissile;
     public static volatile int pauseSeq;
+    public static volatile int pointX = -1, pointY, gotoSeq;
     public static volatile int gyroX, gyroY; // -1000..1000
     private FlancerGyro gyro;
     private FlancerControls controls;
@@ -52,7 +53,8 @@ public class FlancerActivity extends SDLActivity {
                 shownThrottle = shipThrottle;
                 controls.show(shownState);
             }
-            handler.postDelayed(this, 100);
+            controls.point();
+            handler.postDelayed(this, 33);
         }
     };
     private TextView fpsView;
@@ -91,6 +93,7 @@ public class FlancerActivity extends SDLActivity {
         }
         uiState = shipThrottle = throttle = fire = skip = 0;
         missile = boost = cruiseOn = hasMissile = 0;
+        pointX = -1;
         controls = new FlancerControls(this);
         gyro = new FlancerGyro(this);
         handler.post(showControls);
