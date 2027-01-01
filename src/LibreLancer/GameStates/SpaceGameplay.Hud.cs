@@ -10,6 +10,7 @@ using LibreLancer.Graphics;
 using LibreLancer.Infocards;
 using LibreLancer.Interface;
 using LibreLancer.Net;
+using LibreLancer.Sounds.VoiceLines;
 using LibreLancer.World;
 using LibreLancer.World.Components;
 using WattleScript.Interpreter;
