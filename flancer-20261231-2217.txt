@@ -1,0 +1,326 @@
+=== PERANGKAT ===
+FLancer 0.1.12
+HP: vivo I2219
+Android: 14 (API 34)
+ABI: arm64-v8a, armeabi-v7a, armeabi
+OpenGL ES: 3.2
+RAM: 2524 MB bebas dari 7462 MB
+Layar: 2196x1080
+Ruang kosong: 1767 MB
+GPU: Qualcomm Adreno (TM) 710 | OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24)
+Audio: 48000 Hz, buffer 192 frame
+Memori app: VmSize:  6248336 kB, VmRSS:   142612 kB
+Suhu: None headroom=0,80
+CPU MHz: 1804 1804 1804 1804 2208 2208 2208 2208
+
+=== KELUAR TERAKHIR ===
+31/12/2026 21.57.37: 10 [REMOVE TASK] remove-task callingPid:3687
+31/12/2026 21.55.16: 10 [REMOVE TASK] remove-task callingPid:3687
+31/12/2026 21.34.24: 10 [FORCE STOP] stop com.flagie.flancer due to low memory
+31/12/2026 21.30.04: 16 stop com.flagie.flancer due to installPackageLI
+
+=== AUDIO ===
+Volume media: 15/15
+Output: BuiltinEarpiece BuiltinSpeaker Telephony 
+libopenal: GAGAL
+liblancerdecode: GAGAL
+Tes nada: belum dites
+Suara mesin diputar: 0, gagal decode: 0 (mesin belum disambung)
+=== OPENGL ES ===
+Qualcomm Adreno (TM) 710 | OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24)
+GLSL: OpenGL ES GLSL ES 3.20
+Tekstur maks: 16384
+S3TC/DXT: TIDAK
+ASTC: ya
+
+Ekstensi:
+GL_OES_EGL_image
+GL_OES_EGL_image_external
+GL_OES_EGL_sync
+GL_OES_vertex_half_float
+GL_OES_framebuffer_object
+GL_OES_rgb8_rgba8
+GL_OES_compressed_ETC1_RGB8_texture
+GL_AMD_compressed_ATC_texture
+GL_KHR_texture_compression_astc_ldr
+GL_KHR_texture_compression_astc_hdr
+GL_OES_texture_compression_astc
+GL_OES_texture_npot
+GL_EXT_texture_filter_anisotropic
+GL_EXT_texture_format_BGRA8888
+GL_EXT_read_format_bgra
+GL_OES_texture_3D
+GL_EXT_color_buffer_float
+GL_EXT_color_buffer_half_float
+GL_QCOM_alpha_test
+GL_OES_depth24
+GL_OES_packed_depth_stencil
+GL_OES_depth_texture
+GL_OES_depth_texture_cube_map
+GL_EXT_sRGB
+GL_OES_texture_float
+GL_OES_texture_float_linear
+GL_OES_texture_half_float
+GL_OES_texture_half_float_linear
+GL_EXT_texture_type_2_10_10_10_REV
+GL_EXT_texture_sRGB_decode
+GL_EXT_texture_format_sRGB_override
+GL_OES_element_index_uint
+GL_EXT_copy_image
+GL_EXT_geometry_shader
+GL_EXT_tessellation_shader
+GL_OES_texture_stencil8
+GL_EXT_shader_io_blocks
+GL_OES_shader_image_atomic
+GL_OES_sample_variables
+GL_EXT_texture_border_clamp
+GL_EXT_EGL_image_external_wrap_modes
+GL_EXT_multisampled_render_to_texture
+GL_EXT_multisampled_render_to_texture2
+GL_OES_shader_multisample_interpolation
+GL_EXT_texture_cube_map_array
+GL_EXT_draw_buffers_indexed
+GL_EXT_gpu_shader5
+GL_EXT_robustness
+GL_EXT_texture_buffer
+GL_EXT_shader_framebuffer_fetch
+GL_ARM_shader_framebuffer_fetch_depth_stencil
+GL_OES_texture_storage_multisample_2d_array
+GL_OES_sample_shading
+GL_OES_get_program_binary
+GL_EXT_debug_label
+GL_KHR_blend_equation_advanced
+GL_KHR_blend_equation_advanced_coherent
+GL_QCOM_tiled_rendering
+GL_ANDROID_extension_pack_es31a
+GL_EXT_primitive_bounding_box
+GL_OES_standard_derivatives
+GL_OES_vertex_array_object
+GL_EXT_disjoint_timer_query
+GL_KHR_debug
+GL_EXT_YUV_target
+GL_EXT_sRGB_write_control
+GL_EXT_texture_norm16
+GL_EXT_discard_framebuffer
+GL_OES_surfaceless_context
+GL_OVR_multiview
+GL_OVR_multiview2
+GL_EXT_texture_sRGB_R8
+GL_KHR_no_error
+GL_EXT_debug_marker
+GL_OES_EGL_image_external_essl3
+GL_OVR_multiview_multisampled_render_to_texture
+GL_EXT_buffer_storage
+GL_EXT_external_buffer
+GL_EXT_blit_framebuffer_params
+GL_EXT_clip_cull_distance
+GL_EXT_protected_textures
+GL_EXT_shader_non_constant_global_initializers
+GL_QCOM_texture_foveated
+GL_QCOM_texture_foveated2
+GL_QCOM_texture_foveated_subsampled_layout
+GL_QCOM_shader_framebuffer_fetch_noncoherent
+GL_QCOM_shader_framebuffer_fetch_rate
+GL_EXT_memory_object
+GL_EXT_memory_object_fd
+GL_EXT_EGL_image_array
+GL_NV_shader_noperspective_interpolation
+GL_KHR_robust_buffer_access_behavior
+GL_EXT_EGL_image_storage
+GL_EXT_blend_func_extended
+GL_EXT_clip_control
+GL_OES_texture_view
+GL_EXT_fragment_invocation_density
+GL_QCOM_validate_shader_binary
+GL_QCOM_YUV_texture_gather
+GL_QCOM_shading_rate
+GL_IMG_texture_filter_cubic
+GL_QCOM_render_shared_exponent
+
+
+=== LOG APP ===
+12-31 21.30.06.136 [APP] mulai
+12-31 21.30.16.730 [GAME] layar game dibuka (engine belum disambung)
+12-31 21.47.11.598 [APP] mulai
+12-31 21.47.18.722 [GAME] layar tes GL dibuka, batas 30 FPS
+12-31 21.47.18.730 [APP] resume
+12-31 21.47.18.763 [gl] Adreno (TM) 710 | OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24)
+12-31 21.47.18.775 [gl] permukaan 2196x1080
+12-31 21.47.18.914 [gl] permukaan 2312x1080
+12-31 21.47.21.586 [input] sentuh 609,496
+12-31 21.47.22.078 [input] sentuh 1303,666
+12-31 21.47.22.921 [fps] avg=33,1ms P90=33,6ms P99=33,8ms lambat=0
+12-31 21.47.22.922 [bagian] gambar rata/maks 0,78/3,49 ms
+12-31 21.47.22.983 [mem] Memori app: VmSize:  6277708 kB, VmRSS:   129620 kB | Suhu: None headroom=0,80 | CPU MHz: 806 806 806 806 960 1190 1190 1190
+12-31 21.47.26.931 [fps] avg=33,7ms P90=33,5ms P99=33,9ms lambat=1
+12-31 21.47.26.931 [bagian] gambar rata/maks 0,64/2,85 ms
+12-31 21.47.26.936 [mem] Memori app: VmSize:  6277968 kB, VmRSS:   130364 kB | Suhu: None headroom=0,80 | CPU MHz: 1804 1804 1804 1804 691 691 691 691
+12-31 21.47.30.897 [fps] avg=33,0ms P90=33,5ms P99=33,7ms lambat=0
+12-31 21.47.30.897 [bagian] gambar rata/maks 0,78/1,62 ms
+12-31 21.47.30.902 [mem] Memori app: VmSize:  6277996 kB, VmRSS:   131032 kB | Suhu: None headroom=0,80 | CPU MHz: 1804 1804 1804 1651 691 691 691 691
+12-31 21.47.32.279 [input] sentuh 940,762
+12-31 21.47.33.062 [input] sentuh 2306,219
+12-31 21.47.33.515 [input] tombol Back
+12-31 21.47.33.582 [APP] pause
+12-31 21.56.56.651 [APP] mulai
+12-31 21.57.00.356 [GAME] layar tes GL dibuka, batas 30 FPS
+12-31 21.57.00.366 [APP] resume
+12-31 21.57.00.396 [gl] Adreno (TM) 710 | OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24)
+12-31 21.57.00.404 [gl] permukaan 2196x1080
+12-31 21.57.00.542 [gl] permukaan 2312x1080
+12-31 21.57.01.723 [input] sentuh 2286,263
+12-31 21.57.02.693 [APP] pause
+12-31 22.16.17.498 [APP] mulai
+12-31 22.16.17.710 [audio] libopenal.so: dlopen failed: library "libopenal.so" not found
+12-31 22.16.17.710 [audio] muat libopenal: GAGAL
+12-31 22.16.17.712 [audio] liblancerdecode.so: dlopen failed: library "liblancerdecode.so" not found
+12-31 22.16.17.712 [audio] muat liblancerdecode: GAGAL
+12-31 22.16.22.545 [GAME] layar tes GL dibuka, batas 30 FPS
+12-31 22.16.22.557 [APP] resume
+12-31 22.16.22.586 [gl] Adreno (TM) 710 | OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24)
+12-31 22.16.22.593 [gl] permukaan 2196x1080
+12-31 22.16.22.730 [gl] permukaan 2312x1080
+12-31 22.16.23.382 [input] sentuh 2306,295
+12-31 22.16.24.939 [APP] pause
+12-31 22.16.40.682 [APP] resume
+12-31 22.16.40.729 [gl] Adreno (TM) 710 | OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24)
+12-31 22.16.40.731 [gl] permukaan 2312x1080
+12-31 22.16.40.739 [gl] permukaan 2312x1080
+12-31 22.16.42.514 [input] tombol VolumeUp
+12-31 22.16.42.713 [input] tombol VolumeUp
+12-31 22.16.42.764 [input] tombol VolumeUp
+12-31 22.16.42.815 [input] tombol VolumeUp
+12-31 22.16.42.862 [input] tombol VolumeUp
+12-31 22.16.42.915 [input] tombol VolumeUp
+12-31 22.16.42.968 [input] tombol VolumeUp
+12-31 22.16.43.018 [input] tombol VolumeUp
+12-31 22.16.43.068 [input] tombol VolumeUp
+12-31 22.16.43.120 [input] tombol VolumeUp
+12-31 22.16.43.171 [input] tombol VolumeUp
+12-31 22.16.43.230 [input] tombol VolumeUp
+12-31 22.16.43.398 [input] sentuh 540,519
+12-31 22.16.43.890 [input] sentuh 2301,278
+12-31 22.16.44.260 [input] tombol Back
+12-31 22.16.44.356 [APP] pause
+12-31 22.17.00.480 [GAME] layar tes GL dibuka, batas 30 FPS
+12-31 22.17.00.485 [APP] resume
+12-31 22.17.00.505 [gl] Adreno (TM) 710 | OpenGL ES 3.2 V@0615.86 (GIT@30f48d66fb, I33af6953c3, 1712899917) (Date:04/12/24)
+12-31 22.17.00.506 [gl] permukaan 2196x1080
+12-31 22.17.00.649 [gl] permukaan 2312x1080
+12-31 22.17.02.320 [input] tombol VolumeUp
+12-31 22.17.02.568 [input] tombol VolumeUp
+12-31 22.17.02.622 [input] tombol VolumeUp
+12-31 22.17.02.674 [input] tombol VolumeUp
+12-31 22.17.02.723 [input] tombol VolumeUp
+12-31 22.17.02.776 [input] tombol VolumeUp
+12-31 22.17.02.824 [input] tombol VolumeUp
+12-31 22.17.02.876 [input] tombol VolumeUp
+12-31 22.17.02.926 [input] tombol VolumeUp
+12-31 22.17.02.976 [input] tombol VolumeUp
+12-31 22.17.03.028 [input] tombol VolumeUp
+12-31 22.17.04.666 [fps] avg=33,2ms P90=33,5ms P99=34,0ms lambat=0
+12-31 22.17.04.666 [bagian] gambar rata/maks 0,80/1,78 ms
+12-31 22.17.04.713 [mem] Memori app: VmSize:  6268240 kB, VmRSS:   138436 kB | Suhu: None headroom=0,80 | CPU MHz: 1113 1113 1113 1113 1190 1190 1190 1190
+12-31 22.17.08.680 [fps] avg=33,7ms P90=33,7ms P99=34,4ms lambat=1
+12-31 22.17.08.681 [bagian] gambar rata/maks 1,01/2,01 ms
+12-31 22.17.08.690 [mem] Memori app: VmSize:  6267964 kB, VmRSS:   139036 kB | Suhu: None headroom=0,80 | CPU MHz: 691 691 691 691 691 691 691 691
+12-31 22.17.09.425 [input] sentuh 2289,259
+12-31 22.17.09.910 [input] tombol Back
+12-31 22.17.09.979 [APP] pause
+
+
+=== LOGCAT ===
+--------- beginning of main
+12-31 21:30:05.761  6949  6949 I .flagie.flancer: Using generational CollectorTypeCMC GC.
+12-31 21:30:06.533  6949  6949 W OpenGLRenderer: Unknown dataspace 0
+12-31 21:30:06.649  6949  6949 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: QUALCOMM build                   : 30f48d66fb, I33af6953c3
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Build Date                       : 04/12/24
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: OpenGL ES Shader Compiler Version: EV031.36.08.28
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Local Branch                     : 
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Remote Branch                    : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.1.0.11.00.00.770.073
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Remote Branch                    : NONE
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Reconstruct Branch               : NOTHING
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Build Config                     : S P 12.1.1 AArch64
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
+12-31 21:30:06.654  6949  9366 I AdrenoGLES-0: Driver Version                   : 0615.86
+12-31 21:30:06.671  6949  9366 I AdrenoGLES-0: PFP: 0x01710158, ME: 0x00000000
+12-31 21:30:06.730  6949  9366 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 21:30:10.764  6949  9302 W .flagie.flancer: Could not open the profile file: /data/misc/profiles/ref/com.flagie.flancer/primary.prof: No such file or directory
+12-31 21:30:16.755  6949  6949 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:30:16.755  6949  9366 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 21:30:18.374  6949  6949 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:30:18.375  6949  9366 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 21:30:18.831  6949  6949 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda19@23101ca
+12-31 21:30:25.931  6949  6949 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:30:25.931  6949  9366 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 21:30:34.039  6949  6949 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda19@13703b7
+12-31 21:30:34.058  6949  9455 E BLASTBufferQueue: [VRI[LauncherActivity]#3](f:0,a:2) Applying pending transactions on dtor 1
+12-31 21:30:34.945  6949  6949 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:30:34.945  6949  9366 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 21:30:37.986  6949  6949 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda19@760be7
+12-31 21:30:42.056  6949  6949 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda19@5b6b43
+12-31 21:56:56.202 23042 23042 I .flagie.flancer: Using generational CollectorTypeCMC GC.
+12-31 21:56:56.968 23042 23042 W OpenGLRenderer: Unknown dataspace 0
+12-31 21:56:57.025 23042 23042 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: QUALCOMM build                   : 30f48d66fb, I33af6953c3
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Build Date                       : 04/12/24
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: OpenGL ES Shader Compiler Version: EV031.36.08.28
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Local Branch                     : 
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Remote Branch                    : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.1.0.11.00.00.770.073
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Remote Branch                    : NONE
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Reconstruct Branch               : NOTHING
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Build Config                     : S P 12.1.1 AArch64
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
+12-31 21:56:57.027 23042 26091 I AdrenoGLES-0: Driver Version                   : 0615.86
+12-31 21:56:57.032 23042 26091 I AdrenoGLES-0: PFP: 0x01710158, ME: 0x00000000
+12-31 21:56:57.077 23042 26091 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 21:56:57.326 23042 23042 W Choreographer: Frame time is 0.193317 ms in the future!  Check that graphics HAL is generating vsync timestamps using the correct timebase.
+12-31 21:57:00.380 23042 23042 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:57:00.381 23042 26091 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 21:57:00.386 23042 23042 E .flagie.flancer: Cannot find perfservice
+12-31 21:57:00.388 23042 23042 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 21:57:00.445 23042 23042 W Choreographer: Frame time is 0.12281 ms in the future!  Check that graphics HAL is generating vsync timestamps using the correct timebase.
+12-31 21:57:01.203 23042 26060 W .flagie.flancer: Could not open the profile file: /data/misc/profiles/ref/com.flagie.flancer/primary.prof: No such file or directory
+12-31 21:57:02.773 23042 23042 W Choreographer: Frame time is 0.085988 ms in the future!  Check that graphics HAL is generating vsync timestamps using the correct timebase.
+12-31 21:57:03.618 23042 23042 W Choreographer: Frame time is 0.228038 ms in the future!  Check that graphics HAL is generating vsync timestamps using the correct timebase.
+12-31 22:16:17.160 32115 32115 I .flagie.flancer: Using generational CollectorTypeCMC GC.
+12-31 22:16:17.841 32115 32115 W OpenGLRenderer: Unknown dataspace 0
+12-31 22:16:17.909 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: QUALCOMM build                   : 30f48d66fb, I33af6953c3
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Build Date                       : 04/12/24
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: OpenGL ES Shader Compiler Version: EV031.36.08.28
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Local Branch                     : 
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Remote Branch                    : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.1.0.11.00.00.770.073
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Remote Branch                    : NONE
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Reconstruct Branch               : NOTHING
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Build Config                     : S P 12.1.1 AArch64
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
+12-31 22:16:17.910 32115  4162 I AdrenoGLES-0: Driver Version                   : 0615.86
+12-31 22:16:17.931 32115  4162 I AdrenoGLES-0: PFP: 0x01710158, ME: 0x00000000
+12-31 22:16:17.958 32115  4162 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 22:16:22.163 32115  4056 W .flagie.flancer: Could not open the profile file: /data/misc/profiles/ref/com.flagie.flancer/primary.prof: No such file or directory
+12-31 22:16:22.572 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:16:22.572 32115  4162 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 22:16:22.574 32115 32115 E .flagie.flancer: Cannot find perfservice
+12-31 22:16:22.577 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:16:24.356 32115 32115 W Choreographer: Frame time is 0.002133 ms in the future!  Check that graphics HAL is generating vsync timestamps using the correct timebase.
+12-31 22:16:26.263 32115 32115 I Choreographer: Skipped 119 frames!  The application may be doing too much work on its main thread.
+12-31 22:16:40.721 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:16:40.723 32115  4162 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 22:16:40.727 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:16:44.386 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:16:44.386 32115  4162 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 22:16:44.834 32115 32115 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda19@fd8c843
+12-31 22:16:53.650 32115 32115 W AidlConversionCppNdk: aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+12-31 22:16:53.701 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:16:53.701 32115  4162 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 22:16:55.199 32115 32115 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda19@994b078
+12-31 22:16:55.219 32115  4502 E BLASTBufferQueue: [VRI[LauncherActivity]#6](f:0,a:2) Applying pending transactions on dtor 1
+12-31 22:17:00.499 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:17:00.500 32115  4162 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 22:17:00.503 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:17:10.006 32115 32115 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-31 22:17:10.006 32115  4162 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-31 22:17:10.455 32115 32115 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda19@1c6bdb
+
