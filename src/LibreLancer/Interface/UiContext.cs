@@ -22,6 +22,28 @@ namespace LibreLancer.Interface
         public bool MouseLeftDown;
         public double GlobalTime;
 
+        // pembesaran elemen yang sedang diproses (layar sentuh)
+        public float Zoom = 1;
+
+        public ZoomScope PushZoom(float zoom)
+        {
+            var scope = new ZoomScope(this, Zoom, MouseX, MouseY);
+            Zoom *= zoom;
+            MouseX /= zoom;
+            MouseY /= zoom;
+            return scope;
+        }
+
+        public readonly struct ZoomScope(UiContext context, float zoom, float x, float y) : IDisposable
+        {
+            public void Dispose()
+            {
+                context.Zoom = zoom;
+                context.MouseX = x;
+                context.MouseY = y;
+            }
+        }
+
         public float ScreenWidth => 480 * (ViewportWidth / ViewportHeight);
 
         // Rendering
@@ -196,32 +218,32 @@ namespace LibreLancer.Interface
 
         public Vector2 PointsToPixels(Vector2 points)
         {
-            var ratio = ViewportHeight / 480;
+            var ratio = ViewportHeight / 480 * Zoom;
             return points * ratio;
         }
 
         public int PointsToPixels(float points)
         {
-            var ratio = ViewportHeight / 480;
+            var ratio = ViewportHeight / 480 * Zoom;
             var i = (int) (points * ratio);
             return i <= 0 ? 1 : i;
         }
 
         public RectangleF PointsToPixelsF(RectangleF points)
         {
-            var ratio = ViewportHeight / 480;
+            var ratio = ViewportHeight / 480 * Zoom;
             return new RectangleF(points.X * ratio, points.Y * ratio, points.Width * ratio, points.Height * ratio);
         }
 
         public Vector2 PointsToPixelsF(Vector2 points)
         {
-            var ratio = ViewportHeight / 480;
+            var ratio = ViewportHeight / 480 * Zoom;
             return ratio * points;
         }
 
         public Rectangle PointsToPixels(RectangleF points)
         {
-            var ratio = ViewportHeight / 480;
+            var ratio = ViewportHeight / 480 * Zoom;
             return new Rectangle((int) (points.X * ratio), (int) (points.Y * ratio), (int) (points.Width * ratio),
                 (int) (points.Height * ratio));
         }
@@ -230,14 +252,14 @@ namespace LibreLancer.Interface
 
         public Vector2 PixelsToPoints(Point pixels) => PixelsToPoints(new Vector2(pixels.X, pixels.Y));
 
-        public Vector2 PixelsToPoints(Vector2 pixels) => pixels * (480f / ViewportHeight);
+        public Vector2 PixelsToPoints(Vector2 pixels) => pixels * (480f / (ViewportHeight * Zoom));
 
-        public float PixelsToPoints(float pixels) => pixels * (480 / ViewportHeight);
+        public float PixelsToPoints(float pixels) => pixels * (480 / (ViewportHeight * Zoom));
 
 
         public float TextSize(float inputPoints)
         {
-            var ratio = ViewportHeight / 480;
+            var ratio = ViewportHeight / 480 * Zoom;
             var pixels = inputPoints * ratio;
             return (int) Math.Floor(pixels);
         }
@@ -487,13 +509,32 @@ namespace LibreLancer.Interface
             {
                 for (int i = container.Children.Count - 1; i >= 0; i--)
                 {
-                    var hit = FindAt(container.Children[i], x, y);
+                    var z = container.Children[i].Zoom;
+                    var hit = FindAt(container.Children[i], x / z, y / z);
                     if (hit != null) return hit;
                 }
             }
 
             var r = widget.ClientRectangle;
             return x >= r.X && y >= r.Y && x <= r.X + r.Width && y <= r.Y + r.Height ? widget : null;
+        }
+
+        private float ZoomOf(UiWidget? root, UiWidget target)
+        {
+            foreach (var m in modals)
+                if (Find(m.Widget, 1) is { } a) return a;
+            return Find(root, 1) ?? 1;
+
+            float? Find(UiWidget? w, float zoom)
+            {
+                if (w == null) return null;
+                zoom *= w.Zoom;
+                if (w == target) return zoom;
+                if (w is Container c)
+                    foreach (var child in c.Children)
+                        if (Find(child, zoom) is { } z) return z;
+                return null;
+            }
         }
 
         private static string Describe(UiWidget w)
@@ -512,7 +553,8 @@ namespace LibreLancer.Interface
                 drawList.DrawStringBaseline(font, size, $"layar: {debugScene}", left, line, Color4.Yellow);
             if (UiDebug.Inspect && debugWidget != null)
             {
-                drawList.DrawRectangle(PointsToPixels(debugWidget.ClientRectangle), Color4.Yellow, 2);
+                using (PushZoom(ZoomOf(baseWidget, debugWidget)))
+                    drawList.DrawRectangle(PointsToPixels(debugWidget.ClientRectangle), Color4.Yellow, 2);
                 drawList.DrawStringBaseline(font, size, Describe(debugWidget), left, line * 2, Color4.Yellow);
             }
 

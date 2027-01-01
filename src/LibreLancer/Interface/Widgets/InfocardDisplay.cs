@@ -190,7 +190,7 @@ namespace LibreLancer.Interface
                 built?.RichText?.Dispose();
                 built = new(
                     rte.BuildText(infocard.CreateDisplayNodes(displayStyle, context.Data.Fonts), myRect.Width,
-                        (context.ViewportHeight / 480) * 0.5f),
+                        (context.ViewportHeight / 480) * context.Zoom * 0.5f),
                     myRect.Width, infocard, displayStyle);
                 CalculateScrollbar(myRect.Height);
             }

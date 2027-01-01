@@ -34,7 +34,7 @@ public class ChatHistory : UiWidget
         var myRectangle = ClientRectangle;
         Background?.Draw(context, drawList, myRectangle);
         myRectangle.Width -= Scrollbar.ClientRectangle.Width;
-        var textMultiplier = (context.ViewportHeight / 480) * 0.5f;
+        var textMultiplier = (context.ViewportHeight / 480) * context.Zoom * 0.5f;
         var displayRect = context.PointsToPixels(myRectangle);
 
         if (Math.Abs(builtMultiplier - textMultiplier) > 0.01f ||

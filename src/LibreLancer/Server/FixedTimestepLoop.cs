@@ -77,6 +77,10 @@ namespace LibreLancer.Server
                     Accumulate();
                 }
 
+                // game sempat dibekukan (home screen): buang waktu yang terlewat
+                if (accumulatedTime > TimeSpan.FromSeconds(1))
+                    accumulatedTime = TimeStep;
+
                 int stepCount = 0;
                 while (accumulatedTime >= TimeStep && stepCount < MaxSteps)
                 {

@@ -80,6 +80,9 @@ namespace LibreLancer.Interface
 
         public bool Visible { get; set; } = true;
 
+        [WattleScriptHidden]
+        public float Zoom = 1;
+
         public bool Enabled { get; set; } = true;
 
         public RectangleF ClientRectangle { get; protected set; }

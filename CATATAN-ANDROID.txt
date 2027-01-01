@@ -1,1 +1,4 @@
 Tombol LAUNCHER di game dihapus, pakai tombol back.
+
+Menu atas dan panel bawah diperbesar, tuas gas/mundur, tombol TEMBAK, SKIP cutscene.
+Perbaikan: macet setelah kembali dari home screen.

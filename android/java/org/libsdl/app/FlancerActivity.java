@@ -32,6 +32,21 @@ import java.util.Locale;
 public class FlancerActivity extends SDLActivity {
     public static volatile Runnable game;
     public static volatile String fps = ""; // diisi dari C#
+    // tombol sentuh, dibaca/diisi dari C#
+    public static volatile int uiState, shipThrottle, throttle, throttleSeq, fire, skip;
+    private FlancerControls controls;
+    private int shownState, shownThrottle;
+    private final Runnable showControls = new Runnable() {
+        @Override
+        public void run() {
+            if (uiState != shownState || shipThrottle != shownThrottle) {
+                shownState = uiState;
+                shownThrottle = shipThrottle;
+                controls.show(shownState);
+            }
+            handler.postDelayed(this, 100);
+        }
+    };
     private TextView fpsView;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable showFps = new Runnable() {
@@ -66,6 +81,9 @@ public class FlancerActivity extends SDLActivity {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
         }
+        uiState = shipThrottle = throttle = fire = skip = 0;
+        controls = new FlancerControls(this);
+        handler.post(showControls);
         float d = getResources().getDisplayMetrics().density;
         // setelan "FPS" di launcher (default nyala)
         if (getSharedPreferences("gfx", MODE_PRIVATE).getInt("info", 1) == 1) {
@@ -123,6 +141,7 @@ public class FlancerActivity extends SDLActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(showFps);
+        handler.removeCallbacks(showControls);
         super.onDestroy();
     }
 

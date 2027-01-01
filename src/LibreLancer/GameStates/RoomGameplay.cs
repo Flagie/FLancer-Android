@@ -1192,8 +1192,28 @@ namespace LibreLancer
             }
         }
 
+        private ThnScript? skipped;
+        private bool skipDone;
+
+        private void UpdateTouch()
+        {
+            var canSkip = currentState != ScriptState.None && waitingForFinish != null &&
+                          waitingForFinish != skipped && cState != CutsceneState.Decision;
+            TouchControls.Set(canSkip ? 2 : 0);
+            if (TouchControls.Skip && canSkip && scene != null)
+            {
+                skipped = waitingForFinish;
+                skipDone = false;
+                for (int i = 0; i < 20000 && !skipDone; i++)
+                    scene._Update(0.1);
+            }
+            TouchControls.Skip = false;
+        }
+
         private void SceneOnScriptFinished(ThnScript obj)
         {
+            if (obj == waitingForFinish) skipDone = true;
+
             waitObjectiveFrames = 50;
 
             if (waitingForFinish == null || obj != waitingForFinish)
@@ -1508,6 +1528,7 @@ namespace LibreLancer
                 waitObjectiveFrames = 0;
             }
 
+            UpdateTouch();
             session.Update();
 
             if (!paused && locationAnnouncementDelay >= 0)

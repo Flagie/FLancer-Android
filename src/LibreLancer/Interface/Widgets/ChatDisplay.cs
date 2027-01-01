@@ -65,7 +65,7 @@ namespace LibreLancer.Interface
 
             if (ids.Length > 0)
             {
-                var textMultiplier = (context.ViewportHeight / 480) * 0.5f;
+                var textMultiplier = (context.ViewportHeight / 480) * context.Zoom * 0.5f;
                 var displayRect = context.PointsToPixels(ClientRectangle);
 
                 if (Math.Abs(builtMultiplier - textMultiplier) > 0.01f ||

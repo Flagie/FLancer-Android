@@ -68,6 +68,8 @@ namespace LibreLancer
         public void ChangeState(GameState state)
 		{
             Audio.StopAllSfx();
+            TouchControls.Skip = false;
+            TouchControls.Set(0);
             currentState?.Unload();
             currentState = state;
 		}

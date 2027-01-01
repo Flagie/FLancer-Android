@@ -1038,6 +1038,7 @@ namespace LibreLancer
                     session.Items.FirstOrDefault(x => x.Equipment is RepairKitEquipment)?.Count ?? 0;
             }
 
+            UpdateTouch();
             ui.Update(Game, delta);
             Game.TextInputEnabled = ui.KeyboardGrabbed;
             TimeDilatedUpdate(delta);
@@ -1102,6 +1103,22 @@ namespace LibreLancer
                 canTractorAll = false;
             }
             // query scanner
+        }
+
+        private int throttleSeq = TouchControls.ThrottleSeq;
+
+        private void UpdateTouch()
+        {
+            var cutscene = Thn is { Running: true };
+            TouchControls.ShipThrottle = (int)(shipInput.Throttle * 1000);
+            TouchControls.Set(cutscene ? 2 : !Dead && !paused && !ui.HasModal && ShowHud && !IsSpecialCamera() ? 1 : 0);
+            if (TouchControls.Skip && cutscene)
+            {
+                // percepat sampai habis supaya semua kejadian di naskah tetap jalan
+                for (int i = 0; i < 20000 && Thn is { Running: true }; i++)
+                    Thn._Update(0.1);
+            }
+            TouchControls.Skip = false;
         }
 
         private void TractorSelected()
@@ -1416,6 +1433,16 @@ namespace LibreLancer
                 shipInput.Reverse = Input.IsActionDown(InputAction.USER_MANEUVER_BRAKE_REVERSE);
             }
 
+            if (throttleSeq != TouchControls.ThrottleSeq)
+            {
+                throttleSeq = TouchControls.ThrottleSeq;
+                shipInput.Throttle = MathHelper.Clamp(TouchControls.Throttle / 1000f, 0, 1);
+                steering.EngineKill = false;
+                if (TouchControls.Throttle <= 0) steering.Cruise = false;
+            }
+            if (TouchControls.State == 1 && TouchControls.Throttle < 0)
+                shipInput.Reverse = true;
+
             StrafeControls strafe = StrafeControls.None;
 
             if (!ui.KeyboardGrabbed)
@@ -1503,7 +1530,16 @@ namespace LibreLancer
                     Vector3.Distance(player.Transform.Position, lead) < AssistOptions.FireRange;
             }
 
-            if (autoFire || Input.IsActionDown(InputAction.USER_FIRE_WEAPONS))
+            bool touchFire = TouchControls.State == 1 && TouchControls.Fire;
+            // tombol TEMBAK tanpa menggeser layar: bidik target, kalau tidak ada lurus ke depan
+            if (touchFire && !(isLeftDown && leftDownTimer < 0) && !mouseFlight)
+            {
+                weapons.AimPoint = GetCrosshair(out _, out var aim)
+                    ? aim
+                    : player.Transform.Position + Vector3.Transform(-Vector3.UnitZ, player.Transform.Orientation) * 400;
+            }
+
+            if (touchFire || autoFire || Input.IsActionDown(InputAction.USER_FIRE_WEAPONS))
             {
                 weapons.FireAll(world);
             }

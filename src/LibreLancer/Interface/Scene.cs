@@ -10,6 +10,20 @@ namespace LibreLancer.Interface
     [WattleScriptUserData]
     public class Scene : Container
     {
+        private static float TouchZoom(UiWidget w)
+        {
+            if (w is Scene) return 1;
+            var id = w.ID?.ToLowerInvariant() ?? "";
+            if (id.StartsWith("navbox") || id.StartsWith("actionbox") || id == "radiationalert" ||
+                id.StartsWith("nnbox") || (id.StartsWith("nn_") && id != "nnobj"))
+                return 1.35f; // menu atas
+            if (id == "" && w is Panel && w.Anchor is AnchorKind.BottomLeft or AnchorKind.BottomRight)
+                return 1.2f; // daftar kontak dan info kapal
+            if (w.Anchor == AnchorKind.Center && w.Height > 100 && w.Height <= 380)
+                return 1.15f; // jendela dialog
+            return 1;
+        }
+
         public override void OnLayout(UiContext context, Layout layout, double delta)
         {
             CheckStyle(context);
@@ -17,7 +31,18 @@ namespace LibreLancer.Interface
             var self = new Layout(ClientRectangle);
             for (int i = 0; i < Children.Count; i++)
             {
-                Children[i].OnLayout(context, self, delta);
+                var child = Children[i];
+                child.Zoom = TouchZoom(child);
+                if (child.Zoom == 1)
+                {
+                    child.OnLayout(context, self, delta);
+                    continue;
+                }
+                // ukuran induk diperkecil supaya jangkar (pojok/tengah) tetap di tempatnya
+                var r = ClientRectangle;
+                var z = child.Zoom;
+                using var zoom = context.PushZoom(z);
+                child.OnLayout(context, new Layout(new(r.X / z, r.Y / z, r.Width / z, r.Height / z)), delta);
             }
         }
     }

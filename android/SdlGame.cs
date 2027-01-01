@@ -82,6 +82,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
                 using var text = new Java.Lang.String($"{engine.RenderFrequency:0} FPS");
                 JNIEnv.SetStaticField(cls, field, text.Handle);
             }, null, 1000, 500);
+            TouchLink(cls);
             engine.Run();
         }
         finally
@@ -90,6 +91,27 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             AllowReopen(); // SDL_Quit di mesin menghapus semua hint
         }
         DebugKit.Log("sdl", "selesai");
+    }
+
+    // tombol sentuh digambar Java, nilainya dipakai mesin tiap frame
+    static void TouchLink(IntPtr cls)
+    {
+        IntPtr Id(string name) => JNIEnv.GetStaticFieldID(cls, name, "I");
+        IntPtr state = Id("uiState"), ship = Id("shipThrottle"), value = Id("throttle"),
+            seq = Id("throttleSeq"), fire = Id("fire"), skip = Id("skip");
+        TouchControls.Sync = () =>
+        {
+            JNIEnv.SetStaticField(cls, state, TouchControls.State);
+            JNIEnv.SetStaticField(cls, ship, TouchControls.ShipThrottle);
+            TouchControls.Throttle = JNIEnv.GetStaticIntField(cls, value);
+            TouchControls.ThrottleSeq = JNIEnv.GetStaticIntField(cls, seq);
+            TouchControls.Fire = JNIEnv.GetStaticIntField(cls, fire) != 0;
+            if (JNIEnv.GetStaticIntField(cls, skip) != 0)
+            {
+                TouchControls.Skip = true;
+                JNIEnv.SetStaticField(cls, skip, 0);
+            }
+        };
     }
 
     // ZIP bisa punya folder pembungkus, jadi cari EXE/freelancer.ini

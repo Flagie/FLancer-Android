@@ -21,7 +21,10 @@ namespace LibreLancer.Interface
             if (!Visible) return;
             Background?.Draw(context, drawList, ClientRectangle);
             foreach(var child in Children)
+            {
+                using var zoom = context.PushZoom(child.Zoom);
                 child.Render(context, delta, drawList);
+            }
             Border?.Draw(context, drawList, ClientRectangle);
         }
 
@@ -30,6 +33,7 @@ namespace LibreLancer.Interface
             base.Update(context, delta);
             for (int i = 0; i < Children.Count; i++)
             {
+                using var zoom = context.PushZoom(Children[i].Zoom);
                 Children[i].Update(context, delta);
             }
         }
@@ -40,6 +44,7 @@ namespace LibreLancer.Interface
             var self = new Layout(ClientRectangle);
             for (int i = 0; i < Children.Count; i++)
             {
+                using var zoom = context.PushZoom(Children[i].Zoom);
                 Children[i].OnLayout(context, self, delta);
             }
         }
@@ -75,7 +80,7 @@ namespace LibreLancer.Interface
                 return false;
             foreach (var child in Children)
             {
-                if(child.MouseWanted(context, x, y))
+                if(child.MouseWanted(context, x / child.Zoom, y / child.Zoom))
                     return true;
             }
             return false;
@@ -85,35 +90,50 @@ namespace LibreLancer.Interface
         {
             if (!Visible) return;
             foreach(var child in Children)
+            {
+                using var zoom = context.PushZoom(child.Zoom);
                 child.OnMouseClick(context);
+            }
         }
 
         public override void OnMouseDoubleClick(UiContext context)
         {
             if (!Visible) return;
             foreach(var child in Children)
+            {
+                using var zoom = context.PushZoom(child.Zoom);
                 child.OnMouseDoubleClick(context);
+            }
         }
 
         public override void OnMouseDown(UiContext context)
         {
             if (!Visible) return;
             foreach(var child in Children)
+            {
+                using var zoom = context.PushZoom(child.Zoom);
                 child.OnMouseDown(context);
+            }
         }
 
         public override void OnMouseUp(UiContext context)
         {
             if (!Visible) return;
             foreach(var child in Children)
+            {
+                using var zoom = context.PushZoom(child.Zoom);
                 child.OnMouseUp(context);
+            }
         }
 
         public override void OnMouseWheel(UiContext context, float delta)
         {
             if (!Visible) return;
             foreach(var child in Children)
+            {
+                using var zoom = context.PushZoom(child.Zoom);
                 child.OnMouseWheel(context, delta);
+            }
         }
 
         public override UiWidget? GetElement(string? elementID)

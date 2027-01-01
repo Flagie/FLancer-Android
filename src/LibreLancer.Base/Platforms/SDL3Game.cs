@@ -689,6 +689,9 @@ internal class SDL3Game : IGame
             renderFrequency = (1.0 / CalcAverageTick(elapsed));
             last = timer.Elapsed.TotalSeconds;
             totalTime = timer.Elapsed.TotalSeconds;
+            // balik dari home screen: jangan kejar waktu selama game diam (bikin macet)
+            if (elapsed > 0.5)
+                elapsed = 1 / 60.0;
             if (elapsed < 0)
             {
                 elapsed = 0;
