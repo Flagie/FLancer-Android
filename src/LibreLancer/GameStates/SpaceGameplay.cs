@@ -1129,12 +1129,13 @@ namespace LibreLancer
                 Selection.Selected = closest;
         }
 
-        // dipanggil tiap frame, jadi tanpa LINQ
+        private int missileCheck;
+
         private bool HasMissileAmmo()
         {
             foreach (var weapon in weapons.AllWeapons)
             {
-                if (weapon is MissileLauncher launcher && (!launcher.UsesAmmo || launcher.AmmoCount > 0))
+                if (weapon is MissileLauncher launcher && launcher.HasAmmo)
                     return true;
             }
             return false;
@@ -1145,7 +1146,9 @@ namespace LibreLancer
             var cutscene = Thn is { Running: true };
             TouchControls.ShipThrottle = (int)(shipInput.Throttle * 1000);
             TouchControls.CruiseOn = steering.Cruise;
-            TouchControls.HasMissile = HasMissileAmmo();
+            // cukup dicek sesekali, membaca kargo membuat objek baru
+            if (missileCheck++ % 30 == 0)
+                TouchControls.HasMissile = HasMissileAmmo();
             TouchControls.Set(cutscene ? 2 : !Dead && !paused && !ui.HasModal && ShowHud && !IsSpecialCamera() ? 1 : 0);
             if (TouchControls.Skip && cutscene)
             {

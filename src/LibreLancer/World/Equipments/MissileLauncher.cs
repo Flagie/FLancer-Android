@@ -54,6 +54,11 @@ public class MissileLauncher : AbstractWeapon
         return range;
     }
 
+    public bool HasAmmo => !missile.Munition.Def.RequiresAmmo ||
+        (Parent.TryGetComponent<AbstractCargoComponent>(out var cargo) &&
+         cargo.GetCargo(0).Any(x => x.EquipCRC == missile.Munition.CRC &&
+                                    string.IsNullOrEmpty(x.Hardpoint) && x.Count > 0));
+
     private GameObject? GetTarget()
     {
         return Parent.TryGetComponent<SelectedTargetComponent>(out var selection)
