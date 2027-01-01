@@ -1,1 +1,1 @@
-Layout dimasukkan ke interface.json: bar atas, panel kontak.
+Ikon senjata di bar atas, gaya bawaan game.

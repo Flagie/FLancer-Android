@@ -353,6 +353,34 @@ namespace LibreLancer.Interface
             }
         }
 
+        // ikon senjata (dua laras di atas dudukan), gaya logam seperti ikon pause.
+        // Kuning saat daftar senjata terbuka, seperti ikon manuver yang aktif.
+        private void DrawGunIcon(UiContext context, DrawList2D drawList)
+        {
+            var r = context.PointsToPixels(ClientRectangle);
+            var top = Selected ? new Color4(1f, 0.95f, 0.35f, 1f) : new Color4(0.95f, 0.95f, 0.95f, 1f);
+            var bottom = Selected ? new Color4(0.65f, 0.55f, 0.05f, 1f) : new Color4(0.45f, 0.47f, 0.50f, 1f);
+            var shadow = new Color4(0f, 0f, 0f, 0.7f);
+            var edge = Math.Max(1, r.Width / 30);
+
+            void Part(float x, float y, float w, float h)
+            {
+                var p = new Rectangle(r.X + (int) (x * r.Width), r.Y + (int) (y * r.Height),
+                    (int) (w * r.Width), (int) (h * r.Height));
+                drawList.FillRectangle(new Rectangle(p.X + edge, p.Y + edge, p.Width, p.Height), shadow);
+                drawList.DrawVerticalGradient(p, top, bottom);
+            }
+
+            foreach (var y in new[] { 0.20f, 0.42f })
+            {
+                Part(0.40f, y, 0.46f, 0.12f); // laras
+                Part(0.86f, y - 0.03f, 0.08f, 0.18f); // moncong
+            }
+            Part(0.10f, 0.16f, 0.32f, 0.44f); // badan
+            Part(0.20f, 0.60f, 0.14f, 0.14f); // leher
+            Part(0.08f, 0.74f, 0.40f, 0.10f); // dudukan
+        }
+
         public override void Render(UiContext context, double delta, DrawList2D drawList)
         {
             if (!Visible) return;
@@ -375,6 +403,12 @@ namespace LibreLancer.Interface
             if (txt == "II")
             {
                 DrawPauseIcon(context, drawList);
+                return;
+            }
+
+            if (txt == "GUN")
+            {
+                DrawGunIcon(context, drawList);
                 return;
             }
 

@@ -1,1 +1,1 @@
-Paket UI dibuat ulang.
+Tombol senjata di bar atas.

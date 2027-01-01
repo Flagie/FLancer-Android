@@ -800,6 +800,13 @@ partial class SpaceGameplay
             else if (e == "Goto" && g.Selection.Selected is { } target &&
                      target.GetComponent<DockInfoComponent>() != null && g.session.DockAllowed(target))
                 e = "Dock"; // sasaran bisa didarati: terbang lalu langsung dock
+            else if (e == "Goto" && g.Selection.Selected is { Kind: GameObjectKind.Waypoint } point &&
+                     g.FindDockNear(point.Transform.Position) is { } near && g.session.DockAllowed(near))
+            {
+                // waypoint di dekat planet/stasiun: sekalian dock ke sana
+                g.Selection.Selected = near;
+                e = "Dock";
+            }
 
             g.ManeuverSelect(e);
         }

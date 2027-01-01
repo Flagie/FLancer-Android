@@ -176,7 +176,9 @@ class hud : hud_Designer
         // (navbox3 di hud.xml kosong, bar hilang kalau dipakai)
         local slots = { 1, 2, 3, 4 }
         local container = navbox.GetNavbox(this.Widget, slots)
-        local locX = navbox.GetStartX(slots) - 15
+        // 5 tombol (3 manuver, Pause, Senjata): bar dilebarkan dan ditengahkan
+        container.Width = 225 * 5 / 4
+        local locX = -2 * (navbox.XSpacing + 10)
         local activeIDS = 0
         for (index, button in ipairs(btns)) {
             local obj = HudButton(button.ActiveModel, button.InactiveModel)
@@ -197,6 +199,26 @@ class hud : hud_Designer
         pause.Y = navbox.OffsetY
         pause.OnClick(() => Game.HotspotPressed("Pause"));
         container.AddChild(pause)
+        // tombol Senjata: buka/tutup daftar senjata di kanan bawah.
+        // Saat tertutup, hanya kepala panel (repair dan baterai) di tepi bawah.
+        local guns = PauseButton()
+        guns.Text = "GUN"
+        guns.Anchor = AnchorKind.TopCenter
+        guns.X = locX + navbox.XSpacing + 10
+        guns.Y = navbox.OffsetY
+        container.AddChild(guns)
+        local showGuns = false
+        local function applyGuns()
+        {
+            this.Elements.weaponpanel.Y = showGuns ? 0 : -113
+            this.Elements.weapons_list.Visible = showGuns
+            guns.Selected = showGuns
+        }
+        guns.OnClick(() => {
+            showGuns = !showGuns
+            applyGuns()
+        })
+        applyGuns()
         this.CruiseButton = CruiseButton()
         this.CruiseButton.OnClick(() => Game.HotspotPressed("Cruise"));
         this.CruiseBox = this.Widget.GetElement("actionbox1")
