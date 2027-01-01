@@ -123,6 +123,8 @@ public class FlancerActivity extends SDLActivity {
         if (height >= tall) return;
         int width = Math.round(wide * (float) height / tall) / 2 * 2;
         mSurface.getHolder().setFixedSize(width, height);
+        // tanpa ini SurfaceView ikut mengecil ke ukuran gambar (pojok kiri atas)
+        mSurface.setLayoutParams(new android.widget.RelativeLayout.LayoutParams(-1, -1));
 
         // SDL menghitung sentuhan terhadap ukuran gambar, jadi koordinat ikut diskalakan
         final SDLSurface surface = mSurface;

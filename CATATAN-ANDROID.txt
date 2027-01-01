@@ -4,3 +4,4 @@ Menu atas dan panel bawah diperbesar, tuas gas/mundur, tombol TEMBAK, SKIP cutsc
 Perbaikan: macet setelah kembali dari home screen.
 
 Pencatat waktu (Perf) di log.
+01-01-2027: resolusi rendah mengisi layar penuh.
