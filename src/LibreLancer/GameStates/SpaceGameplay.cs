@@ -1172,13 +1172,8 @@ namespace LibreLancer
             // cukup dicek sesekali, membaca kargo membuat objek baru
             if (missileCheck++ % 30 == 0)
                 TouchControls.HasMissile = HasMissileAmmo();
-            TouchControls.Set(cutscene ? 2 : !Dead && !paused && !ui.HasModal && ShowHud && !IsSpecialCamera() ? 1 : 0);
-            if (TouchControls.Skip && cutscene)
-            {
-                // percepat sampai habis supaya semua kejadian di naskah tetap jalan
-                for (int i = 0; i < 20000 && Thn is { Running: true }; i++)
-                    Thn._Update(0.1);
-            }
+            // cutscene luar angkasa tanpa tombol Skip: misinya diatur timer, jadi harus diputar utuh
+            TouchControls.Set(cutscene ? 0 : !Dead && !paused && !ui.HasModal && ShowHud && !IsSpecialCamera() ? 1 : 0);
             TouchControls.Skip = false;
         }
 
