@@ -1,12 +1,1 @@
-Tombol LAUNCHER di game dihapus, pakai tombol back.
-
-Menu atas dan panel bawah diperbesar, tuas gas/mundur, tombol TEMBAK, SKIP cutscene.
-Perbaikan: macet setelah kembali dari home screen.
-
-Pencatat waktu (Perf) di log.
-01-01-2027: resolusi rendah mengisi layar penuh.
-01-01-2027: tombol sentuh baru (gas di kiri, misil, target, boost, cruise), ikut bahasa launcher.
-01-01-2027: tombol misil hanya muncul kalau punya misil/torpedo.
-01-01-2027: kemudi gyro dengan pengaturan sensitivitas di menu Kontrol.
-01-01-2027: perbaikan build (cek amunisi misil).
-01-01-2027: sentuhan presisi saat resolusi diturunkan.
+Auto aim pakai radius, joystick geser, potret digeser, auto dock.

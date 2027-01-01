@@ -21,7 +21,7 @@
         </Panel.Background>
     </Panel>
     </Scene>
-    <Panel Width="90" Height="100" id="comms" Visible="false">
+    <Panel X="80" Width="90" Height="100" id="comms" Visible="false">
         <CharacterView Anchor="TopCenter" Y="43" Width="58" Height="58" id = "commhead">
             <CharacterView.Background>
                 <DisplayImage image="commbackdrop" tint="text"/>

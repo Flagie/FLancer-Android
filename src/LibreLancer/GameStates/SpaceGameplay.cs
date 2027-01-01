@@ -112,6 +112,28 @@ namespace LibreLancer
         public bool Dead = false;
         private bool isLeftDown = false;
         private double leftDownTimer = 0;
+        private Vector2 dragStart;
+        private const float DragSensitivity = 1.5f;
+        private const int AutoAimRadius = 4; // kelipatan magnet bidikan
+
+        // Sentuhan: joystick tak terlihat. Bidikan mulai dari tengah layar dan bergeser
+        // sejauh jari digeser dari titik sentuh awal, lepas jari kembali ke tengah.
+        private Vector2 AimCursor
+        {
+            get
+            {
+                var mouse = new Vector2(Game.Mouse.X, Game.Mouse.Y);
+                if (TouchControls.State != 1 || mouseFlight)
+                    return mouse;
+                var center = new Vector2(Game.Width, Game.Height) * 0.5f;
+                if (isLeftDown && leftDownTimer < 0)
+                    return Vector2.Clamp(center + (mouse - dragStart) * DragSensitivity,
+                        Vector2.Zero, new Vector2(Game.Width, Game.Height));
+                return center + new Vector2(
+                    Game.Width * (TouchControls.GyroX / 2000f),
+                    Game.Height * (TouchControls.GyroY / 2000f));
+            }
+        }
         private const double MouseFlightActivationDelay = 0.155;
         private const float ShipPickHalfSize = 12f;
         private const float LootPickHalfSize = 10f;
@@ -1044,6 +1066,7 @@ namespace LibreLancer
             TimeDilatedUpdate(delta);
             UpdateBestPathRoute(delta);
             UpdateUserWaypointRoute();
+            UpdateNearDock();
             UpdateAutoRoute(delta);
             sysrender.Camera = GetCurrentCamera();
 
@@ -1268,6 +1291,7 @@ namespace LibreLancer
                 {
                     isLeftDown = true;
                     leftDownTimer = MouseFlightActivationDelay;
+                    dragStart = new Vector2(Game.Mouse.X, Game.Mouse.Y);
                 }
             }
             else
@@ -1395,7 +1419,7 @@ namespace LibreLancer
         private Vector3 GetAimPoint()
         {
             crosshairHit = false;
-            var m = new Vector2(Game.Mouse.X, Game.Mouse.Y);
+            var m = AimCursor;
 
             if (GetCrosshair(out var crosshairScreen, out var crosshairAim))
             {
@@ -1408,9 +1432,9 @@ namespace LibreLancer
 
             GetCameraMatrices(out var cameraView, out var cameraProjection);
 
-            var end = Vector3Ex.UnProject(new Vector3(Game.Mouse.X, Game.Mouse.Y, 1f), cameraProjection, cameraView,
+            var end = Vector3Ex.UnProject(new Vector3(m.X, m.Y, 1f), cameraProjection, cameraView,
                 new Vector2(Game.Width, Game.Height));
-            var start = Vector3Ex.UnProject(new Vector3(Game.Mouse.X, Game.Mouse.Y, 0), cameraProjection, cameraView,
+            var start = Vector3Ex.UnProject(new Vector3(m.X, m.Y, 0), cameraProjection, cameraView,
                 new Vector2(Game.Width, Game.Height));
             var dir = (end - start).Normalized();
             var tgt = start + (dir * 400);
@@ -1526,8 +1550,8 @@ namespace LibreLancer
 
             if (((isLeftDown && leftDownTimer < 0) || mouseFlight) && control.Active)
             {
-                var mX = Game.Mouse.X;
-                var mY = Game.Mouse.Y;
+                var mX = AimCursor.X;
+                var mY = AimCursor.Y;
 
                 if (isTurretView)
                 {
@@ -1585,10 +1609,11 @@ namespace LibreLancer
             // bantuan bidik/tembak: hanya ke kapal musuh yang sedang dipilih dan terlihat di layar
             bool autoFire = false;
             if (!session.Multiplayer && (AssistOptions.AutoAim || AssistOptions.AutoFire) &&
-                GetCrosshair(out _, out var lead) &&
+                GetCrosshair(out var leadScreen, out var lead) &&
                 GetRepToPlayer(Selection.Selected!) == RepAttitude.Hostile)
             {
-                if (AssistOptions.AutoAim)
+                if (AssistOptions.AutoAim &&
+                    Vector2.Distance(AimCursor, leadScreen) < CrosshairSize() * AutoAimRadius)
                     weapons.AimPoint = lead;
                 autoFire = AssistOptions.AutoFire &&
                     Vector3.Distance(player.Transform.Position, lead) < AssistOptions.FireRange;
@@ -1974,6 +1999,50 @@ namespace LibreLancer
             RefreshActiveUserWaypoint(continueGoto);
         }
 
+        private const float NearDockRadius = 2500f;
+        private UserWaypoint? nearDockDone;
+
+        // Waypoint menuju jump gate / trade lane: dock sendiri begitu masuk radius
+        private void UpdateNearDock()
+        {
+            if (session.Multiplayer || paused || Dead || session.InTradelane ||
+                pilotComponent?.CurrentBehavior is not (AutopilotBehaviors.None or AutopilotBehaviors.Goto) ||
+                !session.TryGetActiveUserWaypoint(sys.CRC, out var waypoint) ||
+                nearDockDone == waypoint)
+                return;
+
+            var manual = waypoint.Kind == UserWaypointKind.ManualDestination;
+            if (!manual && waypoint.Kind is not (UserWaypointKind.JumpEntry or UserWaypointKind.TradelaneEntry))
+                return;
+
+            var position = player.Transform.Position;
+            var target = world.Objects.FirstOrDefault(x =>
+                x.TryGetComponent<DockInfoComponent>(out var info) &&
+                info.Action.Kind is DockKinds.Jump or DockKinds.Tradelane &&
+                (manual
+                    ? Vector3.Distance(x.Transform.Position, waypoint.Position) <= NearDockRadius
+                    : x.NicknameCRC == waypoint.TargetObjectHash));
+            if (target == null || Vector3.Distance(position, target.Transform.Position) > NearDockRadius)
+                return;
+
+            // sekali per waypoint, supaya bisa dibatalkan pemain
+            nearDockDone = waypoint;
+            var previous = Selection.Selected;
+            Selection.Selected = target;
+            if (!ManeuverSelect("Dock"))
+            {
+                Selection.Selected = previous;
+                return;
+            }
+
+            autoRouteDone = waypoint;
+            if (manual)
+            {
+                session.RemoveActiveUserWaypoint();
+                RefreshActiveUserWaypoint(false, false);
+            }
+        }
+
         private UserWaypoint? autoRouteDone;
         private double autoRouteWait;
 
@@ -2322,7 +2391,7 @@ namespace LibreLancer
             if ((!IsSpecialCamera() && ShowHud) || Game.Debug.Enabled || ui.HasModal)
             {
                 var dlist = Game.RenderContext.Renderer2D.CreateDrawList();
-                current_cur.Draw(dlist, Game.Mouse, Game.TotalTime);
+                current_cur.Draw(dlist, Game.Mouse, Game.TotalTime, AimCursor);
                 dlist.Render();
             }
 

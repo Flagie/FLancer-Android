@@ -20,11 +20,11 @@ public class Cursor
     public Vector2 Hotspot = Vector2.Zero;
     public ResourceManager Resources = null!;
 
-    public void Draw(DrawList2D dlist, Mouse m, double globalTime)
+    public void Draw(DrawList2D dlist, Mouse m, double globalTime, Vector2? position = null)
     {
         // var pos = new Vector2(m.X, m.Y) - (Hotspot * Scale);
         var dst = new Rectangle(
-            (int)m.X, (int)m.Y,
+            (int)(position?.X ?? m.X), (int)(position?.Y ?? m.Y),
             (int)(Dimensions.Width * Scale), (int)(Dimensions.Height * Scale)
         );
         var angle = MathHelper.WrapF((float)globalTime * Spin, -MathF.PI, MathF.PI);
