@@ -5,3 +5,4 @@ Perbaikan: macet setelah kembali dari home screen.
 
 Pencatat waktu (Perf) di log.
 01-01-2027: resolusi rendah mengisi layar penuh.
+01-01-2027: tombol sentuh baru (gas di kiri, misil, target, boost, cruise), ikut bahasa launcher.

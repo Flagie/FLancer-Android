@@ -5,88 +5,250 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Path;
+import android.graphics.Typeface;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
-// Tombol sentuh: tuas gas, TEMBAK, dan SKIP cutscene
+// Tombol sentuh: tuas gas di kiri; tembak, misil, target, boost, cruise di kanan; SKIP cutscene
 class FlancerControls {
+    private static final int CYAN = 0xFF5FCDEB, AMBER = 0xFFFFAA32, RED = 0xFFFF5F55;
+    private static final int WHITE = 0xFFE6F5FF, BACK = 0xBE08162C;
+    private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5;
+
     private final Throttle lever;
-    private final TextView fire, skip;
+    private final Button[] flight;
+    private final Button skip;
+    private final float unit; // ukuran mengikuti layar setinggi 1080
 
     FlancerControls(Activity activity) {
         DisplayMetrics m = new DisplayMetrics();
         activity.getWindowManager().getDefaultDisplay().getRealMetrics(m);
-        int h = Math.min(m.widthPixels, m.heightPixels);
+        unit = Math.min(m.widthPixels, m.heightPixels) / 1080f;
+        // bahasa sama dengan launcher (default Indonesia)
+        boolean id = activity.getSharedPreferences("ui", Activity.MODE_PRIVATE).getBoolean("indonesian", true);
 
-        lever = new Throttle(activity);
-        add(activity, lever, h * 13 / 100, h * 46 / 100, Gravity.TOP | Gravity.RIGHT, h * 2 / 100, h * 14 / 100);
+        lever = new Throttle(activity, id ? "GAS" : "THRUST", id ? "MUNDUR" : "REVERSE");
+        add(activity, lever, 150, 490, Gravity.TOP | Gravity.LEFT, 35, 100);
 
-        fire = button(activity, "TEMBAK", h * 0.028f, true);
-        fire.setOnTouchListener((v, e) -> {
-            int a = e.getActionMasked();
-            boolean down = a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL;
-            FlancerActivity.fire = down ? 1 : 0;
-            v.setAlpha(down ? 1f : 0.75f);
-            return true;
-        });
-        add(activity, fire, h * 20 / 100, h * 20 / 100, Gravity.BOTTOM | Gravity.RIGHT, h * 53 / 100, h * 8 / 100);
+        flight = new Button[] {
+                // sisa jarak dari kanan dan posisi tengah mengikuti sketsa
+                place(activity, new Button(activity, FIRE, id ? "TEMBAK" : "FIRE", AMBER), 278, 540, 140),
+                place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 88, 405, 82),
+                place(activity, new Button(activity, TARGET, "TARGET", RED), 503, 550, 82),
+                place(activity, new Button(activity, BOOST, "BOOST", CYAN), 268, 340, 82),
+                place(activity, new Button(activity, CRUISE, "CRUISE", CYAN), 98, 225, 82),
+        };
 
-        skip = button(activity, "SKIP >>", h * 0.03f, false);
-        skip.setOnClickListener(v -> FlancerActivity.skip = 1);
-        add(activity, skip, h * 24 / 100, h * 10 / 100, Gravity.BOTTOM | Gravity.RIGHT, h * 4 / 100, h * 2 / 100);
+        skip = new Button(activity, SKIP, id ? "LEWATI >>" : "SKIP >>", CYAN);
+        add(activity, skip, 260, 108, Gravity.BOTTOM | Gravity.RIGHT, 43, 22);
         show(0);
     }
 
-    private static TextView button(Context context, String text, float size, boolean round) {
-        TextView view = new TextView(context);
-        view.setText(text);
-        view.setTextColor(Color.WHITE);
-        view.setTextSize(0, size);
-        view.setGravity(Gravity.CENTER);
-        view.setAlpha(0.75f);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(0x80102040);
-        shape.setStroke(3, 0xFF40C0E0);
-        if (round) shape.setShape(GradientDrawable.OVAL);
-        else shape.setCornerRadius(20);
-        view.setBackground(shape);
-        return view;
+    private Button place(Activity activity, Button b, int right, int centerY, int radius) {
+        int size = radius * 2 + 24; // ruang untuk cahaya tepi
+        add(activity, b, size, size, Gravity.TOP | Gravity.RIGHT, right - size / 2, centerY - size / 2);
+        return b;
     }
 
-    private static void add(Activity activity, View view, int w, int h, int gravity, int x, int y) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, gravity);
-        if ((gravity & Gravity.BOTTOM) == Gravity.BOTTOM) lp.setMargins(0, 0, x, y);
-        else lp.setMargins(0, y, x, 0);
+    private void add(Activity activity, View view, int w, int h, int gravity, int x, int y) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w * unit), Math.round(h * unit), gravity);
+        int mx = Math.round(Math.max(0, x) * unit), my = Math.round(y * unit);
+        boolean left = (gravity & Gravity.LEFT) == Gravity.LEFT;
+        boolean bottom = (gravity & Gravity.BOTTOM) == Gravity.BOTTOM;
+        lp.setMargins(left ? mx : 0, bottom ? 0 : my, left ? 0 : mx, bottom ? my : 0);
         activity.addContentView(view, lp);
     }
 
     void show(int state) {
-        int flight = state == 1 ? View.VISIBLE : View.GONE;
+        int visible = state == 1 ? View.VISIBLE : View.GONE;
         if (state != 1) {
-            FlancerActivity.fire = 0;
-            fire.setAlpha(0.75f);
+            for (Button b : flight) b.release();
             lever.release();
         }
-        lever.setVisibility(flight);
-        fire.setVisibility(flight);
+        lever.setVisibility(visible);
+        for (Button b : flight) {
+            b.setVisibility(visible);
+            b.invalidate();
+        }
         skip.setVisibility(state == 2 ? View.VISIBLE : View.GONE);
         lever.invalidate();
+    }
+
+    private static class Button extends View {
+        private final int kind, color;
+        private final String label;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private boolean down;
+
+        Button(Context context, int kind, String label, int color) {
+            super(context);
+            this.kind = kind;
+            this.label = label;
+            this.color = color;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                // sudut kotak di luar segi enam diteruskan ke tombol/game di bawahnya
+                if (kind != SKIP && Math.hypot(e.getX() - getWidth() / 2f, e.getY() - getHeight() / 2f)
+                        > getWidth() * 0.46f) return false;
+                down = true;
+                if (kind == FIRE) FlancerActivity.fire = 1;
+                else if (kind == MISSILE) FlancerActivity.missile = 1;
+                else if (kind == BOOST) FlancerActivity.boost = 1;
+                else if (kind == CRUISE) FlancerActivity.cruiseSeq++;
+                else if (kind == TARGET) FlancerActivity.targetSeq++;
+                else FlancerActivity.skip = 1;
+                invalidate();
+            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                release();
+            }
+            return true;
+        }
+
+        void release() {
+            down = false;
+            if (kind == FIRE) FlancerActivity.fire = 0;
+            else if (kind == MISSILE) FlancerActivity.missile = 0;
+            else if (kind == BOOST) FlancerActivity.boost = 0;
+            invalidate();
+        }
+
+        private void hexagon(float x, float y, float r) {
+            path.reset();
+            for (int i = 0; i < 6; i++) {
+                double a = Math.toRadians(i * 60);
+                float px = x + r * (float) Math.cos(a), py = y + r * (float) Math.sin(a);
+                if (i == 0) path.moveTo(px, py);
+                else path.lineTo(px, py);
+            }
+            path.close();
+        }
+
+        private void stroke(int c, float width) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(width);
+            paint.setColor(c);
+        }
+
+        private void fill(int c) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(c);
+        }
+
+        private void line(Canvas c, float... p) {
+            path.reset();
+            path.moveTo(p[0], p[1]);
+            for (int i = 2; i < p.length; i += 2) path.lineTo(p[i], p[i + 1]);
+            c.drawPath(path, paint);
+        }
+
+        private void shape(Canvas c, float... p) {
+            line(c, p); // paint dalam mode isi, jalurnya tertutup otomatis
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), x = w / 2, y = h / 2;
+            float u = h / (kind == SKIP ? 108f : 100f);
+            // menyala saat ditekan, atau saat cruise aktif
+            boolean lit = down || (kind == CRUISE && FlancerActivity.cruiseOn != 0);
+            int back = lit ? (color & 0x00FFFFFF) | 0x70000000 : BACK;
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTextAlign(Paint.Align.CENTER);
+
+            if (kind == SKIP) {
+                fill(back);
+                c.drawRect(4, 4, w - 4, h - 4, paint);
+                stroke(color, 3);
+                c.drawRect(4, 4, w - 4, h - 4, paint);
+                fill(WHITE);
+                paint.setTextSize(h * 0.34f);
+                c.drawText(label, x, y + h * 0.12f, paint);
+                return;
+            }
+
+            float r = w / 2 - w * 0.065f;
+            hexagon(x, y, r);
+            fill(back);
+            c.drawPath(path, paint);
+            stroke(color, r * 0.04f);
+            paint.setShadowLayer(r * 0.14f, 0, 0, color);
+            c.drawPath(path, paint);
+            paint.clearShadowLayer();
+            hexagon(x, y, r * 0.88f);
+            stroke((color & 0x00FFFFFF) | 0x5A000000, 2);
+            c.drawPath(path, paint);
+
+            float s = r * 0.36f, cy = y - r * 0.14f;
+            stroke(color, Math.max(3, u * (kind == FIRE ? 2.0f : 2.8f)));
+            if (kind == FIRE) {
+                c.drawCircle(x, cy, s * 0.75f, paint);
+                line(c, x + s * 0.4f, cy, x + s * 1.15f, cy);
+                line(c, x - s * 0.4f, cy, x - s * 1.15f, cy);
+                line(c, x, cy + s * 0.4f, x, cy + s * 1.15f);
+                line(c, x, cy - s * 0.4f, x, cy - s * 1.15f);
+                fill(color);
+                c.drawCircle(x, cy, s * 0.14f, paint);
+            } else if (kind == MISSILE) {
+                fill(color);
+                c.save();
+                c.rotate(-45, x, cy);
+                shape(c, x + 1.3f * s, cy, x + 0.6f * s, cy - 0.28f * s, x - 0.7f * s, cy - 0.28f * s,
+                        x - 0.7f * s, cy + 0.28f * s, x + 0.6f * s, cy + 0.28f * s);
+                shape(c, x - 0.3f * s, cy - 0.28f * s, x - s, cy - 0.75f * s, x - 0.9f * s, cy - 0.2f * s);
+                shape(c, x - 0.3f * s, cy + 0.28f * s, x - s, cy + 0.75f * s, x - 0.9f * s, cy + 0.2f * s);
+                c.restore();
+            } else if (kind == TARGET) {
+                for (int a = -1; a <= 1; a += 2)
+                    for (int b = -1; b <= 1; b += 2)
+                        line(c, x + a * s, cy + b * s * 0.4f, x + a * s, cy + b * s, x + a * s * 0.4f, cy + b * s);
+                fill(color);
+                shape(c, x, cy - s * 0.55f, x + s * 0.5f, cy + s * 0.4f, x, cy + s * 0.15f,
+                        x - s * 0.5f, cy + s * 0.4f);
+            } else if (kind == BOOST) {
+                for (float k = -0.7f; k < 0.9f; k += 0.75f)
+                    line(c, x - s * 0.8f, cy + k * s + s * 0.35f, x, cy + k * s - s * 0.35f,
+                            x + s * 0.8f, cy + k * s + s * 0.35f);
+            } else {
+                for (float k = -0.8f; k < 0.9f; k += 0.8f)
+                    line(c, x + k * s - s * 0.35f, cy - s * 0.8f, x + k * s + s * 0.35f, cy,
+                            x + k * s - s * 0.35f, cy + s * 0.8f);
+            }
+
+            fill(WHITE);
+            paint.setTextSize(r * (kind == FIRE ? 0.23f : 0.28f));
+            c.drawText(label, x, y + r * 0.6f, paint);
+        }
     }
 
     // Atas = maju penuh, garis 0 = berhenti, di bawah garis = mundur (selama ditahan)
     private static class Throttle extends View {
         private static final float ZERO = 0.75f; // posisi angka 0 dari atas
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final String top, bottom;
         private boolean touching;
+        private final Vibrator vibrator;
+        private int notch; // takik terakhir yang dilewati
 
-        Throttle(Context context) {
+        Throttle(Context context, String top, String bottom) {
             super(context);
-            setAlpha(0.8f);
+            this.top = top;
+            this.bottom = bottom;
+            vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTextAlign(Paint.Align.CENTER);
         }
 
         @Override
@@ -99,10 +261,28 @@ class FlancerControls {
                 float pos = Math.max(0, Math.min(1, e.getY() / getHeight()));
                 float v = pos <= ZERO ? (ZERO - pos) / ZERO : -(pos - ZERO) / (1 - ZERO);
                 if (Math.abs(v) < 0.06f) v = 0;
-                send(Math.round(v * 1000));
+                int value = Math.round(v * 1000);
+                send(value);
+                feel(value, a == MotionEvent.ACTION_DOWN);
             }
             invalidate();
             return true;
+        }
+
+        // getar tiap melewati takik; makin tinggi gas makin kuat, penuh dan 0 terasa lebih mantap
+        private void feel(int value, boolean first) {
+            int now = value >= 0 ? value * 12 / 1000 : -1 + value * 4 / 1000;
+            if (now == notch && !first) return;
+            notch = now;
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            int ms = value >= 1000 || value == 0 ? 35 : 14;
+            if (Build.VERSION.SDK_INT >= 26) {
+                int strength = vibrator.hasAmplitudeControl()
+                        ? 50 + Math.abs(value) * 205 / 1000 : VibrationEffect.DEFAULT_AMPLITUDE;
+                vibrator.vibrate(VibrationEffect.createOneShot(ms, strength));
+            } else {
+                vibrator.vibrate(ms);
+            }
         }
 
         void release() {
@@ -115,23 +295,71 @@ class FlancerControls {
             FlancerActivity.throttleSeq++;
         }
 
+        private void polygon(float... p) {
+            path.reset();
+            path.moveTo(p[0], p[1]);
+            for (int i = 2; i < p.length; i += 2) path.lineTo(p[i], p[i + 1]);
+            path.close();
+        }
+
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), zero = h * ZERO;
+            float w = getWidth(), h = getHeight(), zero = h * ZERO, u = w / 150f;
             int value = touching ? FlancerActivity.throttle : FlancerActivity.shipThrottle;
+            float x0 = 20 * u, x1 = w - 20 * u, cut = 28 * u;
+
+            polygon(x0 + cut, 6 * u, x1, 6 * u, x1, h - cut, x1 - cut, h - 6 * u, x0, h - 6 * u, x0, cut);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0x80102040);
-            c.drawRoundRect(0, 0, w, h, 20, 20, paint);
-            float y = value >= 0 ? zero - zero * value / 1000f : zero - (h - zero) * value / 1000f;
-            paint.setColor(value >= 0 ? 0x9040C0E0 : 0x90E08040);
-            c.drawRect(w * 0.3f, Math.min(y, zero), w * 0.7f, Math.max(y, zero), paint);
-            paint.setColor(Color.WHITE);
-            c.drawRect(0, zero - 2, w, zero + 2, paint);
-            c.drawRoundRect(w * 0.08f, y - h * 0.025f, w * 0.92f, y + h * 0.025f, 12, 12, paint);
-            paint.setTextSize(w * 0.24f);
-            paint.setTextAlign(Paint.Align.CENTER);
-            c.drawText("GAS", w / 2, w * 0.32f, paint);
-            c.drawText("MUNDUR", w / 2, h - w * 0.1f, paint);
+            paint.setColor(BACK);
+            c.drawPath(path, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4 * u);
+            paint.setColor(CYAN);
+            paint.setShadowLayer(12 * u, 0, 0, CYAN);
+            c.drawPath(path, paint);
+            paint.clearShadowLayer();
+
+            paint.setStyle(Paint.Style.FILL);
+            // segmen maju: terisi sampai nilai gas, tiga teratas oranye
+            int count = 12;
+            float first = 55 * u, step = (zero - first) / count;
+            for (int i = 0; i < count; i++) {
+                float y = zero - (i + 1) * step;
+                int color = i >= count - 3 ? AMBER : CYAN;
+                boolean on = value > i * 1000 / count;
+                paint.setColor(on ? color : (color & 0x00FFFFFF) | 0x38000000);
+                c.drawRect(x0 + 18 * u, y + step * 0.2f, x1 - 18 * u, y + step * 0.85f, paint);
+            }
+            // chevron mundur
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4 * u);
+            paint.setColor(AMBER);
+            for (int i = 0; i < 3; i++) {
+                float y = zero + (18 + i * 14) * u;
+                path.reset();
+                path.moveTo(w / 2 - 15 * u, y);
+                path.lineTo(w / 2, y + 10 * u);
+                path.lineTo(w / 2 + 15 * u, y);
+                c.drawPath(path, paint);
+            }
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(WHITE);
+            c.drawRect(x0, zero - 2, x1, zero + 2, paint);
+            paint.setTextSize(26 * u);
+            c.drawText(top, w / 2, 40 * u, paint);
+            paint.setTextSize(21 * u);
+            c.drawText(bottom, w / 2, h - 24 * u, paint);
+
+            // pegangan
+            float y = value >= 0 ? zero - (zero - first) * value / 1000f : zero - (h - zero) * value / 1000f;
+            polygon(2 * u, y, x0 + 6 * u, y - 22 * u, x1 - 6 * u, y - 22 * u, w - 2 * u, y,
+                    x1 - 6 * u, y + 22 * u, x0 + 6 * u, y + 22 * u);
+            paint.setColor(0xFFCDEBFA);
+            c.drawPath(path, paint);
+            paint.setColor(0xFF1E4664);
+            for (int k = -1; k <= 1; k++)
+                c.drawRect(w / 2 + k * 18 * u - 2 * u, y - 12 * u, w / 2 + k * 18 * u + 2 * u, y + 12 * u, paint);
         }
     }
 }

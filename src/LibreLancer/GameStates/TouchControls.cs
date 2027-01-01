@@ -12,6 +12,11 @@ public static class TouchControls
     public static int ShipThrottle;
     public static bool Fire;
     public static bool Skip;
+    public static bool Missile;
+    public static bool Boost;
+    public static int CruiseSeq;
+    public static int TargetSeq;
+    public static bool CruiseOn;
 
     public static void Set(int state)
     {

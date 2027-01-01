@@ -34,12 +34,14 @@ public class FlancerActivity extends SDLActivity {
     public static volatile String fps = ""; // diisi dari C#
     // tombol sentuh, dibaca/diisi dari C#
     public static volatile int uiState, shipThrottle, throttle, throttleSeq, fire, skip;
+    public static volatile int missile, boost, cruiseSeq, targetSeq, cruiseOn;
     private FlancerControls controls;
-    private int shownState, shownThrottle;
+    private int shownState, shownThrottle, shownCruise;
     private final Runnable showControls = new Runnable() {
         @Override
         public void run() {
-            if (uiState != shownState || shipThrottle != shownThrottle) {
+            if (uiState != shownState || shipThrottle != shownThrottle || cruiseOn != shownCruise) {
+                shownCruise = cruiseOn;
                 shownState = uiState;
                 shownThrottle = shipThrottle;
                 controls.show(shownState);
@@ -82,6 +84,7 @@ public class FlancerActivity extends SDLActivity {
             getWindow().setAttributes(lp);
         }
         uiState = shipThrottle = throttle = fire = skip = 0;
+        missile = boost = cruiseOn = 0;
         controls = new FlancerControls(this);
         handler.post(showControls);
         float d = getResources().getDisplayMetrics().density;
@@ -196,7 +199,8 @@ public class FlancerActivity extends SDLActivity {
             return;
         }
         if (result != RESULT_OK || data == null || data.getData() == null || report == null) return;
-        String message = "Log tersimpan";
+        boolean id = getSharedPreferences("ui", MODE_PRIVATE).getBoolean("indonesian", true);
+        String message = id ? "Log tersimpan" : "Log saved";
         try {
             report.run(); // C# menulis laporan ke report.txt
             try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
@@ -206,7 +210,7 @@ public class FlancerActivity extends SDLActivity {
                 }
             }
         } catch (Exception e) {
-            message = "Gagal simpan log: " + e.getMessage();
+            message = (id ? "Gagal simpan log: " : "Could not save log: ") + e.getMessage();
         }
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }

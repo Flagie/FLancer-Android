@@ -99,7 +99,9 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     {
         IntPtr Id(string name) => JNIEnv.GetStaticFieldID(cls, name, "I");
         IntPtr state = Id("uiState"), ship = Id("shipThrottle"), value = Id("throttle"),
-            seq = Id("throttleSeq"), fire = Id("fire"), skip = Id("skip");
+            seq = Id("throttleSeq"), fire = Id("fire"), skip = Id("skip"),
+            missile = Id("missile"), boost = Id("boost"), cruise = Id("cruiseSeq"), target = Id("targetSeq"),
+            cruiseOn = Id("cruiseOn");
         TouchControls.Sync = () =>
         {
             JNIEnv.SetStaticField(cls, state, TouchControls.State);
@@ -107,6 +109,11 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             TouchControls.Throttle = JNIEnv.GetStaticIntField(cls, value);
             TouchControls.ThrottleSeq = JNIEnv.GetStaticIntField(cls, seq);
             TouchControls.Fire = JNIEnv.GetStaticIntField(cls, fire) != 0;
+            TouchControls.Missile = JNIEnv.GetStaticIntField(cls, missile) != 0;
+            TouchControls.Boost = JNIEnv.GetStaticIntField(cls, boost) != 0;
+            TouchControls.CruiseSeq = JNIEnv.GetStaticIntField(cls, cruise);
+            TouchControls.TargetSeq = JNIEnv.GetStaticIntField(cls, target);
+            JNIEnv.SetStaticField(cls, cruiseOn, TouchControls.CruiseOn ? 1 : 0);
             if (JNIEnv.GetStaticIntField(cls, skip) != 0)
             {
                 TouchControls.Skip = true;

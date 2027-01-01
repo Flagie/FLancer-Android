@@ -1107,10 +1107,33 @@ namespace LibreLancer
 
         private int throttleSeq = TouchControls.ThrottleSeq;
 
+        private int cruiseSeq = TouchControls.CruiseSeq;
+        private int targetSeq = TouchControls.TargetSeq;
+
+        private void SelectClosestEnemy()
+        {
+            GameObject? closest = null;
+            var best = float.MaxValue;
+            foreach (var obj in world.Objects)
+            {
+                if (obj == player || obj.Kind != GameObjectKind.Ship || GetRepToPlayer(obj) != RepAttitude.Hostile)
+                    continue;
+                var distance = Vector3.DistanceSquared(player.Transform.Position, obj.Transform.Position);
+                if (distance < best)
+                {
+                    best = distance;
+                    closest = obj;
+                }
+            }
+            if (closest != null)
+                Selection.Selected = closest;
+        }
+
         private void UpdateTouch()
         {
             var cutscene = Thn is { Running: true };
             TouchControls.ShipThrottle = (int)(shipInput.Throttle * 1000);
+            TouchControls.CruiseOn = steering.Cruise;
             TouchControls.Set(cutscene ? 2 : !Dead && !paused && !ui.HasModal && ShowHud && !IsSpecialCamera() ? 1 : 0);
             if (TouchControls.Skip && cutscene)
             {
@@ -1443,6 +1466,20 @@ namespace LibreLancer
             if (TouchControls.State == 1 && TouchControls.Throttle < 0)
                 shipInput.Reverse = true;
 
+            if (TouchControls.State == 1 && TouchControls.Boost)
+                steering.Thrust = true;
+            if (cruiseSeq != TouchControls.CruiseSeq)
+            {
+                cruiseSeq = TouchControls.CruiseSeq;
+                steering.Cruise = !steering.Cruise;
+                steering.EngineKill = false;
+            }
+            if (targetSeq != TouchControls.TargetSeq)
+            {
+                targetSeq = TouchControls.TargetSeq;
+                SelectClosestEnemy();
+            }
+
             StrafeControls strafe = StrafeControls.None;
 
             if (!ui.KeyboardGrabbed)
@@ -1544,7 +1581,8 @@ namespace LibreLancer
                 weapons.FireAll(world);
             }
 
-            if (Input.IsActionDown(InputAction.USER_LAUNCH_MISSILES))
+            if ((TouchControls.State == 1 && TouchControls.Missile) ||
+                Input.IsActionDown(InputAction.USER_LAUNCH_MISSILES))
             {
                 weapons.FireMissiles(world);
             }
