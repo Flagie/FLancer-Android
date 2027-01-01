@@ -287,7 +287,7 @@ public class RenderContext
 
         Directory.CreateDirectory(directory);
         return Path.Combine(directory,
-            "librelancer." + Assembly.GetEntryAssembly()!.GetName().Name + ".pipelinecache.bin");
+            "librelancer." + (Assembly.GetEntryAssembly()?.GetName().Name ?? "android") + ".pipelinecache.bin");
     }
 
     public bool ReplaceScissor(Rectangle newRect, bool parentClip = true)
