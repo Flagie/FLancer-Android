@@ -33,7 +33,9 @@
         </CharacterView>
         <TextBlock id="commname" text="COMM Character Name" Anchor="TopCenter" Y="102" TextColor="text" TextShadow="black" Height="90" Width="90" TextSize="10" Clip="false" Wrap="true" HorizontalAlignment="Center" Color="text" VerticalAlignment="Top" />
     </Panel>
-    <Panel Anchor="BottomLeft" Height="145.2" Width="169.88">
+    <!-- daftar kontak: tertutup dulu, dibuka lewat tombol kecil -->
+    <Button id="opencontacts" Anchor="BottomLeft" X="4" Y="4" style="hud_contactlist"/>
+    <Panel ID="contactpanel" Visible="false" Anchor="BottomLeft" Height="145.2" Width="169.88">
         <Panel.Background>
             <DisplayModel model="contactlistbox"  Rotate="0,0,0" />
         </Panel.Background>
@@ -54,7 +56,7 @@
             <Button id="filter_station" style="hud_contactstation" X="76" Y="33"/>
             <Button id="filter_loot" style="hud_contactloot" X="97" Y="33"/>
             <Button id="filter_all" style="hud_contactall" X="118" Y="32"/>
-            <ContactList id="contactlistview" X="14" Y="48" Width="142" Height="90" FriendlyColor="color_friendly" HostileColor="color_hostile" NeutralColor="color_neutral" TextSize="9" Font="$Normal" DisplayRowCount="7" HoverColor="text_hover" SelectedColor="yellow"
+            <ContactList id="contactlistview" X="14" Y="48" Width="142" Height="90" FriendlyColor="color_friendly" HostileColor="color_hostile" NeutralColor="color_neutral" TextSize="9" Font="$Normal" DisplayRowCount="9" HoverColor="text_hover" SelectedColor="yellow"
                 TextShadow="black" WaypointColor="color_waypoint">
             </ContactList>
         </Scene>

@@ -1,1 +1,1 @@
-Perbaikan: bar manuver atas muncul lagi.
+Daftar kontak: geser penunjuk, lalu ketuk untuk memilih.

@@ -1,1 +1,1 @@
-Bar manuver atas diperbaiki (uixml/hud.lua).
+Panel kontak ringkas.

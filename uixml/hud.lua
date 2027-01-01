@@ -249,7 +249,18 @@ class hud : hud_Designer
 			e.targetwireframe.Visible = true;
 		});
 
+		// tombol kecil membuka panel; tombol daftar di panel yang aktif menutupnya lagi
+		e.opencontacts.OnClick(() => {
+			e.opencontacts.Visible = false;
+			e.contactpanel.Visible = true;
+		});
+
 		e.showcontactlist.OnClick(() => {
+			if (e.contactlist.Visible) {
+				e.contactpanel.Visible = false;
+				e.opencontacts.Visible = true;
+				return;
+			}
 			e.showwireframe.Selected = false;
 			e.showcontactlist.Selected = true;
 			e.contactlist.Visible = true;

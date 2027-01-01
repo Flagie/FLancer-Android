@@ -13,7 +13,7 @@ namespace LibreLancer.Interface
         public int TextSize { get; set; }
 
         // di Android panelnya diperbesar, jadi hurufnya diperkecil
-        private int FontSize => System.OperatingSystem.IsAndroid() ? 7 : TextSize;
+        private int FontSize => System.OperatingSystem.IsAndroid() ? 8 : TextSize;
 
         public InterfaceColor? FriendlyColor { get; set; }
 
@@ -123,9 +123,52 @@ namespace LibreLancer.Interface
                 Scrollbar.OnMouseWheel(context, delta);
         }
 
+        // geser jari: penunjuk mengikuti jari, di tepi atas/bawah daftar ikut menggulung.
+        // Setelah dilepas penunjuk tetap ada, ketuk barisnya untuk memilih.
+        private bool touchHeld;
+        private bool touchInside;
+        private bool touchDragged;
+        private float touchStartY;
+        private double nextScroll;
+        private int cursorIndex = -1;
+
+        private void DragPointer(UiContext context, RectangleF rect, int scrollCount)
+        {
+            if (!context.MouseLeftDown)
+            {
+                touchHeld = false;
+                return;
+            }
+
+            if (!touchHeld)
+            {
+                touchHeld = true;
+                touchDragged = false;
+                touchInside = rect.Contains(context.MouseX, context.MouseY);
+                touchStartY = context.MouseY;
+            }
+
+            if (!touchInside || data.Count == 0) return;
+
+            var lineHeight = rect.Height / DisplayRowCount;
+            if (Math.Abs(context.MouseY - touchStartY) > lineHeight / 2) touchDragged = true;
+            if (!touchDragged) return;
+
+            var row = (int) MathF.Floor((context.MouseY - rect.Y) / lineHeight);
+            if (scrollCount > 0 && context.GlobalTime >= nextScroll && (row <= 0 || row >= DisplayRowCount - 1))
+            {
+                nextScroll = context.GlobalTime + 0.15;
+                childOffset = Math.Clamp(childOffset + (row <= 0 ? -1 : 1), 0, scrollCount);
+                Scrollbar.ScrollOffset = Math.Min(1f, (childOffset + 0.01f) / scrollCount);
+            }
+
+            row = Math.Clamp(row, 0, DisplayRowCount - 1);
+            cursorIndex = Math.Min(childOffset + row, data.Count - 1);
+        }
+
         public override void OnMouseClick(UiContext context)
         {
-            if (!CanRender() || data == null) return;
+            if (!CanRender() || data == null || touchDragged) return;
             var rect = ClientRectangle;
 
             if (_lastScroll > 0)
@@ -143,6 +186,7 @@ namespace LibreLancer.Interface
                     row + childOffset < data.Count)
                 {
                     data.SelectIndex(row + childOffset);
+                    cursorIndex = -1;
                 }
             }
         }
@@ -172,6 +216,7 @@ namespace LibreLancer.Interface
             {
                 // Update scrolling
                 int scrollCount = ScrollCount();
+                DragPointer(context, rect, scrollCount);
 
                 if (scrollCount <= 0)
                 {
@@ -247,6 +292,16 @@ namespace LibreLancer.Interface
                     if (WaypointColor != null && icon == ContactIcon.Waypoint)
                     {
                         textColor = WaypointColor;
+                    }
+
+                    var pointed = row + childOffset == cursorIndex;
+                    if (pointed)
+                    {
+                        var mark = GetCell(rect, row);
+                        drawList.FillRectangle(
+                            context.PointsToPixels(mark),
+                            new Color4(0.25f, 0.65f, 1f, 0.35f));
+                        hovered = true;
                     }
 
                     // Render row

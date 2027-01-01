@@ -17,6 +17,8 @@ namespace LibreLancer.Interface
             if (id.StartsWith("navbox") || id.StartsWith("actionbox") || id == "radiationalert" ||
                 id.StartsWith("nnbox") || (id.StartsWith("nn_") && id != "nnobj"))
                 return 1.35f; // menu atas
+            if (id == "contactpanel") return 1;
+            if (id == "opencontacts") return 1.8f;
             if (id == "" && w is Panel && w.Anchor is AnchorKind.BottomLeft or AnchorKind.BottomRight)
                 return w.Anchor == AnchorKind.BottomLeft ? 1.5f : 1.2f; // daftar kontak dan info kapal
             if (w.Anchor == AnchorKind.Center && w.Height > 100 && w.Height <= 380)
