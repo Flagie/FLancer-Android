@@ -18,7 +18,7 @@ namespace FLancer;
 
 [Activity(Label = "FLancer", MainLauncher = true, ScreenOrientation = ScreenOrientation.SensorLandscape,
     Theme = "@android:style/Theme.Material.NoActionBar.Fullscreen")]
-public class LauncherActivity : Activity
+public partial class LauncherActivity : Activity
 {
     const int PickZip = 1, SaveLog = 2;
     TextView status = null!;
@@ -318,6 +318,10 @@ public class LauncherActivity : Activity
         {
             rows.AddView(status);
             Row(T("Game data", "Data game"), T("Import ZIP", "Impor ZIP"), PickData);
+            Note(T($"Save game: {SaveFiles().Length} file", $"Save game: {SaveFiles().Length} file"));
+            Row(T("All saves", "Semua save"), T("Export ZIP", "Ekspor ZIP"), ExportSavesZip);
+            Row(T("One save", "Satu save"), T("Export file", "Ekspor file"), ExportSaveFile);
+            Row(T("Load saves (ZIP / .fl)", "Masukkan save (ZIP / .fl)"), T("Import", "Impor"), PickSaves);
         }
         else
         {
@@ -384,12 +388,17 @@ public class LauncherActivity : Activity
     {
         base.OnActivityResult(request, result, data);
         var uri = data?.Data;
-        if (result != Result.Ok || uri == null) return;
+        if (result != Result.Ok || data == null) return;
+        if (request != ImportSaves && uri == null) return; // pilih banyak file: Data kosong
         try
         {
-            if (request == SaveLog)
+            if (request == ImportSaves)
+                ReadSaves(data);
+            else if (request is ExportAll or ExportOne)
+                WriteSaves(request, uri!);
+            else if (request == SaveLog)
             {
-                using var o = ContentResolver!.OpenOutputStream(uri)!;
+                using var o = ContentResolver!.OpenOutputStream(uri!)!;
                 var bytes = Encoding.UTF8.GetBytes(DebugKit.Report(this));
                 o.Write(bytes, 0, bytes.Length);
                 Toast("Log tersimpan");
@@ -412,7 +421,7 @@ public class LauncherActivity : Activity
                 dialog.Show();
                 try
                 {
-                    await Task.Run(() => Extract(uri, (p, count, names) => RunOnUiThread(() =>
+                    await Task.Run(() => Extract(uri!, (p, count, names) => RunOnUiThread(() =>
                     {
                         bar.Indeterminate = p < 0;
                         bar.Progress = Math.Max(0, p);
