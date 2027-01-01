@@ -76,6 +76,29 @@ local function CustomNavbarAction(path, hotspot)
 
 local function MissionVendorAction() => CustomNavbarAction("INTERFACE/BASESIDE/mission_vendor.3db", "IDS_HOTSPOT_MISSIONVENDOR")
 
+local function PauseButton()
+{
+	local button = NewObject('Button')
+	local style = NewObject('ButtonStyle')
+	style.Width = 38
+	style.Height = 38
+	local function look(color)
+	{
+		local a = NewObject('ButtonAppearance')
+		a.TextSize = 24
+		a.TextColor = GetColor(color)
+		a.TextShadow = GetColor('black')
+		a.HorizontalAlignment = HorizontalAlignment.Center
+		a.VerticalAlignment = VerticalAlignment.Center
+		return a
+	}
+	style.Normal = look('text')
+	style.Hover = look('white_hover')
+	button.Style = style
+	button.Text = "II"
+	return button
+}
+
 local navbox = require 'navbox.lua'
 
 class baseside : baseside_Designer
@@ -87,7 +110,9 @@ class baseside : baseside_Designer
         local actions = Game.GetActionButtons()
         local activeids = Game.ActiveNavbarButton()
         local container = navbox.GetNavbox(this.Widget, btns)
-        local locX = navbox.GetStartX(btns)
+        // slot tambahan untuk Pause
+        local locX = navbox.GetStartX(btns) - navbox.XSpacing / 2
+        container.Width = container.Width * (btns.length + 1) / btns.length
         local activeIDS = 0
 
         for (index, button in ipairs(btns)) {
@@ -103,6 +128,12 @@ class baseside : baseside_Designer
             }
             container.AddChild(obj)
         }
+        local pause = PauseButton()
+        pause.Anchor = AnchorKind.TopCenter
+        pause.X = locX
+        pause.Y = navbox.OffsetY
+        pause.OnClick(() => Game.HotspotPressed("Pause"));
+        container.AddChild(pause)
 
 	    local has_news = false
 	    local news_button = {}
@@ -117,6 +148,7 @@ class baseside : baseside_Designer
 	    local shipdealer_button = {}
 	
         local actionbox = navbox.GetActionBox(this.Widget, container, btns, actions, activeIDS)
+        if (actions.length > 0) actionbox.X = actionbox.X - navbox.XSpacing / 2
         for (index, action in ipairs(actions)) {
             local obj = action.IconName == "IDS_HOTSPOT_MISSIONVENDOR" ? MissionVendorAction() : NavbarAction(action.IconName)
             switch(action.IconName) {

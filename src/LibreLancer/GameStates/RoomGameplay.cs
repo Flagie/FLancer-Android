@@ -859,6 +859,16 @@ namespace LibreLancer
 
         private void Hud_OnManeuverSelected(string arg)
         {
+            if (arg == "Pause")
+            {
+                if (!paused)
+                {
+                    paused = true;
+                    ui.Event("Pause");
+                }
+                return;
+            }
+
             if (arg == active)
             {
                 return;
