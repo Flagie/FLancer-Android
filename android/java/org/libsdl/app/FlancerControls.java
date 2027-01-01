@@ -7,6 +7,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.VibrationEffect;
@@ -47,18 +50,18 @@ class FlancerControls {
         boolean id = activity.getSharedPreferences("ui", Activity.MODE_PRIVATE).getBoolean("indonesian", true);
 
         lever = new Throttle(activity, id ? "GAS" : "THRUST", id ? "MUNDUR" : "REVERSE");
-        add(activity, lever, 150, 390, Gravity.TOP | Gravity.LEFT, 0, 192);
+        add(activity, lever, 150, 420, Gravity.TOP | Gravity.LEFT, 2, 440);
 
         flight = new Button[] {
-                // sisa jarak dari kanan dan posisi tengah mengikuti sketsa
-                place(activity, new Button(activity, FIRE, id ? "TEMBAK" : "FIRE", AMBER), 152, 538, 140),
-                place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 410, 560, 82),
-                place(activity, new Button(activity, TARGET, "TARGET", RED), 625, 94, 82),
-                place(activity, new Button(activity, BOOST, "BOOST", CYAN), 127, 175, 82),
+                // sisa jarak dari kanan, posisi tengah, jari-jari (layar setinggi 1080)
+                place(activity, new Button(activity, FIRE, id ? "TEMBAK" : "FIRE", CYAN), 153, 807, 145),
+                place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 345, 729, 62),
+                place(activity, new Button(activity, TARGET, "TARGET", RED), 247, 622, 62),
+                place(activity, new Button(activity, BOOST, "BOOST", CYAN), 348, 878, 65),
                 new Button(activity, CRUISE, "CRUISE", CYAN), // di atas tuas gas
         };
 
-        add(activity, flight[4], 164, 164, Gravity.TOP | Gravity.LEFT, 0, 1);
+        add(activity, flight[4], 140, 140, Gravity.TOP | Gravity.LEFT, 30, 160);
 
         skip = new Button(activity, SKIP, id ? "LEWATI >>" : "SKIP >>", CYAN);
         add(activity, skip, 260, 108, Gravity.BOTTOM | Gravity.RIGHT, 43, 22);
@@ -66,7 +69,7 @@ class FlancerControls {
         add(activity, go, 188, 188, Gravity.TOP | Gravity.LEFT, 0, 0);
         go.setVisibility(View.GONE);
         editing = false;
-        SharedPreferences saved = activity.getSharedPreferences("layout2", Activity.MODE_PRIVATE);
+        SharedPreferences saved = activity.getSharedPreferences("layout3", Activity.MODE_PRIVATE);
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
             views[i].setTranslationX(saved.getFloat(KEYS[i] + "_x", 0) * unit);
@@ -145,7 +148,7 @@ class FlancerControls {
     void finishEdit(Activity activity) {
         if (!editing) return;
         editing = false;
-        SharedPreferences.Editor out = activity.getSharedPreferences("layout2", Activity.MODE_PRIVATE).edit();
+        SharedPreferences.Editor out = activity.getSharedPreferences("layout3", Activity.MODE_PRIVATE).edit();
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
             out.putFloat(KEYS[i] + "_x", views[i].getTranslationX() / unit);
@@ -212,6 +215,7 @@ class FlancerControls {
         private final String label;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final RectF oval = new RectF();
         private boolean down;
         private final float[] last = new float[2];
 
@@ -230,9 +234,9 @@ class FlancerControls {
             }
             int a = e.getActionMasked();
             if (a == MotionEvent.ACTION_DOWN) {
-                // sudut kotak di luar segi enam diteruskan ke tombol/game di bawahnya
+                // sudut kotak di luar lingkaran diteruskan ke tombol/game di bawahnya
                 if (kind != SKIP && Math.hypot(e.getX() - getWidth() / 2f, e.getY() - getHeight() / 2f)
-                        > getWidth() * 0.46f) return false;
+                        > getWidth() * (kind == FIRE ? 0.36f : 0.46f)) return false;
                 down = true;
                 if (kind == FIRE) FlancerActivity.fire = 1;
                 else if (kind == MISSILE) FlancerActivity.missile = 1;
@@ -255,21 +259,6 @@ class FlancerControls {
             else if (kind == MISSILE) FlancerActivity.missile = 0;
             else if (kind == BOOST) FlancerActivity.boost = 0;
             invalidate();
-        }
-
-        // kotak bersudut potong seperti panel HUD Freelancer
-        private void panel(float x, float y, float r) {
-            float k = r * 0.3f;
-            path.reset();
-            path.moveTo(x - r + k, y - r);
-            path.lineTo(x + r - k, y - r);
-            path.lineTo(x + r, y - r + k);
-            path.lineTo(x + r, y + r - k);
-            path.lineTo(x + r - k, y + r);
-            path.lineTo(x - r + k, y + r);
-            path.lineTo(x - r, y + r - k);
-            path.lineTo(x - r, y - r + k);
-            path.close();
         }
 
         private void stroke(int c, float width) {
@@ -315,23 +304,45 @@ class FlancerControls {
                 return;
             }
 
-            float r = w / 2 - w * 0.085f;
-            panel(x, y, r);
-            fill(back);
-            c.drawPath(path, paint);
-            stroke(lit ? SELECT : STEEL, r * 0.085f);
-            c.drawPath(path, paint);
-            stroke(lit ? SELECT : GLOW, Math.max(2, r * 0.022f));
-            c.drawPath(path, paint);
-            panel(x, y, r * 0.82f);
-            stroke(0x6686D2EC, 2);
-            c.drawPath(path, paint);
+            float r = w * (kind == FIRE ? 107f / 314f : 0.42f);
+            int accent = lit ? SELECT : kind == GOTO ? PURPLE : color;
 
-            // ikon perak seperti ikon HUD; target tetap merah
-            int color = kind == TARGET ? RED : SILVER;
+            // isi biru gelap dengan cahaya tipis di tepi
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new RadialGradient(x, y - r * 0.3f, r * 1.3f,
+                    lit ? 0xE0565A3C : 0xD02C3C66, 0xD00C1630, Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, r, paint);
+            paint.setShader(null);
+            stroke((accent & 0x00FFFFFF) | 0x40000000, r * 0.09f);
+            c.drawCircle(x, y, r, paint);
+            stroke(accent, Math.max(2, r * 0.035f));
+            c.drawCircle(x, y, r, paint);
+            stroke((accent & 0x00FFFFFF) | 0x66000000, 2);
+            c.drawCircle(x, y, r * 0.86f, paint);
+            // empat busur luar
+            stroke((accent & 0x00FFFFFF) | 0xAA000000, Math.max(2, r * 0.045f));
+            float o = r * 1.11f;
+            oval.set(x - o, y - o, x + o, y + o);
+            for (int a = 30; a < 360; a += 90)
+                c.drawArc(oval, a, 30, false, paint);
+            if (kind == FIRE) {
+                stroke((accent & 0x00FFFFFF) | 0x88000000, 3);
+                for (int a = 0; a < 360; a += 15) {
+                    double t = Math.toRadians(a);
+                    float cos = (float) Math.cos(t), sin = (float) Math.sin(t);
+                    c.drawLine(x + cos * r * 0.78f, y + sin * r * 0.78f,
+                            x + cos * r * 0.84f, y + sin * r * 0.84f, paint);
+                }
+                // garis lengkung pemandu di kiri
+                float g = r * 1.31f;
+                oval.set(x - g, y - g, x + g, y + g);
+                c.drawArc(oval, 140, 135, false, paint);
+            }
+
+            int icon = kind == FIRE ? WHITE : accent;
 
             float s = r * 0.36f, cy = y - r * 0.14f;
-            stroke(color, Math.max(3, u * (kind == FIRE ? 2.0f : 2.8f)));
+            stroke(icon, Math.max(3, u * (kind == FIRE ? 2.0f : 2.8f)));
             if (kind == GOTO) {
                 stroke(PURPLE, Math.max(3, u * 2.8f));
                 path.reset();
@@ -350,10 +361,10 @@ class FlancerControls {
                 line(c, x - s * 0.4f, cy, x - s * 1.15f, cy);
                 line(c, x, cy + s * 0.4f, x, cy + s * 1.15f);
                 line(c, x, cy - s * 0.4f, x, cy - s * 1.15f);
-                fill(color);
+                fill(icon);
                 c.drawCircle(x, cy, s * 0.14f, paint);
             } else if (kind == MISSILE) {
-                fill(color);
+                fill(icon);
                 c.save();
                 c.rotate(-45, x, cy);
                 shape(c, x + 1.3f * s, cy, x + 0.6f * s, cy - 0.28f * s, x - 0.7f * s, cy - 0.28f * s,
@@ -362,14 +373,14 @@ class FlancerControls {
                 shape(c, x - 0.3f * s, cy + 0.28f * s, x - s, cy + 0.75f * s, x - 0.9f * s, cy + 0.2f * s);
                 c.restore();
             } else if (kind == PAUSE) {
-                fill(color);
+                fill(icon);
                 c.drawRect(x - s * 0.65f, cy - s * 0.8f, x - s * 0.2f, cy + s * 0.8f, paint);
                 c.drawRect(x + s * 0.2f, cy - s * 0.8f, x + s * 0.65f, cy + s * 0.8f, paint);
             } else if (kind == TARGET) {
                 for (int a = -1; a <= 1; a += 2)
                     for (int b = -1; b <= 1; b += 2)
                         line(c, x + a * s, cy + b * s * 0.4f, x + a * s, cy + b * s, x + a * s * 0.4f, cy + b * s);
-                fill(color);
+                fill(icon);
                 shape(c, x, cy - s * 0.55f, x + s * 0.5f, cy + s * 0.4f, x, cy + s * 0.15f,
                         x - s * 0.5f, cy + s * 0.4f);
             } else if (kind == BOOST) {
@@ -382,7 +393,7 @@ class FlancerControls {
                             x + k * s - s * 0.35f, cy + s * 0.8f);
             }
 
-            fill(lit ? SELECT : GLOW);
+            fill(accent);
             paint.setTextSize(r * (kind == FIRE ? 0.23f : 0.28f));
             c.drawText(label, x, y + r * 0.6f, paint);
         }
@@ -390,10 +401,11 @@ class FlancerControls {
 
     // Atas = maju penuh, garis 0 = berhenti, di bawah garis = mundur (selama ditahan)
     private static class Throttle extends View {
-        private static final float ZERO = 0.75f; // posisi angka 0 dari atas
+        // ukuran dalam view 150 x 420: garis 0, ujung maju, ujung mundur
+        private static final float ZERO = 289, FULL = 46, BACKEND = 346;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
-        private final String top, bottom;
+        private final String bottom;
         private boolean touching;
         private final Vibrator vibrator;
         private int notch; // takik terakhir yang dilewati
@@ -401,7 +413,6 @@ class FlancerControls {
 
         Throttle(Context context, String top, String bottom) {
             super(context);
-            this.top = top;
             this.bottom = bottom;
             vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
             paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
@@ -419,8 +430,9 @@ class FlancerControls {
                 release();
             } else {
                 touching = true;
-                float pos = Math.max(0, Math.min(1, e.getY() / getHeight()));
-                float v = pos <= ZERO ? (ZERO - pos) / ZERO : -(pos - ZERO) / (1 - ZERO);
+                float pos = e.getY() * 420 / getHeight();
+                float v = pos <= ZERO ? (ZERO - pos) / (ZERO - FULL) : -(pos - ZERO) / (BACKEND - ZERO);
+                v = Math.max(-1, Math.min(1, v));
                 if (Math.abs(v) < 0.06f) v = 0;
                 int value = Math.round(v * 1000);
                 send(value);
@@ -473,63 +485,53 @@ class FlancerControls {
 
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), zero = h * ZERO, u = w / 150f;
+            float u = getWidth() / 150f;
             int value = touching ? FlancerActivity.throttle : FlancerActivity.shipThrottle;
-            float x0 = 20 * u, x1 = w - 20 * u, cut = 28 * u;
+            c.save();
+            c.scale(u, u);
 
-            polygon(x0 + cut, 6 * u, x1, 6 * u, x1, h - cut, x1 - cut, h - 6 * u, x0, h - 6 * u, x0, cut);
+            // bingkai bawah
+            polygon(20, 340, 20, 367, 38, 385, 113, 385, 131, 367, 131, 340);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4);
+            paint.setColor(0xFF2596BE);
+            c.drawPath(path, paint);
+            // panel
+            polygon(44, 20, 105, 20, 123, 38, 123, 359, 105, 377, 44, 377, 26, 359, 26, 38);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(GLASS);
             c.drawPath(path, paint);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(9 * u);
+            paint.setStrokeWidth(3);
             paint.setColor(STEEL);
             c.drawPath(path, paint);
-            paint.setStrokeWidth(2 * u);
-            paint.setColor(GLOW);
-            c.drawPath(path, paint);
 
             paint.setStyle(Paint.Style.FILL);
-            // segmen maju: terisi sampai nilai gas, tiga teratas oranye
-            int count = 12;
-            float first = 78 * u, step = (zero - first) / count;
-            for (int i = 0; i < count; i++) {
-                float y = zero - (i + 1) * step;
-                int color = i >= count - 3 ? AMBER : CYAN;
-                boolean on = value > i * 1000 / count;
-                paint.setColor(on ? color : (color & 0x00FFFFFF) | 0x38000000);
-                c.drawRect(x0 + 18 * u, y + step * 0.2f, x1 - 18 * u, y + step * 0.85f, paint);
+            float step = (ZERO - FULL) / 12;
+            for (int i = 0; i < 12; i++) {
+                float y = ZERO - (i + 1) * step;
+                paint.setColor(value > i * 1000 / 12 ? CYAN : 0x385FCDEB);
+                c.drawRect(49, y, 101, y + 10, paint);
             }
-            // chevron mundur
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(4 * u);
             paint.setColor(AMBER);
+            c.drawRect(49, ZERO, 101, ZERO + 10, paint);
             for (int i = 0; i < 3; i++) {
-                float y = zero + (18 + i * 14) * u;
-                path.reset();
-                path.moveTo(w / 2 - 15 * u, y);
-                path.lineTo(w / 2, y + 10 * u);
-                path.lineTo(w / 2 + 15 * u, y);
-                c.drawPath(path, paint);
+                paint.setColor(value < -i * 333 ? AMBER : 0x70FFAA32);
+                c.drawRect(49, ZERO + (i + 1) * 19, 101, ZERO + (i + 1) * 19 + 10, paint);
             }
-
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(WHITE);
-            c.drawRect(x0, zero - 2, x1, zero + 2, paint);
-            paint.setTextSize(26 * u);
-            c.drawText(top, w / 2, 40 * u, paint);
-            paint.setTextSize(21 * u);
-            c.drawText(bottom, w / 2, h - 24 * u, paint);
+            paint.setColor(AMBER);
+            paint.setTextSize(22);
+            c.drawText(bottom, 75, 410, paint);
 
             // pegangan
-            float y = value >= 0 ? zero - (zero - first) * value / 1000f : zero - (h - zero) * value / 1000f;
-            polygon(2 * u, y, x0 + 6 * u, y - 22 * u, x1 - 6 * u, y - 22 * u, w - 2 * u, y,
-                    x1 - 6 * u, y + 22 * u, x0 + 6 * u, y + 22 * u);
+            float y = value >= 0 ? ZERO - (ZERO - FULL) * value / 1000f : ZERO - (BACKEND - ZERO) * value / 1000f;
+            polygon(20, y, 38, y - 18, 112, y - 18, 130, y, 112, y + 18, 38, y + 18);
             paint.setColor(SILVER);
             c.drawPath(path, paint);
             paint.setColor(0xFF1E4664);
             for (int k = -1; k <= 1; k++)
-                c.drawRect(w / 2 + k * 18 * u - 2 * u, y - 12 * u, w / 2 + k * 18 * u + 2 * u, y + 12 * u, paint);
+                c.drawRect(75 + k * 11 - 2, y - 10, 75 + k * 11 + 2, y + 10, paint);
+            c.restore();
         }
     }
 }
