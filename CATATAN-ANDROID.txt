@@ -1,1 +1,4 @@
 Tombol Jeda (menu pause) di layar.
+
+- Perbaikan crash saat masuk planet kalau ada waypoint (mapwindow.lua: Width -> Thickness)
+- Rute otomatis: waypoint baru langsung diterbangi, dock sendiri di planet/stasiun/gate

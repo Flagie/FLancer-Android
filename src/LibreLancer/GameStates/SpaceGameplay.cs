@@ -2075,11 +2075,11 @@ namespace LibreLancer
         private UserWaypoint? autoRouteDone;
         private double autoRouteWait;
 
-        // Ikuti rute "best path" sendiri: terbang ke gate/tradelane lalu dock
+        // Waypoint baru atau rute "best path": terbang sendiri, dock kalau tujuannya bisa didock
         private void UpdateAutoRoute(double delta)
         {
             if (!AssistOptions.AutoRoute || session.Multiplayer || paused || Dead || session.InTradelane ||
-                !session.BestPathActive || pilotComponent?.CurrentBehavior != AutopilotBehaviors.None ||
+                pilotComponent?.CurrentBehavior is not (AutopilotBehaviors.None or AutopilotBehaviors.Goto) ||
                 !session.TryGetActiveUserWaypoint(sys.CRC, out var waypoint))
             {
                 autoRouteWait = 0;
@@ -2091,7 +2091,7 @@ namespace LibreLancer
                 return;
 
             autoRouteWait += delta;
-            if (autoRouteWait < 3)
+            if (autoRouteWait < 1.5)
                 return;
             autoRouteWait = 0;
 
@@ -2106,11 +2106,33 @@ namespace LibreLancer
             }
             else if (userWaypoint != null)
             {
+                // planet/stasiun/gate di dekat waypoint: langsung dock ke sana
+                var dockTarget = FindDockNear(waypoint.Position);
+                if (dockTarget != null)
+                {
+                    Selection.Selected = dockTarget;
+                    if (ManeuverSelect("Dock"))
+                    {
+                        autoRouteDone = waypoint;
+                        session.RemoveActiveUserWaypoint();
+                        RefreshActiveUserWaypoint(false, false);
+                        return;
+                    }
+                }
+
                 Selection.Selected = userWaypoint;
                 if (ManeuverSelect("Goto"))
                     autoRouteDone = waypoint;
             }
         }
+
+        private GameObject? FindDockNear(Vector3 pos) =>
+            world.Objects
+                .Where(x => x.TryGetComponent<DockInfoComponent>(out var info) &&
+                            Vector3.Distance(x.Transform.Position, pos) <=
+                            (info.Action.Kind == DockKinds.Base ? 4000f : NearDockRadius))
+                .OrderBy(x => Vector3.Distance(x.Transform.Position, pos))
+                .FirstOrDefault();
 
         private void UpdateBestPathRoute(double delta)
         {
