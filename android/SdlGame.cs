@@ -28,7 +28,12 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     public void Run()
     {
         try { Loop(); }
-        catch (Exception e) { DebugKit.Log("CRASH", e.ToString()); }
+        catch (Exception e)
+        {
+            DebugKit.Log("CRASH", e.ToString());
+            LibreLancer.FLLog.Flush();
+            Android.OS.Process.KillProcess(Android.OS.Process.MyPid()); // hentikan juga suara yang masih jalan
+        }
     }
 
     void Loop()

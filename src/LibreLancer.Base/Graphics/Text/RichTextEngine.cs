@@ -42,7 +42,25 @@ public class RichTextEngine
         this.context = context;
         blurg = new Blurg(AllocateTexture, TextureUpdate);
         blurg.EnableSystemFonts();
+        if (OperatingSystem.IsAndroid()) LoadAndroidFont();
     }
+
+    // blurgtext di Android dibangun tanpa font sistem, jadi muat sendiri sebagai cadangan
+    private BlurgFont? androidFont;
+
+    private void LoadAndroidFont()
+    {
+        foreach (var path in new[] { "/system/fonts/Roboto-Regular.ttf", "/system/fonts/DroidSans.ttf" })
+        {
+            if (!System.IO.File.Exists(path)) continue;
+            androidFont = blurg.AddFontFromMemory(System.IO.File.ReadAllBytes(path));
+            if (androidFont != null) return;
+        }
+        FLLog.Error("Font", "Font sistem Android tidak bisa dimuat");
+    }
+
+    private BlurgFont? FindFont(string family, FontWeight weight, bool italic) =>
+        blurg.QueryFont(family, weight, italic) ?? androidFont;
 
     public void AddTtfFile(string id, ReadOnlySpan<byte> data)
     {
@@ -116,7 +134,7 @@ public class RichTextEngine
                 {
                     defaultFont = spans.Count > 0
                         ? spans[0].Font
-                        : blurg.QueryFont("Arial", FontWeight.Regular, false)!;
+                        : FindFont("Arial", FontWeight.Regular, false)!;
                 }
 
                 if (defaultSize <= 0)
@@ -188,7 +206,7 @@ public class RichTextEngine
                 }
 
                 align = ta;
-                var font = blurg.QueryFont(text.FontName ?? "", text.Bold ? FontWeight.Bold : FontWeight.Regular,
+                var font = FindFont(text.FontName ?? "", text.Bold ? FontWeight.Bold : FontWeight.Regular,
                     text.Italic)!;
                 spans.Add(new BlurgStyleSpan()
                 {
@@ -231,7 +249,7 @@ public class RichTextEngine
     public void DrawStringBaseline(DrawList2D dlist, string fontName, float size, string text, float x, float y, Color4 color,
         bool underline = false, OptionalColor shadow = default)
     {
-        var f = blurg.QueryFont(fontName, FontWeight.Regular, false)!;
+        var f = FindFont(fontName, FontWeight.Regular, false)!;
 
         var bt = new BlurgFormattedText(text, f)
         {
@@ -264,14 +282,14 @@ public class RichTextEngine
 
     public Point MeasureString(string fontName, float size, string text)
     {
-        var f = blurg.QueryFont(fontName, FontWeight.Regular, false)!;
+        var f = FindFont(fontName, FontWeight.Regular, false)!;
         var res = blurg.MeasureString(f, size, text);
         return new Point((int) res.X, (int) res.Y);
     }
 
     public float LineHeight(string fontName, float size)
     {
-        return blurg.QueryFont(fontName, FontWeight.Regular, false)!.LineHeight(size);
+        return FindFont(fontName, FontWeight.Regular, false)!.LineHeight(size);
     }
 
     private void UpdateCache(ref CachedRenderString? cache, string fontName, float size, string text, bool underline,
@@ -291,7 +309,7 @@ public class RichTextEngine
         if (pc.Result == null || pc.Update(fontName, text, size, underline, alignment, shadow, maxWidth))
         {
             var pixels = size * (96.0f / 72.0f);
-            var fnt = blurg.QueryFont(fontName, FontWeight.Regular, false)!;
+            var fnt = FindFont(fontName, FontWeight.Regular, false)!;
             pc.Result?.Dispose();
             var fmt = new BlurgFormattedText(text, fnt);
             fmt.DefaultSize = pixels;
