@@ -2,6 +2,7 @@ package org.libsdl.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -14,7 +15,9 @@ import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 // Tombol sentuh: tuas gas di kiri; tembak, misil, target, boost, cruise di kanan; SKIP cutscene
 class FlancerControls {
@@ -25,6 +28,10 @@ class FlancerControls {
     private final Throttle lever;
     private final Button[] flight;
     private final Button skip;
+    private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise" };
+    private static boolean editing; // mode atur tata letak: tombol digeser, bukan ditekan
+    private View shade, bar;
+    Runnable onDone; // dipakai editor di launcher
     private final float unit; // ukuran mengikuti layar setinggi 1080
 
     FlancerControls(Activity activity) {
@@ -50,7 +57,92 @@ class FlancerControls {
 
         skip = new Button(activity, SKIP, id ? "LEWATI >>" : "SKIP >>", CYAN);
         add(activity, skip, 260, 108, Gravity.BOTTOM | Gravity.RIGHT, 43, 22);
+        editing = false;
+        SharedPreferences saved = activity.getSharedPreferences("layout", Activity.MODE_PRIVATE);
+        View[] views = movable();
+        for (int i = 0; i < views.length; i++) {
+            views[i].setTranslationX(saved.getFloat(KEYS[i] + "_x", 0) * unit);
+            views[i].setTranslationY(saved.getFloat(KEYS[i] + "_y", 0) * unit);
+        }
         show(0);
+    }
+
+    // urutannya sama dengan KEYS
+    private View[] movable() {
+        return new View[] { lever, flight[FIRE], flight[MISSILE], flight[TARGET], flight[BOOST], flight[CRUISE] };
+    }
+
+    boolean isEditing() {
+        return editing;
+    }
+
+    void startEdit(Activity activity) {
+        if (editing) return;
+        for (Button b : flight) b.release();
+        lever.release();
+        editing = true;
+        boolean id = activity.getSharedPreferences("ui", Activity.MODE_PRIVATE).getBoolean("indonesian", true);
+
+        // lapisan gelap menahan sentuhan supaya kapal tidak ikut bergerak
+        shade = new View(activity);
+        shade.setBackgroundColor(0x99000000);
+        shade.setClickable(true);
+        activity.addContentView(shade, new FrameLayout.LayoutParams(-1, -1));
+        for (View v : movable()) {
+            v.setVisibility(View.VISIBLE);
+            v.bringToFront();
+            v.invalidate();
+        }
+        skip.setVisibility(View.GONE);
+
+        LinearLayout row = new LinearLayout(activity);
+        android.widget.Button reset = new android.widget.Button(activity);
+        reset.setText(id ? "Posisi awal" : "Reset");
+        FlancerExitDialog.slant(reset, false);
+        reset.setOnClickListener(v -> {
+            for (View each : movable()) {
+                each.setTranslationX(0);
+                each.setTranslationY(0);
+            }
+        });
+        android.widget.Button done = new android.widget.Button(activity);
+        done.setText(id ? "Simpan" : "Save");
+        FlancerExitDialog.slant(done, true);
+        done.setOnClickListener(v -> finishEdit(activity));
+        row.addView(reset);
+        row.addView(done);
+        bar = row;
+        activity.addContentView(bar, new FrameLayout.LayoutParams(-2, -2,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+    }
+
+    void finishEdit(Activity activity) {
+        if (!editing) return;
+        editing = false;
+        SharedPreferences.Editor out = activity.getSharedPreferences("layout", Activity.MODE_PRIVATE).edit();
+        View[] views = movable();
+        for (int i = 0; i < views.length; i++) {
+            out.putFloat(KEYS[i] + "_x", views[i].getTranslationX() / unit);
+            out.putFloat(KEYS[i] + "_y", views[i].getTranslationY() / unit);
+        }
+        out.apply();
+        ((ViewGroup) shade.getParent()).removeView(shade);
+        ((ViewGroup) bar.getParent()).removeView(bar);
+        show(FlancerActivity.uiState);
+        if (onDone != null) onDone.run();
+    }
+
+    // geser tombol mengikuti jari, tetap di dalam layar
+    private static void drag(View v, MotionEvent e, float[] last) {
+        if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            View parent = (View) v.getParent();
+            float x = v.getTranslationX() + e.getRawX() - last[0];
+            float y = v.getTranslationY() + e.getRawY() - last[1];
+            v.setTranslationX(Math.max(-v.getLeft(), Math.min(parent.getWidth() - v.getRight(), x)));
+            v.setTranslationY(Math.max(-v.getTop(), Math.min(parent.getHeight() - v.getBottom(), y)));
+        }
+        last[0] = e.getRawX();
+        last[1] = e.getRawY();
     }
 
     private Button place(Activity activity, Button b, int right, int centerY, int radius) {
@@ -69,6 +161,7 @@ class FlancerControls {
     }
 
     void show(int state) {
+        if (editing) return;
         int visible = state == 1 ? View.VISIBLE : View.GONE;
         if (state != 1) {
             for (Button b : flight) b.release();
@@ -94,6 +187,7 @@ class FlancerControls {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private boolean down;
+        private final float[] last = new float[2];
 
         Button(Context context, int kind, String label, int color) {
             super(context);
@@ -104,6 +198,10 @@ class FlancerControls {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
+            if (editing) {
+                drag(this, e, last);
+                return true;
+            }
             int a = e.getActionMasked();
             if (a == MotionEvent.ACTION_DOWN) {
                 // sudut kotak di luar segi enam diteruskan ke tombol/game di bawahnya
@@ -248,6 +346,7 @@ class FlancerControls {
         private boolean touching;
         private final Vibrator vibrator;
         private int notch; // takik terakhir yang dilewati
+        private final float[] last = new float[2];
 
         Throttle(Context context, String top, String bottom) {
             super(context);
@@ -260,6 +359,10 @@ class FlancerControls {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
+            if (editing) {
+                drag(this, e, last);
+                return true;
+            }
             int a = e.getActionMasked();
             if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
                 release();

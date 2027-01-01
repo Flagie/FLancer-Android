@@ -202,10 +202,15 @@ public class FlancerActivity extends SDLActivity {
     }
 
     private void confirmExit() {
+        if (controls.isEditing()) { // tombol Back saat mengatur tata letak = simpan
+            controls.finishEdit(this);
+            return;
+        }
         if (exitDialog != null && exitDialog.isShowing()) return;
         exitDialog = FlancerExitDialog.create(this,
                 () -> startActivity(new Intent(this, RestartActivity.class).putExtra("pid", Process.myPid())),
-                this::pickLogFile);
+                this::pickLogFile,
+                () -> controls.startEdit(this));
         exitDialog.show();
     }
 

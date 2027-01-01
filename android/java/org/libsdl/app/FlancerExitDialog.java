@@ -26,7 +26,7 @@ final class FlancerExitDialog {
     private FlancerExitDialog() {
     }
 
-    static Dialog create(Activity a, Runnable onExit, Runnable onSaveLog) {
+    static Dialog create(Activity a, Runnable onExit, Runnable onSaveLog, Runnable onLayout) {
         final float d = a.getResources().getDisplayMetrics().density;
         final Dialog dialog = new Dialog(a);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -79,6 +79,19 @@ final class FlancerExitDialog {
         left.rightMargin = Math.round(8 * d);
         row.addView(stay, left);
         row.addView(exit, new LinearLayout.LayoutParams(0, Math.round(48 * d), 1));
+
+        if (onLayout != null) {
+            Button layout = new Button(a);
+            layout.setText(t(a, "Touch layout", "Atur tombol sentuh"));
+            slant(layout, false);
+            layout.setOnClickListener(v -> {
+                dialog.dismiss();
+                onLayout.run();
+            });
+            LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(-1, Math.round(44 * d));
+            under.topMargin = Math.round(8 * d);
+            body.addView(layout, under);
+        }
 
         if (onSaveLog != null) {
             Button log = new Button(a);

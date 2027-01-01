@@ -282,6 +282,8 @@ public class LauncherActivity : Activity
         }
         else if (tab == 2)
         {
+            Row(T("Touch layout", "Tata letak tombol sentuh"), T("Edit", "Atur"),
+                () => StartActivity(new Intent().SetClassName(this, "org.libsdl.app.LayoutActivity")));
             if (HasGamepad())
             {
                 Option(T("Vibrate on gamepad press", "Getar saat tekan gamepad"), "padvibe", 0, off, on);

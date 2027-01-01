@@ -1,1 +1,1 @@
-Lingkaran auto aim dan auto fire saat layar digeser.
+Atur tombol sentuh dari menu keluar dan launcher.
