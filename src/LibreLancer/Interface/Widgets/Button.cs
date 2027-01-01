@@ -337,6 +337,22 @@ namespace LibreLancer.Interface
 
         public bool Hovered { get; set; }
 
+        // ikon pause bergaya logam, senada dengan ikon manuver di sebelahnya
+        private void DrawPauseIcon(UiContext context, DrawList2D drawList)
+        {
+            var r = context.PointsToPixels(ClientRectangle);
+            int width = r.Width / 6, height = r.Height * 3 / 5, edge = Math.Max(1, r.Width / 30);
+            int y = r.Y + (r.Height - height) / 2;
+            var top = State == ButtonState.Hover ? new Color4(1f, 1f, 1f, 1f) : new Color4(0.92f, 0.92f, 0.92f, 1f);
+            var bottom = new Color4(0.45f, 0.47f, 0.50f, 1f);
+            foreach (var x in new[] { r.X + r.Width / 2 - width * 3 / 2, r.X + r.Width / 2 + width / 2 })
+            {
+                drawList.FillRectangle(new Rectangle(x + edge, y + edge, width, height), new Color4(0f, 0f, 0f, 0.7f));
+                drawList.DrawVerticalGradient(new Rectangle(x, y, width, height), top, bottom);
+                drawList.FillRectangle(new Rectangle(x, y, edge, height), top); // kilau sisi kiri
+            }
+        }
+
         public override void Render(UiContext context, double delta, DrawList2D drawList)
         {
             if (!Visible) return;
@@ -355,6 +371,12 @@ namespace LibreLancer.Interface
             }
 
             Appearance.Background?.Draw(context, drawList, ClientRectangle);
+
+            if (txt == "II")
+            {
+                DrawPauseIcon(context, drawList);
+                return;
+            }
 
             if (DrawText && !string.IsNullOrWhiteSpace(txt))
             {

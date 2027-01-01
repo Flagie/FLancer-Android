@@ -45,23 +45,23 @@ class FlancerControls {
         boolean id = activity.getSharedPreferences("ui", Activity.MODE_PRIVATE).getBoolean("indonesian", true);
 
         lever = new Throttle(activity, id ? "GAS" : "THRUST", id ? "MUNDUR" : "REVERSE");
-        add(activity, lever, 150, 460, Gravity.TOP | Gravity.LEFT, 35, 222);
+        add(activity, lever, 150, 390, Gravity.TOP | Gravity.LEFT, 0, 192);
 
         flight = new Button[] {
                 // sisa jarak dari kanan dan posisi tengah mengikuti sketsa
-                place(activity, new Button(activity, FIRE, id ? "TEMBAK" : "FIRE", AMBER), 278, 540, 140),
-                place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 88, 405, 82),
-                place(activity, new Button(activity, TARGET, "TARGET", RED), 503, 550, 82),
-                place(activity, new Button(activity, BOOST, "BOOST", CYAN), 268, 340, 82),
+                place(activity, new Button(activity, FIRE, id ? "TEMBAK" : "FIRE", AMBER), 152, 538, 140),
+                place(activity, new Button(activity, MISSILE, id ? "MISIL" : "MISSILE", AMBER), 410, 560, 82),
+                place(activity, new Button(activity, TARGET, "TARGET", RED), 625, 94, 82),
+                place(activity, new Button(activity, BOOST, "BOOST", CYAN), 127, 175, 82),
                 new Button(activity, CRUISE, "CRUISE", CYAN), // di atas tuas gas
         };
 
-        add(activity, flight[4], 164, 164, Gravity.TOP | Gravity.LEFT, 28, 68);
+        add(activity, flight[4], 164, 164, Gravity.TOP | Gravity.LEFT, 0, 1);
 
         skip = new Button(activity, SKIP, id ? "LEWATI >>" : "SKIP >>", CYAN);
         add(activity, skip, 260, 108, Gravity.BOTTOM | Gravity.RIGHT, 43, 22);
         editing = false;
-        SharedPreferences saved = activity.getSharedPreferences("layout", Activity.MODE_PRIVATE);
+        SharedPreferences saved = activity.getSharedPreferences("layout2", Activity.MODE_PRIVATE);
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
             views[i].setTranslationX(saved.getFloat(KEYS[i] + "_x", 0) * unit);
@@ -122,7 +122,7 @@ class FlancerControls {
     void finishEdit(Activity activity) {
         if (!editing) return;
         editing = false;
-        SharedPreferences.Editor out = activity.getSharedPreferences("layout", Activity.MODE_PRIVATE).edit();
+        SharedPreferences.Editor out = activity.getSharedPreferences("layout2", Activity.MODE_PRIVATE).edit();
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
             out.putFloat(KEYS[i] + "_x", views[i].getTranslationX() / unit);
@@ -277,7 +277,7 @@ class FlancerControls {
             // menyala saat ditekan, atau saat cruise aktif
             boolean lit = down || (kind == CRUISE && FlancerActivity.cruiseOn != 0);
             int back = lit ? 0xC06A6A48 : GLASS;
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
             paint.setTextAlign(Paint.Align.CENTER);
 
             if (kind == SKIP) {
@@ -368,7 +368,7 @@ class FlancerControls {
             this.top = top;
             this.bottom = bottom;
             vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
             paint.setTextAlign(Paint.Align.CENTER);
         }
 
@@ -394,20 +394,28 @@ class FlancerControls {
             return true;
         }
 
-        // getar tiap melewati takik; makin tinggi gas makin kuat, penuh dan 0 terasa lebih mantap
+        // getar tiap takik: pelan = ketukan pendek halus, makin tinggi makin panjang dan kuat,
+        // mentok = dua hentakan keras, berhenti (0) = satu ketukan sedang
         private void feel(int value, boolean first) {
             int now = value >= 0 ? value * 12 / 1000 : -1 + value * 4 / 1000;
             if (now == notch && !first) return;
             notch = now;
             if (vibrator == null || !vibrator.hasVibrator()) return;
-            int ms = value >= 1000 || value == 0 ? 35 : 14;
-            if (Build.VERSION.SDK_INT >= 26) {
-                int strength = vibrator.hasAmplitudeControl()
-                        ? 50 + Math.abs(value) * 205 / 1000 : VibrationEffect.DEFAULT_AMPLITUDE;
-                vibrator.vibrate(VibrationEffect.createOneShot(ms, strength));
-            } else {
-                vibrator.vibrate(ms);
+            boolean full = value >= 1000;
+            int ms = value == 0 ? 35 : value < 0 ? 22 : 12 + value * 20 / 1000;
+            int strength = value == 0 ? 120 : value < 0 ? 90 : 40 + value * 170 / 1000;
+            if (Build.VERSION.SDK_INT < 26) {
+                if (full) vibrator.vibrate(new long[] { 0, 45, 60, 70 }, -1);
+                else vibrator.vibrate(ms);
+                return;
             }
+            VibrationEffect effect = full
+                    ? VibrationEffect.createWaveform(new long[] { 0, 45, 60, 70 }, new int[] { 0, 255, 0, 255 }, -1)
+                    : VibrationEffect.createOneShot(ms,
+                            vibrator.hasAmplitudeControl() ? strength : VibrationEffect.DEFAULT_AMPLITUDE);
+            // ditandai getar game, supaya tidak ikut mati bersama "getar saat disentuh"
+            vibrator.vibrate(effect, new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_GAME).build());
         }
 
         void release() {
@@ -448,7 +456,7 @@ class FlancerControls {
             paint.setStyle(Paint.Style.FILL);
             // segmen maju: terisi sampai nilai gas, tiga teratas oranye
             int count = 12;
-            float first = 55 * u, step = (zero - first) / count;
+            float first = 78 * u, step = (zero - first) / count;
             for (int i = 0; i < count; i++) {
                 float y = zero - (i + 1) * step;
                 int color = i >= count - 3 ? AMBER : CYAN;

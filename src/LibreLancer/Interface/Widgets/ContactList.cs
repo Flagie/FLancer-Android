@@ -12,6 +12,9 @@ namespace LibreLancer.Interface
         public string Font { get; set; } = "$ListText";
         public int TextSize { get; set; }
 
+        // di Android panelnya diperbesar, jadi hurufnya diperkecil
+        private int FontSize => System.OperatingSystem.IsAndroid() ? 7 : TextSize;
+
         public InterfaceColor? FriendlyColor { get; set; }
 
         public InterfaceColor? HostileColor { get; set; }
@@ -206,7 +209,7 @@ namespace LibreLancer.Interface
                 }
 
                 var distSize = MeasureText(context, ref distanceWidth, GetCell(rect, 0),
-                    TextSize, Font, TextShadow != null, "9999", 0);
+                    FontSize, Font, TextShadow != null, "9999", 0);
 
                 for (int row = 0; row < rowCount; row++)
                 {
@@ -257,13 +260,13 @@ namespace LibreLancer.Interface
                     rowRect.Width -= iconRect.Width + 4;
                     rowRect.Height *= 2;
 
-                    RenderText(context, drawList, ref rowDistances![row], rowRect, TextSize, Font, rowColor, TextShadow,
+                    RenderText(context, drawList, ref rowDistances![row], rowRect, FontSize, Font, rowColor, TextShadow,
                         HorizontalAlignment.Left,
                         VerticalAlignment.Top, true, distance);
                     rowRect.X += distSize.X;
                     rowRect.Width -= distSize.X;
 
-                    RenderText(context, drawList, ref rowLabels![row], rowRect, TextSize, Font, rowColor, TextShadow,
+                    RenderText(context, drawList, ref rowLabels![row], rowRect, FontSize, Font, rowColor, TextShadow,
                         HorizontalAlignment.Left,
                         VerticalAlignment.Top, true, label);
                 }

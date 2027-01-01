@@ -18,7 +18,7 @@ namespace LibreLancer.Interface
                 id.StartsWith("nnbox") || (id.StartsWith("nn_") && id != "nnobj"))
                 return 1.35f; // menu atas
             if (id == "" && w is Panel && w.Anchor is AnchorKind.BottomLeft or AnchorKind.BottomRight)
-                return 1.2f; // daftar kontak dan info kapal
+                return w.Anchor == AnchorKind.BottomLeft ? 1.5f : 1.2f; // daftar kontak dan info kapal
             if (w.Anchor == AnchorKind.Center && w.Height > 100 && w.Height <= 380)
                 return 1.15f; // jendela dialog
             return 1;

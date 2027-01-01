@@ -60,7 +60,9 @@ public class RichTextEngine
     }
 
     private BlurgFont? FindFont(string family, FontWeight weight, bool italic) =>
-        blurg.QueryFont(family, weight, italic) ?? androidFont;
+        blurg.QueryFont(family, weight, italic) ??
+        // Arial tidak ada di Android: pakai Agency FB dari data game, baru Roboto
+        (OperatingSystem.IsAndroid() ? blurg.QueryFont("Agency FB", weight, italic) : null) ?? androidFont;
 
     public void AddTtfFile(string id, ReadOnlySpan<byte> data)
     {

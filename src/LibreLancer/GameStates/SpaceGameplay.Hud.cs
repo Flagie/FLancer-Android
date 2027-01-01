@@ -310,7 +310,7 @@ partial class SpaceGameplay
                         break;
                 }
             }
-            else if (obj.Kind == GameObjectKind.Waypoint)
+            else if (obj.Kind == GameObjectKind.Waypoint && !IsRouteDuplicate(obj))
             {
                 var (pos, visible) = ScreenPosition(obj);
 
@@ -598,7 +598,8 @@ partial class SpaceGameplay
 
         public Maneuver[] GetManeuvers()
         {
-            return g.Game.GameData.GetManeuvers().ToArray();
+            // Goto dan Dock jadi satu tombol (Goto)
+            return g.Game.GameData.GetManeuvers().Where(m => m.Action != "Dock").ToArray();
         }
 
         public Infocard? CurrentInfocard()
@@ -751,10 +752,10 @@ partial class SpaceGameplay
         private string activeManeuver = "FreeFlight";
 
         public string GetActiveManeuver() => g.session.InTradelane
-            ? "Dock"
+            ? "Goto"
             : g.pilotComponent!.CurrentBehavior switch
             {
-                AutopilotBehaviors.Dock => "Dock",
+                AutopilotBehaviors.Dock => "Goto",
                 AutopilotBehaviors.Formation => "Formation",
                 AutopilotBehaviors.Goto => "Goto",
                 _ => "FreeFlight"
@@ -767,7 +768,9 @@ partial class SpaceGameplay
             dict.Set("Goto", g.Selection.Selected != null);
             dict.Set("Dock", g.Selection.Selected?.GetComponent<DockInfoComponent>() != null &&
                              g.session.DockAllowed(g.Selection.Selected));
-            dict.Set("Formation", g.Selection.Selected is { Kind: GameObjectKind.Ship });
+            // saat formasi aktif tombolnya tetap bisa ditekan untuk keluar
+            dict.Set("Formation", GetActiveManeuver() == "Formation" ||
+                                  g.Selection.Selected is { Kind: GameObjectKind.Ship });
             return dict;
         }
 
@@ -791,6 +794,12 @@ partial class SpaceGameplay
                     g.OpenPauseMenu();
                 return;
             }
+
+            if (e == "Formation" && GetActiveManeuver() == "Formation")
+                e = "FreeFlight"; // tekan lagi = batalkan formasi
+            else if (e == "Goto" && g.Selection.Selected is { } target &&
+                     target.GetComponent<DockInfoComponent>() != null && g.session.DockAllowed(target))
+                e = "Dock"; // sasaran bisa didarati: terbang lalu langsung dock
 
             g.ManeuverSelect(e);
         }

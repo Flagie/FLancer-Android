@@ -113,7 +113,7 @@ namespace LibreLancer
         private bool isLeftDown = false;
         private double leftDownTimer = 0;
         private Vector2 dragStart;
-        private const float DragSensitivity = 1.5f;
+        private const float DragSensitivity = 1.575f;
         private GameObject? assistTarget;
         private const float AssistRadius = 0.38f; // radius lingkaran bantuan, bagian dari tinggi layar
 
@@ -677,7 +677,7 @@ namespace LibreLancer
             FLLog.Debug("Player", $"Behavior swap new: {newBehavior} old: {oldBehavior}");
             uiApi.SetManeuver(newBehavior switch
             {
-                AutopilotBehaviors.Dock => "Dock",
+                AutopilotBehaviors.Dock => "Goto",
                 AutopilotBehaviors.Formation => "Formation",
                 AutopilotBehaviors.Goto => "Goto",
                 _ => "FreeFlight"
@@ -1074,6 +1074,8 @@ namespace LibreLancer
             UpdateUserWaypointRoute();
             UpdateNearDock();
             UpdateAutoRoute(delta);
+            if (Selection.Selected is { } picked && IsRouteDuplicate(picked))
+                Selection.Selected = missionWaypoint;
             sysrender.Camera = GetCurrentCamera();
 
             if (frameCount < 2)
@@ -1887,7 +1889,13 @@ namespace LibreLancer
                    world.GetSelection(activeCamera, player, Game.Mouse.X, Game.Mouse.Y, Game.Width, Game.Height);
         }
 
+        // Rute otomatis membuat "Waypoint" tepat di atas "Mission Waypoint": tampilkan satu saja
+        private bool IsRouteDuplicate(GameObject obj) =>
+            obj == userWaypoint && missionWaypoint != null &&
+            Vector3.Distance(obj.Transform.Position, missionWaypoint.Transform.Position) < 500f;
+
         private bool IsContact(GameObject obj) =>
+            !IsRouteDuplicate(obj) &&
             obj != player &&
             obj.Kind is GameObjectKind.Ship or GameObjectKind.Solar or GameObjectKind.Waypoint
                 or GameObjectKind.Loot &&
@@ -1896,6 +1904,7 @@ namespace LibreLancer
         private bool IsSelectionCandidate(GameObject obj) =>
             obj != player &&
             (obj.Flags & GameObjectFlags.Hidden) == 0 &&
+            !IsRouteDuplicate(obj) &&
             (obj.Kind == GameObjectKind.Waypoint || IsContact(obj));
 
         private float PickHalfSize(GameObject obj) => obj.Kind switch
