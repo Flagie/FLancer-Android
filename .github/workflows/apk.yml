@@ -184,9 +184,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp out/*-Signed.apk "FLauncer-0.1.${{ github.run_number }}.apk"
-          gh release create "apk-${{ github.run_number }}" FLauncer-*.apk \
+          cp out/*-Signed.apk "FLancer-0.1.${{ github.run_number }}.apk"
+          gh release create "apk-${{ github.run_number }}" FLancer-*.apk \
             --target "$GITHUB_SHA" \
-            --title "FLauncer 0.1.${{ github.run_number }}" \
+            --title "FLancer 0.1.${{ github.run_number }}" \
             --notes "Port Android dari Librelancer. Masih tahap pengembangan." \
             --latest
