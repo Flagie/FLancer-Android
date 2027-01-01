@@ -796,6 +796,10 @@ partial class SpaceGameplay
                 return;
             }
 
+            // Goto ke planet: alihkan ke docking ring-nya
+            if (e == "Goto" && g.Selection.Selected is { } planet && g.FindDockRing(planet) is { } ring)
+                g.Selection.Selected = ring;
+
             var picked = g.Selection.Selected;
             FLLog.Info("Dock", $"tombol={e} sasaran={picked?.Nickname ?? "-"} jenis={picked?.Kind.ToString() ?? "-"} " +
                 $"bisaDock={picked?.GetComponent<DockInfoComponent>() != null} " +

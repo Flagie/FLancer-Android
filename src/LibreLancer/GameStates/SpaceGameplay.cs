@@ -1075,6 +1075,7 @@ namespace LibreLancer
             UpdateUserWaypointRoute();
             UpdateNearDock();
             UpdateAutoRoute(delta);
+            UpdateMissionDock(delta);
             if (Selection.Selected is { } picked && IsRouteDuplicate(picked))
                 Selection.Selected = missionWaypoint;
             sysrender.Camera = GetCurrentCamera();
@@ -2148,6 +2149,63 @@ namespace LibreLancer
                 if (ManeuverSelect("Goto"))
                     autoRouteDone = waypoint;
             }
+        }
+
+        // static: tetap diingat setelah keluar dari planet, supaya tidak langsung masuk lagi
+        private static Vector3? missionDockDone;
+        private double missionDockWait;
+
+        // Waypoint misi yang menempel di docking ring / gate: masuk sendiri saat sudah dekat
+        private void UpdateMissionDock(double delta)
+        {
+            if (!AssistOptions.AutoRoute || session.Multiplayer || paused || Dead || session.InTradelane ||
+                pilotComponent?.CurrentBehavior is not (AutopilotBehaviors.None or AutopilotBehaviors.Goto) ||
+                missionWaypoint == null)
+            {
+                missionDockWait = 0;
+                return;
+            }
+
+            var pos = missionWaypoint.Transform.Position;
+            if (missionDockDone == pos)
+                return;
+
+            var target = FindDockNear(pos);
+            if (target == null || Vector3.Distance(target.Transform.Position, pos) > 500f ||
+                Vector3.Distance(player.Transform.Position, target.Transform.Position) > NearDockRadius ||
+                !session.DockAllowed(target))
+            {
+                missionDockWait = 0;
+                return;
+            }
+
+            missionDockWait += delta;
+            if (missionDockWait < 3)
+                return;
+            missionDockWait = 0;
+
+            // sekali per waypoint, supaya bisa dibatalkan pemain
+            missionDockDone = pos;
+            FLLog.Info("Dock", $"otomatis ke waypoint misi: {target.Nickname}");
+            Selection.Selected = target;
+            ManeuverSelect("Dock");
+        }
+
+        // Planet tidak bisa didarati langsung: cari docking ring miliknya
+        private GameObject? FindDockRing(GameObject planet)
+        {
+            if (planet.Kind != GameObjectKind.Solar || planet.GetComponent<DockInfoComponent>() != null)
+                return null;
+            var radius = planet.PhysicsComponent?.Body.Collider.Radius ?? 0;
+            return world.Objects
+                .Where(x => x.TryGetComponent<DockInfoComponent>(out var info) &&
+                            info.Action.Kind == DockKinds.Base &&
+                            ((planet.Nickname != null && x.Nickname != null &&
+                              x.Nickname.StartsWith(planet.Nickname + "_", StringComparison.OrdinalIgnoreCase)) ||
+                             (radius >= 500 &&
+                              Vector3.Distance(x.Transform.Position, planet.Transform.Position) <= radius + 3000)))
+                .OrderBy(x => Vector3.Distance(x.Transform.Position, player.Transform.Position))
+                .FirstOrDefault();
         }
 
         private GameObject? FindDockNear(Vector3 pos) =>
