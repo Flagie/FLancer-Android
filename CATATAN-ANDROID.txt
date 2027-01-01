@@ -11,3 +11,5 @@ Tombol Jeda (menu pause) di layar.
 - Perbaikan crash saat mulai: sintaks baseside.lua
 
 - Percobaan: interpreter aktif, AOT mati, untuk melacak crash SIGSEGV saat keluar planet.
+
+- Launcher: link repo bisa ditekan; garis bendera kotak diganti deretan pesawat (launcher dan menu keluar).

@@ -107,7 +107,7 @@ public class LauncherActivity : Activity
     {
         var page = Column();
         page.SetBackgroundColor(G.Color.Rgb(18, 18, 18));
-        page.AddView(new Checker(this), Lp(-1, Dp(12)));
+        page.AddView(new ShipStrip(this), Lp(-1, Dp(20)));
         page.AddView(settings ? Settings() : Home(), Lp(-1, 0, 1));
         SetContentView(page);
         Refresh();
@@ -138,6 +138,15 @@ public class LauncherActivity : Activity
         more.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
         left.AddView(more, Lp(Dp(320), -2, 0, Dp(10)));
         left.AddView(Label(T("Engine: ", "Mesin: ") + "Librelancer (MIT)\ngithub.com/Librelancer/Librelancer", 12, G.Color.Gray));
+        var repo = Label("github.com/Flagie/FLancer-Android", 14, Accent, true);
+        repo.PaintFlags |= G.PaintFlags.UnderlineText;
+        repo.SetPadding(0, Dp(8), 0, Dp(8));
+        repo.Click += (x, e) =>
+        {
+            try { StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse("https://github.com/Flagie/FLancer-Android"))); }
+            catch (ActivityNotFoundException) { Toast(T("No browser found", "Tidak ada aplikasi browser")); }
+        };
+        left.AddView(repo, Lp(-2, -2));
         var scroll = new ScrollView(this) { FillViewport = true };
         scroll.AddView(left);
 
@@ -492,20 +501,40 @@ class SlantDrawable : Drawable
     public override int Opacity => -3; // translucent
 }
 
-class Checker : View
+// Deretan pesawat luar angkasa (desain sendiri): tempur, kargo, kapal perang, ulang-alik
+class ShipStrip : View
 {
-    readonly G.Paint p = new();
-    public Checker(Context c) : base(c) { }
+    readonly G.Paint p = new(G.PaintFlags.AntiAlias);
+    readonly G.Path path = new();
+    // titik dalam kotak 24 x 10, hidung menghadap kanan
+    static readonly float[][] Ships =
+    {
+        new float[] { 24,5, 14,4, 7,0, 9,4, 2,3, 2,7, 9,6, 7,10, 14,6 },
+        new float[] { 24,4, 24,6, 20,8, 16,8, 16,7, 14,7, 14,9, 4,9, 4,7, 1,7, 1,3, 4,3, 4,1, 14,1, 14,3, 16,3, 16,2, 20,2 },
+        new float[] { 24,5, 17,3, 13,3, 12,0, 9,0, 9,3, 1,2, 3,5, 1,8, 9,7, 9,10, 12,10, 13,7, 17,7 },
+        new float[] { 22,5, 18,2, 8,2, 3,0, 5,4, 2,5, 5,6, 3,10, 8,8, 18,8 },
+    };
+    static readonly G.Color[] Colors =
+    {
+        G.Color.Rgb(60, 160, 255), G.Color.Rgb(255, 180, 60), G.Color.Rgb(190, 200, 215), G.Color.Rgb(90, 220, 150),
+    };
+    public ShipStrip(Context c) : base(c) { }
     protected override void OnDraw(G.Canvas c)
     {
         base.OnDraw(c);
-        int s = Math.Max(1, Height / 2);
-        for (int y = 0; y < 2; y++)
-            for (int x = 0; x * s < Width; x++)
-            {
-                p.Color = (x + y) % 2 == 0 ? G.Color.White : G.Color.Black;
-                c.DrawRect(x * s, y * s, (x + 1) * s, (y + 1) * s, p);
-            }
+        c.DrawColor(G.Color.Rgb(10, 14, 28));
+        float u = Height * 0.8f / 10, w = 24 * u, step = w * 1.8f;
+        for (int i = 0; i * step < Width; i++)
+        {
+            var s = Ships[i % Ships.Length];
+            float x = i * step + w * 0.4f, y = Height * 0.1f;
+            path.Reset();
+            path.MoveTo(x + s[0] * u, y + s[1] * u);
+            for (int k = 2; k < s.Length; k += 2) path.LineTo(x + s[k] * u, y + s[k + 1] * u);
+            path.Close();
+            p.Color = Colors[i % Colors.Length];
+            c.DrawPath(path, p);
+        }
     }
 }
 
