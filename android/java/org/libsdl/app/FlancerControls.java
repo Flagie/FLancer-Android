@@ -23,12 +23,15 @@ import android.widget.LinearLayout;
 class FlancerControls {
     private static final int CYAN = 0xFF5FCDEB, AMBER = 0xFFFFAA32, RED = 0xFFFF5F55;
     private static final int WHITE = 0xFFE6F5FF, BACK = 0xBE08162C;
+    // warna panel HUD bawaan: kaca ungu-abu, bingkai biru baja, pilihan kuning
+    private static final int GLASS = 0x99484868, STEEL = 0xFF4F8DAA, GLOW = 0xFF86D2EC,
+            SILVER = 0xFFD8E2EA, SELECT = 0xFFFFE63C;
     private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5, PAUSE = 6;
 
     private final Throttle lever;
     private final Button[] flight;
     private final Button skip;
-    private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise", "pause" };
+    private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise" };
     private static boolean editing; // mode atur tata letak: tombol digeser, bukan ditekan
     private View shade, bar;
     Runnable onDone; // dipakai editor di launcher
@@ -51,7 +54,6 @@ class FlancerControls {
                 place(activity, new Button(activity, TARGET, "TARGET", RED), 503, 550, 82),
                 place(activity, new Button(activity, BOOST, "BOOST", CYAN), 268, 340, 82),
                 new Button(activity, CRUISE, "CRUISE", CYAN), // di atas tuas gas
-                place(activity, new Button(activity, PAUSE, id ? "JEDA" : "PAUSE", CYAN), 150, 190, 60),
         };
 
         add(activity, flight[4], 164, 164, Gravity.TOP | Gravity.LEFT, 28, 68);
@@ -70,7 +72,7 @@ class FlancerControls {
 
     // urutannya sama dengan KEYS
     private View[] movable() {
-        return new View[] { lever, flight[FIRE], flight[MISSILE], flight[TARGET], flight[BOOST], flight[CRUISE], flight[5] };
+        return new View[] { lever, flight[FIRE], flight[MISSILE], flight[TARGET], flight[BOOST], flight[CRUISE] };
     }
 
     boolean isEditing() {
@@ -231,14 +233,18 @@ class FlancerControls {
             invalidate();
         }
 
-        private void hexagon(float x, float y, float r) {
+        // kotak bersudut potong seperti panel HUD Freelancer
+        private void panel(float x, float y, float r) {
+            float k = r * 0.3f;
             path.reset();
-            for (int i = 0; i < 6; i++) {
-                double a = Math.toRadians(i * 60);
-                float px = x + r * (float) Math.cos(a), py = y + r * (float) Math.sin(a);
-                if (i == 0) path.moveTo(px, py);
-                else path.lineTo(px, py);
-            }
+            path.moveTo(x - r + k, y - r);
+            path.lineTo(x + r - k, y - r);
+            path.lineTo(x + r, y - r + k);
+            path.lineTo(x + r, y + r - k);
+            path.lineTo(x + r - k, y + r);
+            path.lineTo(x - r + k, y + r);
+            path.lineTo(x - r, y + r - k);
+            path.lineTo(x - r, y - r + k);
             path.close();
         }
 
@@ -270,14 +276,14 @@ class FlancerControls {
             float u = h / (kind == SKIP ? 108f : 100f);
             // menyala saat ditekan, atau saat cruise aktif
             boolean lit = down || (kind == CRUISE && FlancerActivity.cruiseOn != 0);
-            int back = lit ? (color & 0x00FFFFFF) | 0x70000000 : BACK;
+            int back = lit ? 0xC06A6A48 : GLASS;
             paint.setTypeface(Typeface.DEFAULT_BOLD);
             paint.setTextAlign(Paint.Align.CENTER);
 
             if (kind == SKIP) {
                 fill(back);
                 c.drawRect(4, 4, w - 4, h - 4, paint);
-                stroke(color, 3);
+                stroke(lit ? SELECT : STEEL, 3);
                 c.drawRect(4, 4, w - 4, h - 4, paint);
                 fill(WHITE);
                 paint.setTextSize(h * 0.34f);
@@ -285,17 +291,20 @@ class FlancerControls {
                 return;
             }
 
-            float r = w / 2 - w * 0.065f;
-            hexagon(x, y, r);
+            float r = w / 2 - w * 0.085f;
+            panel(x, y, r);
             fill(back);
             c.drawPath(path, paint);
-            stroke(color, r * 0.04f);
-            paint.setShadowLayer(r * 0.14f, 0, 0, color);
+            stroke(lit ? SELECT : STEEL, r * 0.085f);
             c.drawPath(path, paint);
-            paint.clearShadowLayer();
-            hexagon(x, y, r * 0.88f);
-            stroke((color & 0x00FFFFFF) | 0x5A000000, 2);
+            stroke(lit ? SELECT : GLOW, Math.max(2, r * 0.022f));
             c.drawPath(path, paint);
+            panel(x, y, r * 0.82f);
+            stroke(0x6686D2EC, 2);
+            c.drawPath(path, paint);
+
+            // ikon perak seperti ikon HUD; target tetap merah
+            int color = kind == TARGET ? RED : SILVER;
 
             float s = r * 0.36f, cy = y - r * 0.14f;
             stroke(color, Math.max(3, u * (kind == FIRE ? 2.0f : 2.8f)));
@@ -337,7 +346,7 @@ class FlancerControls {
                             x + k * s - s * 0.35f, cy + s * 0.8f);
             }
 
-            fill(WHITE);
+            fill(lit ? SELECT : GLOW);
             paint.setTextSize(r * (kind == FIRE ? 0.23f : 0.28f));
             c.drawText(label, x, y + r * 0.6f, paint);
         }
@@ -426,14 +435,15 @@ class FlancerControls {
 
             polygon(x0 + cut, 6 * u, x1, 6 * u, x1, h - cut, x1 - cut, h - 6 * u, x0, h - 6 * u, x0, cut);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(BACK);
+            paint.setColor(GLASS);
             c.drawPath(path, paint);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(4 * u);
-            paint.setColor(CYAN);
-            paint.setShadowLayer(12 * u, 0, 0, CYAN);
+            paint.setStrokeWidth(9 * u);
+            paint.setColor(STEEL);
             c.drawPath(path, paint);
-            paint.clearShadowLayer();
+            paint.setStrokeWidth(2 * u);
+            paint.setColor(GLOW);
+            c.drawPath(path, paint);
 
             paint.setStyle(Paint.Style.FILL);
             // segmen maju: terisi sampai nilai gas, tiga teratas oranye
@@ -471,7 +481,7 @@ class FlancerControls {
             float y = value >= 0 ? zero - (zero - first) * value / 1000f : zero - (h - zero) * value / 1000f;
             polygon(2 * u, y, x0 + 6 * u, y - 22 * u, x1 - 6 * u, y - 22 * u, w - 2 * u, y,
                     x1 - 6 * u, y + 22 * u, x0 + 6 * u, y + 22 * u);
-            paint.setColor(0xFFCDEBFA);
+            paint.setColor(SILVER);
             c.drawPath(path, paint);
             paint.setColor(0xFF1E4664);
             for (int k = -1; k <= 1; k++)

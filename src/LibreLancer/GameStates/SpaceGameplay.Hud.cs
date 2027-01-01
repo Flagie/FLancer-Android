@@ -785,6 +785,13 @@ partial class SpaceGameplay
                 return;
             }
 
+            if (e == "Pause")
+            {
+                if (!g.pausemenu)
+                    g.OpenPauseMenu();
+                return;
+            }
+
             g.ManeuverSelect(e);
         }
 

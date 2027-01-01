@@ -27,6 +27,29 @@ local function ScaledModel(name, xscale, yscale)
 	return model
 }
 
+local function PauseButton()
+{
+	local button = NewObject('Button')
+	local style = NewObject('ButtonStyle')
+	style.Width = 38
+	style.Height = 38
+	local function look(color)
+	{
+		local a = NewObject('ButtonAppearance')
+		a.TextSize = 24
+		a.TextColor = GetColor(color)
+		a.TextShadow = GetColor('black')
+		a.HorizontalAlignment = HorizontalAlignment.Center
+		a.VerticalAlignment = VerticalAlignment.Center
+		return a
+	}
+	style.Normal = look('text')
+	style.Hover = look('white_hover')
+	button.Style = style
+	button.Text = "II"
+	return button
+}
+
 local function HudButton(modelPath, disabledPath)
 {
 	// Construct Appearance
@@ -151,6 +174,10 @@ class hud : hud_Designer
         local btns = Game.GetManeuvers()
         local container = navbox.GetNavbox(this.Widget, btns)
         local locX = navbox.GetStartX(btns) - 15
+        // slot tambahan untuk Pause: bar dilebarkan satu tombol
+        local slot = navbox.XSpacing + 10
+        locX = locX - slot / 2
+        container.Width = container.Width * (btns.length + 1) / btns.length
         local activeIDS = 0
         for (index, button in ipairs(btns)) {
             local obj = HudButton(button.ActiveModel, button.InactiveModel)
@@ -165,6 +192,12 @@ class hud : hud_Designer
                 activeIDS = index;
             container.AddChild(obj)
         }
+        local pause = PauseButton()
+        pause.Anchor = AnchorKind.TopCenter
+        pause.X = locX
+        pause.Y = navbox.OffsetY
+        pause.OnClick(() => Game.HotspotPressed("Pause"));
+        container.AddChild(pause)
         this.CruiseButton = CruiseButton()
         this.CruiseButton.OnClick(() => Game.HotspotPressed("Cruise"));
         this.CruiseBox = this.Widget.GetElement("actionbox1")
