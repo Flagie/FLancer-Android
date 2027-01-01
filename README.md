@@ -1,41 +1,45 @@
-# FLancer Android
+# FLauncer
 
-Port **percobaan** [Librelancer](https://github.com/Librelancer/Librelancer) (implementasi ulang game *Freelancer*, 2003) untuk Android. Port from Flagie.
+An Android port of [Librelancer](https://github.com/Librelancer/Librelancer), an open-source reimplementation of *Freelancer* (2003). Port by Flagie.
 
-> **Status: belum bisa dimainkan.** Mesin sudah berjalan di HP dan berhasil memuat data game, tetapi tampilan dalam game masih dikerjakan.
+> **Status: playable, work in progress.** The game loads and runs on Android. Touch controls and performance tuning are still to come, so expect bugs.
 
-## Yang dibutuhkan
+## Requirements
 
-- HP Android 7.0 ke atas, arm64, dengan OpenGL ES 3
-- Data game Freelancer asli milikmu sendiri (tidak disertakan di repo maupun APK)
+- Android 7.0 or newer, arm64, with OpenGL ES 3
+- Your own copy of the original Freelancer game data (not included in this repository or the APK)
 
-## Cara pasang
+## Installation
 
-1. Unduh APK terbaru dari [Releases](https://github.com/Flagie/FLancer-Android/releases/latest).
-2. Pasang, lalu buka **FLancer**.
-3. Di launcher, pilih **Impor data (ZIP)**. ZIP harus berisi folder game lengkap, termasuk `EXE/freelancer.ini`.
-4. Tekan **Main**.
+1. Download the latest APK from [Releases](https://github.com/Flagie/FLancer-Android/releases/latest).
+2. Install it and open **FLauncer**.
+3. In the launcher, import your game data as a ZIP file. It must contain the full game folder, including `EXE/freelancer.ini`.
+4. Tap **Play**.
 
-## Fitur launcher
+To return to the launcher, tap **‹ LAUNCHER** at the top of the game screen or use the Android back button.
 
-- Impor data game dari ZIP
-- Bahasa Indonesia / Inggris
-- Log debug, info perangkat, overlay FPS, dan simpan log ke file
+## Launcher features
 
-## Kemajuan
+- Game data import from ZIP, with a progress bar
+- English and Indonesian interface
+- Debug log, device and OpenGL ES information, and log export
 
-- [x] APK dibuild otomatis lewat GitHub Actions
-- [x] SDL3 dan OpenGL ES berjalan
-- [x] Library native arm64
-- [x] Data game berhasil dimuat
-- [ ] Menu utama dan grafis tampil benar
-- [ ] Kontrol sentuh
-- [ ] Suara dan performa
+Some graphics and control settings are not connected to the engine yet.
 
-## Melapor masalah
+## Roadmap
 
-Di launcher buka **Pengaturan > Debug > Simpan log**, lalu lampirkan file-nya di [Issues](https://github.com/Flagie/FLancer-Android/issues) repo ini. Jangan laporkan masalah port Android ke proyek Librelancer asli.
+- [x] Automated APK builds with GitHub Actions
+- [x] SDL3 and OpenGL ES rendering
+- [x] Native arm64 libraries
+- [x] Game data loading and gameplay
+- [ ] Touch controls
+- [ ] Gyroscope flight controls
+- [ ] Performance improvements
 
-## Kredit dan lisensi
+## Reporting problems
 
-Mesin game adalah [Librelancer](https://librelancer.net) oleh Callum McGing dan para kontributor, berlisensi [MIT](LICENSE). Proyek ini tidak berafiliasi dengan Librelancer, Microsoft, maupun Digital Anvil.
+In the launcher, open **Settings > Debug > Save log**, then attach the file to an [issue](https://github.com/Flagie/FLancer-Android/issues) in this repository. Please do not report Android port problems to the upstream Librelancer project.
+
+## Credits and license
+
+The game engine is [Librelancer](https://librelancer.net) by Callum McGing and contributors, released under the [MIT License](LICENSE). This project is not affiliated with Librelancer, Microsoft, or Digital Anvil.
