@@ -1300,6 +1300,8 @@ namespace LibreLancer.Server
             }
         }
 
+        private double zoneLogWait;
+
         private void ApplyDamageZones(double delta)
         {
             for (var i = updatingObjects.Count - 1; i >= 0; i--)
@@ -1310,6 +1312,24 @@ namespace LibreLancer.Server
                     continue;
 
                 var damagePerSecond = GameWorld.ZoneDamageAt(obj.Transform.Position);
+                if (damagePerSecond > 0 && obj.TryGetComponent<SPlayerComponent>(out _))
+                {
+                    var docking = GameWorld.Objects.FirstOrDefault(x =>
+                        x.TryGetComponent<SDockableComponent>(out var d) && d.IsDocking(obj) &&
+                        Vector3.Distance(x.Transform.Position, obj.Transform.Position) < 3000);
+                    zoneLogWait -= delta;
+                    if (zoneLogWait <= 0)
+                    {
+                        zoneLogWait = 1;
+                        FLLog.Info("Zona", $"pemain di zona berbahaya, damage/dtk={damagePerSecond:0} " +
+                            $"docking={docking?.Nickname ?? "-"}");
+                    }
+
+                    // sedang masuk dock: planet di dekat ring tidak boleh menghancurkan kapal
+                    if (docking != null)
+                        continue;
+                }
+
                 if (damagePerSecond > 0)
                     health.DamageZone(damagePerSecond * (float)delta, GameWorld);
             }

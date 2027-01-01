@@ -331,6 +331,8 @@ namespace LibreLancer.Server.Components
         public bool IsQueuedForDock(GameObject ship) =>
             dockQueue.Any(x => x.Ship == ship);
 
+        public bool IsDocking(GameObject ship) => activeDockings.Any(x => x.Ship == ship);
+
         public void StartDock(
             GameObject obj,
             int index,

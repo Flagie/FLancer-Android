@@ -1475,6 +1475,7 @@ namespace LibreLancer.Server
 
         public void Killed()
         {
+            FLLog.Info("Zona", $"{Name} hancur");
             if (Character != null)
             {
                 using var characterTransaction = Character.BeginTransaction();
