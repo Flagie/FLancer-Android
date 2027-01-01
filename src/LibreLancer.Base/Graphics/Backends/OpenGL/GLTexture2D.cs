@@ -63,7 +63,7 @@ internal sealed class GLTexture2D : GLTexture, ITexture2D
             {
                 imageSize = Width * Height * 4;
                 GL.TexImage2D(GL.GL_TEXTURE_2D, 0,
-                    GL.GL_RGBA,
+                    GL.GLES ? GL.GL_BGRA : GL.GL_RGBA,
                     Width, Height, 0,
                     GL.GL_BGRA, GL.GL_UNSIGNED_BYTE, IntPtr.Zero);
             }

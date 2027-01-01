@@ -62,7 +62,7 @@ internal sealed class GLTextureCube : GLTexture, ITextureCube
                 else
                 {
                     GL.TexImage2D(target, 0,
-                        GL.GL_RGBA,
+                        GL.GLES ? GL.GL_BGRA : GL.GL_RGBA,
                         size, size, 0,
                         GL.GL_BGRA, GL.GL_UNSIGNED_BYTE, IntPtr.Zero);
                 }
