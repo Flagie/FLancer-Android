@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using LibreLancer.Data.GameData;
 using LibreLancer.Data.Schema.Pilots;
@@ -20,6 +21,7 @@ namespace LibreLancer.Server.Components
         public GameObject? Escort;
         public Vector3 EscortOffset;
         private bool chasing;
+        private Vector3? holdPoint;
         private double chaseTime;
 
         // Bebas mengejar musuh, tapi balik mengikuti pemimpin kalau sudah terlalu jauh
@@ -28,6 +30,34 @@ namespace LibreLancer.Server.Components
             var leader = Escort!;
             var myPos = Parent.Transform.Position;
             var away = Vector3.Distance(myPos, leader.Transform.Position);
+
+            // pemimpin keluar atau masuk base: lepas formasi dan menyingkir supaya pintu tidak tertutup badan
+            var baseObject = world.Objects.FirstOrDefault(x =>
+                x.TryGetComponent<SDockableComponent>(out var dock) && dock.IsUsingBase(leader));
+            if (baseObject != null)
+            {
+                chasing = false;
+                if (Parent.Formation != null)
+                {
+                    if (Parent.Formation.Contains(Parent))
+                        Parent.Formation.Remove(Parent);
+                    Parent.Formation = null;
+                }
+
+                if (holdPoint == null)
+                {
+                    var outward = myPos - baseObject.Transform.Position;
+                    outward = outward.LengthSquared() > 1 ? Vector3.Normalize(outward) : Vector3.UnitY;
+                    var side = Vector3.Transform(Vector3.UnitX, leader.Transform.Orientation) *
+                               MathF.Sign(EscortOffset.X);
+                    holdPoint = myPos + outward * 250 + side * 300;
+                }
+
+                ap.GotoVec(holdPoint.Value, GotoKind.GotoNoCruise, 1, 50);
+                return;
+            }
+
+            holdPoint = null;
             // pemimpin cruise: tinggalkan musuh dan ikut cruise di sampingnya
             var leaderCruising = leader.TryGetComponent<ShipPhysicsComponent>(out var leaderPhysics) &&
                                  leaderPhysics.EngineState is EngineStates.Cruise or EngineStates.CruiseCharging;

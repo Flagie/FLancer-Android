@@ -563,11 +563,23 @@ namespace LibreLancer.Server
         private readonly Dictionary<Player, List<GameObject>> wingmen = new();
 
         // Wingman menunggu di luar: muncul tiap kali pemain masuk angkasa, hilang saat pemain pergi
-        private void SpawnWingmen(Player player, GameObject leader)
+        private void SpawnWingmen(Player player, GameObject leader, bool waited = false)
         {
             if (WingmanSettings.Count <= 0 || player != Server.LocalPlayer ||
                 !Players.TryGetValue(player, out var current) || current != leader)
                 return;
+            // Jangan muncul selagi pemain masih keluar dari base: kapal bertabrakan di pintu dan tersangkut
+            if (GameWorld.Objects.Any(x => x.TryGetComponent<SDockableComponent>(out var dock) && dock.IsUsingBase(leader)))
+            {
+                DelayAction(() => SpawnWingmen(player, leader, true), 1);
+                return;
+            }
+            if (waited)
+            {
+                // beri jarak dulu dari pintu
+                DelayAction(() => SpawnWingmen(player, leader), 3);
+                return;
+            }
             try
             {
                 var character = player.Character!;

@@ -656,6 +656,13 @@ namespace LibreLancer.Server.Components
             undockers.Add((ship, index));
         }
 
+        // kapal sedang keluar dari, antre, atau masuk ke base ini
+        public bool IsUsingBase(GameObject ship) =>
+            Action.Kind == DockKinds.Base &&
+            (undockers.Any(x => x.Ship == ship) ||
+             activeDockings.Any(x => x.Ship == ship) ||
+             IsQueuedForDock(ship));
+
         public void ReleaseUndockIndex(int index)
         {
             reservedUndockIndices.Remove(index);
