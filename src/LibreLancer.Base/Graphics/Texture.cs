@@ -1,8 +1,9 @@
-﻿// MIT License - Copyright (c) Callum McGing
+// MIT License - Copyright (c) Callum McGing
 // This file is subject to the terms and conditions defined in
 // LICENSE, which is part of this source code package
 
 using System;
+using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.Threading;
 using LibreLancer.Graphics.Backends;
@@ -67,23 +68,46 @@ public abstract class Texture : IDisposable
         if (RealFormat != Format)
         {
             byte[] rgba = new byte[width * height * 4];
-            switch (Format)
+            // tekstur besar dibongkar paralel per baris blok, memakai semua inti CPU
+            if (height >= 128 && width % 4 == 0 && height % 4 == 0)
             {
-                case SurfaceFormat.Dxt1:
-                    S3TC.BlockDecompressImageDXT1(width, height, bytes, rgba);
-                    break;
-                case SurfaceFormat.Dxt3:
-                    S3TC.BlockDecompressImageDXT3(width, height, bytes, rgba);
-                    break;
-                case SurfaceFormat.Dxt5:
-                    S3TC.BlockDecompressImageDXT5(width, height, bytes, rgba);
-                    break;
-                default:
-                    throw new NotImplementedException();
+                var source = bytes.ToArray();
+                var format = Format;
+                int rowBytes = width / 4 * (format == SurfaceFormat.Dxt1 ? 8 : 16);
+                const int BandPixels = 64;
+                Parallel.For(0, (height + BandPixels - 1) / BandPixels, band =>
+                {
+                    int top = band * BandPixels;
+                    Decompress(format, width, Math.Min(BandPixels, height - top),
+                        source.AsSpan(top / 4 * rowBytes), rgba.AsSpan(top * width * 4));
+                });
+            }
+            else
+            {
+                Decompress(Format, width, height, bytes, rgba);
             }
             return rgba;
         }
         return bytes;
+    }
+
+    private static void Decompress(SurfaceFormat format, int width, int height,
+        ReadOnlySpan<byte> blocks, Span<byte> rgba)
+    {
+        switch (format)
+        {
+            case SurfaceFormat.Dxt1:
+                S3TC.BlockDecompressImageDXT1(width, height, blocks, rgba);
+                break;
+            case SurfaceFormat.Dxt3:
+                S3TC.BlockDecompressImageDXT3(width, height, blocks, rgba);
+                break;
+            case SurfaceFormat.Dxt5:
+                S3TC.BlockDecompressImageDXT5(width, height, blocks, rgba);
+                break;
+            default:
+                throw new NotImplementedException();
+        }
     }
 
     static int CalculateSize(int width, int height,

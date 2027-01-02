@@ -1,4 +1,4 @@
-﻿// MIT License - Copyright (c) Callum McGing
+// MIT License - Copyright (c) Callum McGing
 // This file is subject to the terms and conditions defined in
 // LICENSE, which is part of this source code package
 
@@ -145,11 +145,28 @@ public static class DDS
         return GetTexture2D(context, ref header, reader);
     }
 
+    /// <summary>Sisi terpanjang tekstur 2D yang dimuat; 0 = tanpa batas.</summary>
+    public static int MaxSize { get; set; }
+
+    private static int noMipWarnings;
+
     private static Texture2D GetTexture2D(RenderContext context, ref DDS_HEADER header, BinaryReader reader)
     {
         SurfaceFormat fmt;
         int w, h;
         var surface = LoadSurface(ref header, reader, out fmt, out w, out h);
+        // lewati mip terbesar: tanpa S3TC tiap mip yang dilewati = 4x lebih sedikit dibongkar di CPU
+        var skip = 0;
+        while (MaxSize > 0 && Math.Max(w, h) > MaxSize && skip < surface.Length - 1)
+        {
+            skip++;
+            w = Math.Max(1, w / 2);
+            h = Math.Max(1, h / 2);
+        }
+        if (MaxSize > 0 && Math.Max(w, h) > MaxSize && noMipWarnings++ < 20)
+            FLLog.Warning("DDS", $"Tekstur {w}x{h} tanpa mipmap, tidak bisa diperkecil");
+        if (skip > 0)
+            surface = surface[skip..];
         var tex = new Texture2D(context, w, h, surface.Length, fmt);
         for (var i = 0; i < surface.Length; i++)
             tex.SetData(i, null, surface[i]);
