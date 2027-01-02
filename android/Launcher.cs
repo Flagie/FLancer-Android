@@ -155,7 +155,9 @@ public partial class LauncherActivity : Activity
         right.SetPadding(0, Dp(16), Dp(48), Dp(16));
         status = Label("", 14, G.Color.White);
         right.AddView(status);
-        right.AddView(Slant(T("Import data (ZIP)", "Impor data (ZIP)"), false, PickData));
+        // dua cara: baca folder langsung (tanpa menyalin) atau impor ZIP
+        right.AddView(Slant(T("Use game folder", "Pilih folder game"), false, PickGameFolder), Lp(-1, -2, 0, Dp(6)));
+        right.AddView(Slant(T("Import data (ZIP)", "Impor data (ZIP)"), false, PickData), Lp(-1, -2, 0, Dp(6)));
         right.AddView(Label(T("Version ", "Versi ") + PackageManager!.GetPackageInfo(PackageName!, 0)!.VersionName, 12, G.Color.Gray));
         right.AddView(Label(T("Screen ", "Layar ") + ScreenSize(), 12, G.Color.Gray));
 

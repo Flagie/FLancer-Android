@@ -1,1 +1,1 @@
-Daftar alat debug tersembunyi saat Debug mati.
+Tombol Pilih folder game di layar depan.
