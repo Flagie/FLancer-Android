@@ -527,8 +527,24 @@ namespace LibreLancer.Server.Components
 
             dock.Ship.PhysicsComponent!.Collidable = false;
             dock.Ship.PhysicsComponent.Body.Collidable = false;
-            dock.Ship.PhysicsComponent.Body.LinearVelocity =
-                Vector3.Transform(-Vector3.UnitZ, dock.Ship.PhysicsComponent.Body.Orientation) * 80;
+            var forward = Vector3.Transform(-Vector3.UnitZ, dock.Ship.PhysicsComponent.Body.Orientation);
+            var hp = Parent.GetHardpoint(DockPoints[dock.Dock].DockSphere.Hardpoint);
+            if (hp != null)
+            {
+                var mountPos = (hp.Transform * Parent.Transform).Position;
+                var toMount = mountPos - dock.Ship.PhysicsComponent.Body.Position;
+                if (toMount.LengthSquared() > 1)
+                {
+                    forward = Vector3.Normalize(toMount);
+                    var up = MathF.Abs(Vector3.Dot(forward, Vector3.UnitY)) < 0.9f
+                        ? Vector3.UnitY
+                        : Vector3.Transform(Vector3.UnitY, dock.Ship.PhysicsComponent.Body.Orientation);
+                    dock.Ship.PhysicsComponent.Body.SetOrientation(QuaternionEx.LookRotation(-forward, up));
+                    dock.Ship.PhysicsComponent.Body.AngularVelocity = Vector3.Zero;
+                }
+            }
+
+            dock.Ship.PhysicsComponent.Body.LinearVelocity = forward * 80;
 
             if (dock.Ship.TryGetComponent<ShipSteeringComponent>(out var steering))
             {

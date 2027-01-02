@@ -74,8 +74,18 @@ class popup : popup_Designer with Modal
         if (rumorOption != nil) {
             local rumorText = rumorOption.Contents != 0 ? rumorOption.Contents : dialog.Contents;
             e.contents.Visible = rumorText != 0;
-            if (rumorText != 0)
-                e.contents.SetInfocards({ GetInfocard(rumorText) });
+            if (rumorText != 0) {
+                local ic = GetInfocard(rumorText);
+                if (ic != nil)
+                    e.contents.SetInfocards({ ic });
+                else {
+                    local text = StringFromID(rumorText);
+                    if (text != nil && text != "")
+                        e.contents.SetString(text);
+                    else
+                        e.contents.Visible = false;
+                }
+            }
             e.accept.X = 0;
             e.accept.Visible = true;
             e.decline.Visible = false;
@@ -106,8 +116,18 @@ class popup : popup_Designer with Modal
         }
 
         e.contents.Visible = dialog.Contents != 0;
-        if (dialog.Contents != 0)
-            e.contents.SetString(StringFromID(dialog.Contents));
+        if (dialog.Contents != 0) {
+            local text = StringFromID(dialog.Contents);
+            if (text != nil && text != "")
+                e.contents.SetString(text);
+            else {
+                local ic = GetInfocard(dialog.Contents);
+                if (ic != nil)
+                    e.contents.SetInfocards({ ic });
+                else
+                    e.contents.Visible = false;
+            }
+        }
         e.ok_ok.Visible = true;
         e.accept.Visible = false;
         e.decline.Visible = false;
