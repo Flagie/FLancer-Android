@@ -7,3 +7,5 @@ Jendela tawaran misi di bar sekarang ada teksnya.
 Kargo di save terbaca utuh; suara mesin kapal di cutscene.
 
 Pilihan jarak gambar: Dekat / Sedang / Jauh.
+
+Keluar base mengikuti ruas jalur (tidak menukik); log rincian set ruangan.

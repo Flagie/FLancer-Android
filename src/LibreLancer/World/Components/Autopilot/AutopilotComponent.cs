@@ -146,7 +146,7 @@ namespace LibreLancer.World.Components
         }
 
         // hadapkan hidung ke titik di depan pada sumbu dock, supaya kapal merapat ke garis lurusnya
-        protected void FollowAxis(Vector3 end, Vector3 axis, float blend)
+        protected void FollowAxis(Vector3 end, Vector3 axis, float blend, bool level = false)
         {
             var body = Parent.PhysicsComponent!.Body!;
             var remaining = Vector3.Dot(end - body.Position, axis);
@@ -158,7 +158,10 @@ namespace LibreLancer.World.Components
             }
 
             var target = QuaternionEx.LookRotation(Vector3.Normalize(-direction), // sumbu -Z = depan
-                Vector3.Transform(Vector3.UnitY, body.Orientation));
+                // level: sayap diratakan, searah dengan penyeimbang putaran di ShipSteeringComponent
+                level && MathF.Abs(Vector3.Dot(Vector3.Normalize(direction), Vector3.UnitY)) < 0.9f
+                    ? Vector3.UnitY
+                    : Vector3.Transform(Vector3.UnitY, body.Orientation));
             body.SetOrientation(Quaternion.Slerp(body.Orientation, target, blend));
             body.AngularVelocity = Vector3.Zero;
         }
@@ -680,14 +683,16 @@ namespace LibreLancer.World.Components
 
             var targetPoint = (hps[targetHp].Transform * TargetObject!.Transform).Position;
             var arrived = MoveToPoint(time, targetPoint, 25, 0, 1f, false, control, input, world, false);
-            var start = (hps[0].Transform * TargetObject!.Transform).Position;
-            var end = (hps[^1].Transform * TargetObject!.Transform).Position;
+            // ikuti ruas jalur yang sedang dilalui, bukan garis potong dari awal ke akhir:
+            // garis potong membuat hidung kapal menukik kalau jalur keluarnya berbelok
+            var start = (hps[targetHp - 1].Transform * TargetObject!.Transform).Position;
+            var end = targetPoint;
             if ((end - start).LengthSquared() > 1)
             {
                 // kemudi PID bikin kapal oleng: pegang arah mengikuti garis keluar
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
-                FollowAxis(end, Vector3.Normalize(end - start), 0.08f);
+                FollowAxis(end, Vector3.Normalize(end - start), 0.08f, true);
                 var left = targetPoint - Parent.PhysicsComponent!.Body!.Position;
                 arrived = left.Length() <= 60 || Vector3.Dot(left, end - start) <= 0;
             }
@@ -703,6 +708,11 @@ namespace LibreLancer.World.Components
                 return false;
             }
 
+            // MoveToPoint menumpuk nilai PID selama keluar; buang supaya tidak terbawa
+            Component.PitchControl.Reset();
+            Component.YawControl.Reset();
+            Component.OutPitch = 0;
+            Component.OutYaw = 0;
             return true;
         }
     }

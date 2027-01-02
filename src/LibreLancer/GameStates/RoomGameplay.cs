@@ -1115,6 +1115,18 @@ namespace LibreLancer
             var marker = scene.GetObject(currentRoom.PlayerShipPlacement);
             FLLog.Info("CekRuang", $"kapal posisi={playerShip.Transform.Position} penanda={marker?.Translate} " +
                 $"gambar={playerShip.RenderComponent?.GetType().Name ?? "TIDAK ADA"}");
+            // rincian model set ruangan: bagian yang punya mesh, aktif, dan batas jarak gambarnya
+            foreach (var o in scene.AllObjects.Where(x => x.Object?.RenderComponent is Render.ModelRenderer &&
+                                                          x.Name.StartsWith("SET", StringComparison.OrdinalIgnoreCase)))
+            {
+                var mr = (Render.ModelRenderer)o.Object!.RenderComponent!;
+                var parts = mr.Model?.AllParts;
+                FLLog.Info("CekRuang", $"set {o.Name}: bagian={parts?.Length ?? 0} " +
+                    $"mesh={parts?.Count(x => x.Mesh != null) ?? 0} aktif={parts?.Count(x => x.Active) ?? 0} " +
+                    $"radiusMaks={parts?.Max(x => x.Mesh?.Radius ?? 0) ?? 0:0} " +
+                    $"lod={(mr.LODRanges == null ? "-" : string.Join("/", mr.LODRanges))} " +
+                    $"skalaJarak={AssistOptions.DrawScale}");
+            }
             foreach (var o in scene.AllObjects.Where(x => x.Object != null).Take(40))
                 FLLog.Info("CekRuang", $"{o.Name}: posisi={o.Translate} gambar={o.Object!.RenderComponent?.GetType().Name ?? "TIDAK ADA"}");
         }

@@ -45,6 +45,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         // 2 (Jauh) sama dengan bawaan sebelumnya
         AssistOptions.DrawScale = gfx.GetInt("drawdist", 2) switch { 0 => 0.5f, 1 => 0.75f, _ => 1f };
         DebugKit.Log("gfx", $"jarak gambar x{AssistOptions.DrawScale}");
+        DebugKit.Log("dock", "keluar base mengikuti ruas jalur");
         AssistOptions.ModernContacts = gfx.GetInt("contacts", 1) == 1;
         AssistOptions.ContactPosition = gfx.GetInt("contactpos", 0);
         LibreLancer.Game.FrameLimit = gfx.GetInt("fpslimit", 45);
