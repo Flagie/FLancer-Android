@@ -1,3 +1,5 @@
 Pintu tetap terbuka saat keluar base + catatan adegan pendaratan.
 
 - Log diagnosis base: isi ini ruangan [RoomIni], kamera/tempat kapal, dan daftar ruangan tanpa pendaratan [CekBase].
+
+- Wingman berhenti mengejar musuh dan ikut cruise saat pemimpin cruise.

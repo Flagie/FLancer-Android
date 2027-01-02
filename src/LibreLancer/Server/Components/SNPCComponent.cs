@@ -28,7 +28,14 @@ namespace LibreLancer.Server.Components
             var leader = Escort!;
             var myPos = Parent.Transform.Position;
             var away = Vector3.Distance(myPos, leader.Transform.Position);
-            if (chasing)
+            // pemimpin cruise: tinggalkan musuh dan ikut cruise di sampingnya
+            var leaderCruising = leader.TryGetComponent<ShipPhysicsComponent>(out var leaderPhysics) &&
+                                 leaderPhysics.EngineState is EngineStates.Cruise or EngineStates.CruiseCharging;
+            if (leaderCruising)
+            {
+                chasing = false;
+            }
+            else if (chasing)
             {
                 chasing = enemy != null && away < 2500;
             }
