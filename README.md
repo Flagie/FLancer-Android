@@ -47,9 +47,6 @@ These are on by default:
 
 ## Known issues
 
-- Skipping cutscenes may not work and can make sounds repeat.
-- Blue blocks may appear in the top-left corner.
-- Some launcher graphics settings are not connected to the engine yet.
 - The device can get warm during long sessions.
 
 ## Building
