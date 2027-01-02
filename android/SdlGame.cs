@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using LibreLancer;
+using LibreLancer.Graphics;
 using Android.Content;
 using Android.Runtime;
 
@@ -41,12 +42,17 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         GC.KeepAlive(resume);
         var game = new SdlGame(context.FilesDir!.AbsolutePath, DataRoot(context));
         JNIEnv.SetStaticField(cls, field, game.Handle);
+        game.anisotropy = new[] { 0, 4, 8 }[Math.Clamp(gfx.GetInt("filter", 0), 0, 2)];
+        game.antialias = new[] { AntialiasMode.None, AntialiasMode.MSAA2x, AntialiasMode.MSAA4x }[Math.Clamp(gfx.GetInt("aa", 0), 0, 2)];
+        TouchControls.Sensitivity = new[] { 0.7f, 1f, 1.35f, 1.75f }[Math.Clamp(gfx.GetInt("tsens", 1), 0, 3)];
         GC.KeepAlive(game);
         context.StartActivity(new Intent().SetClassName(context, ActivityName.Replace('/', '.')));
     }
 
     readonly string filesDir;
     readonly string? dataRoot;
+    int anisotropy;
+    AntialiasMode antialias;
 
     SdlGame(string filesDir, string? dataRoot)
     {
@@ -92,6 +98,8 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         FLLog.CreateSpewFile(Path.Combine(filesDir, "engine.log"));
         var config = GameConfig.Create(true, () => Path.Combine(filesDir, "librelancer.ini"));
         config.FreelancerPath = root;
+        config.Settings.Anisotropy = anisotropy;
+        config.Settings.Antialias = (int)antialias;
         try
         {
             var engine = new FreelancerGame(config);
@@ -122,7 +130,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             seq = Id("throttleSeq"), fire = Id("fire"), skip = Id("skip"),
             missile = Id("missile"), boost = Id("boost"), cruise = Id("cruiseSeq"), target = Id("targetSeq"),
             cruiseOn = Id("cruiseOn"), hasMissile = Id("hasMissile"), pause = Id("pauseSeq"), guns = Id("gunsOpen"), fdrag = Id("fireDrag"), fx = Id("fireDragX"), fy = Id("fireDragY"),
-            gyroX = Id("gyroX"), gyroY = Id("gyroY"),
+            gyroX = Id("gyroX"), gyroY = Id("gyroY"), padX = Id("padX"), padY = Id("padY"),
             pointX = Id("pointX"), pointY = Id("pointY"), go = Id("gotoSeq"),
             mode = Id("pointMode"), cancel = Id("cancelSeq");
         TouchControls.Sync = () =>
@@ -137,8 +145,8 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             TouchControls.Throttle = JNIEnv.GetStaticIntField(cls, value);
             TouchControls.ThrottleSeq = JNIEnv.GetStaticIntField(cls, seq);
             TouchControls.Fire = JNIEnv.GetStaticIntField(cls, fire) != 0;
-            TouchControls.GyroX = JNIEnv.GetStaticIntField(cls, gyroX);
-            TouchControls.GyroY = JNIEnv.GetStaticIntField(cls, gyroY);
+            TouchControls.GyroX = Math.Clamp(JNIEnv.GetStaticIntField(cls, gyroX) + JNIEnv.GetStaticIntField(cls, padX), -1000, 1000);
+            TouchControls.GyroY = Math.Clamp(JNIEnv.GetStaticIntField(cls, gyroY) + JNIEnv.GetStaticIntField(cls, padY), -1000, 1000);
             TouchControls.Missile = JNIEnv.GetStaticIntField(cls, missile) != 0;
             TouchControls.Boost = JNIEnv.GetStaticIntField(cls, boost) != 0;
             TouchControls.CruiseSeq = JNIEnv.GetStaticIntField(cls, cruise);

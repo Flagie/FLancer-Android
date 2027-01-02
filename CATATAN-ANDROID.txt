@@ -1,3 +1,5 @@
 Perbaikan macet sehabis loading (batas kejar waktu 0,25 detik).
 
 - Batas FPS 30/45/60 di launcher sekarang dipakai mesin (bawaan 45).
+
+- Pengaturan disambungkan: rasio, stretch, filter, AA, sensitivitas sentuh, getar, dan gamepad dasar.

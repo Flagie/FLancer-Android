@@ -129,11 +129,11 @@ namespace LibreLancer
                     return mouse;
                 var center = new Vector2(Game.Width, Game.Height) * 0.5f;
                 if (isLeftDown && leftDownTimer < 0)
-                    return Vector2.Clamp(center + (mouse - dragStart) * DragSensitivity,
+                    return Vector2.Clamp(center + (mouse - dragStart) * (DragSensitivity * TouchControls.Sensitivity),
                         Vector2.Zero, new Vector2(Game.Width, Game.Height));
                 if (TouchControls.FireDrag)
                     return Vector2.Clamp(center + new Vector2(TouchControls.FireDragX, TouchControls.FireDragY) *
-                        (Game.Height / 1000f) * DragSensitivity, Vector2.Zero, new Vector2(Game.Width, Game.Height));
+                        (Game.Height / 1000f) * DragSensitivity * TouchControls.Sensitivity, Vector2.Zero, new Vector2(Game.Width, Game.Height));
                 return center + new Vector2(
                     Game.Width * (TouchControls.GyroX / 2000f),
                     Game.Height * (TouchControls.GyroY / 2000f));

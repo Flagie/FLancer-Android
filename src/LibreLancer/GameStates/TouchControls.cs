@@ -28,6 +28,7 @@ public static class TouchControls
     public static int CancelSeq;
     public static bool CruiseOn;
     public static bool HasMissile;
+    public static float Sensitivity = 1f; // pengali geser stik sentuh, dari launcher
     public static int GyroX; // -1000 (kiri) .. 1000 (kanan)
     public static int GyroY; // -1000 (atas) .. 1000 (bawah)
 

@@ -277,19 +277,17 @@ public partial class LauncherActivity : Activity
             int[] heights = new[] { 0, 1080, 900, 720, 540, 480 }.Where(h => h < tall).ToArray();
             Choice(T("Game resolution", "Resolusi game"), "res_h", 0, heights,
                 heights.Select(h => h == 0 ? T("Native", "Asli") : $"{(int)Math.Round(wide * (double)h / tall) / 2 * 2}x{h}").ToArray());
-            Option(T("Aspect ratio", "Rasio layar"), "aspect", 1, "4:3", "16:9", "20:9", "21:9");
+            Option(T("Aspect ratio", "Rasio layar"), "ratio", 0, T("Screen", "Ikut layar"), "4:3", "16:9", "20:9", "21:9");
             Option(T("Stretch to screen", "Stretch penuh"), "stretch", 1, off, on);
-            Option(T("Smooth scaling", "Gambar halus"), "smooth", 1, off, on);
             Choice(T("FPS limit", "Batas FPS"), "fpslimit", 45, new[] { 30, 45, 60 }, new[] { "30 FPS", "45 FPS", "60 FPS" });
             Option("FPS", "info", 1, off, on);
-            Note(T("Ratio, stretch and smoothing are not connected to the engine yet.",
-                "Rasio, stretch, dan gambar halus belum tersambung ke mesin."));
+            Note(T("Stretch off keeps the ratio with black bars.", "Stretch mati = perbandingan dijaga dengan garis hitam."));
         }
         else if (tab == 1)
         {
-            Option(T("Texture filter", "Filter tekstur"), "filter", 0, off, "1", "2");
+            Option(T("Texture filter", "Filter tekstur"), "filter", 0, off, "4x", "8x");
             Option("Anti-aliasing", "aa", 0, off, "2x", "4x");
-            Note(T("Saved now, used once the engine is connected.", "Disimpan dulu, dipakai setelah mesin disambung."));
+            Note(T("Higher settings can make the phone warmer.", "Setelan tinggi bisa membuat HP lebih panas."));
         }
         else if (tab == 2)
         {
@@ -302,8 +300,7 @@ public partial class LauncherActivity : Activity
             }
             Option(T("Touch stick sensitivity", "Sensitivitas stik sentuh"), "tsens", 1,
                 T("Low", "Rendah"), T("Medium", "Sedang"), T("High", "Tinggi"), T("Max", "Maksimal"));
-            Option(T("Button vibration", "Getar tombol"), "haptic", 0, off, T("Light", "Ringan"), T("Medium", "Sedang"), T("Strong", "Kuat"));
-            Note(T("Used once the engine is connected.", "Dipakai setelah mesin disambung."));
+            Option(T("Button vibration", "Getar tombol"), "haptic", 2, off, T("Light", "Ringan"), T("Medium", "Sedang"), T("Strong", "Kuat"));
             Option(T("Gyro steering", "Kemudi gyro"), "gyro", 0, off, on);
             Option(T("Gyro sensitivity", "Sensitivitas gyro"), "gyrosens", 1,
                 T("Low", "Rendah"), T("Medium", "Sedang"), T("High", "Tinggi"), T("Max", "Maksimal"));

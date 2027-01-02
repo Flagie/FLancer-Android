@@ -217,6 +217,20 @@ class FlancerControls {
         last[1] = e.getRawY();
     }
 
+    // setelan "Getar tombol": 0 mati, 1 ringan, 2 sedang, 3 kuat
+    static int hapticLevel(android.content.Context c) {
+        return c.getSharedPreferences("gfx", android.content.Context.MODE_PRIVATE).getInt("haptic", 2);
+    }
+
+    private static void buzz(android.content.Context c) {
+        int level = hapticLevel(c);
+        Vibrator v = (Vibrator) c.getSystemService(android.content.Context.VIBRATOR_SERVICE);
+        if (level <= 0 || v == null || !v.hasVibrator()) return;
+        int ms = level == 1 ? 10 : level == 2 ? 18 : 30;
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+        else v.vibrate(ms);
+    }
+
     private Button place(Activity activity, Button b, int right, int centerY, int radius) {
         int size = radius * 2 + 24; // ruang untuk cahaya tepi
         add(activity, b, size, size, Gravity.TOP | Gravity.RIGHT, right - size / 2, centerY - size / 2);
@@ -282,6 +296,7 @@ class FlancerControls {
                 if (kind != SKIP && Math.hypot(e.getX() - getWidth() / 2f, e.getY() - getHeight() / 2f)
                         > getWidth() * (kind == FIRE ? 0.36f : 0.46f)) return false;
                 down = true;
+                buzz(getContext());
                 startX = e.getRawX();
                 startY = e.getRawY();
                 if (kind == FIRE) FlancerActivity.fire = 1;
@@ -511,10 +526,12 @@ class FlancerControls {
             int now = value >= 0 ? value * 12 / 1000 : -1 + value * 4 / 1000;
             if (now == notch && !first) return;
             notch = now;
-            if (vibrator == null || !vibrator.hasVibrator()) return;
+            if (vibrator == null || !vibrator.hasVibrator() || hapticLevel(getContext()) <= 0) return;
             boolean full = value >= 1000;
             int ms = value == 0 ? 35 : value < 0 ? 22 : 12 + value * 20 / 1000;
             int strength = value == 0 ? 120 : value < 0 ? 90 : 40 + value * 170 / 1000;
+            int level = hapticLevel(getContext());
+            strength = Math.min(255, level == 1 ? strength / 2 : level == 3 ? strength * 3 / 2 : strength);
             if (Build.VERSION.SDK_INT < 26) {
                 if (full) vibrator.vibrate(new long[] { 0, 45, 60, 70 }, -1);
                 else vibrator.vibrate(ms);

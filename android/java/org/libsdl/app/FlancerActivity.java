@@ -14,6 +14,7 @@ import android.os.Process;
 import android.util.DisplayMetrics;
 import android.view.MotionEvent;
 import android.view.Gravity;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -41,6 +42,9 @@ public class FlancerActivity extends SDLActivity {
     public static volatile int fireDrag, fireDragX, fireDragY;
     public static volatile int pointX = -1, pointY, gotoSeq, pointMode, cancelSeq;
     public static volatile int gyroX, gyroY; // -1000..1000
+    public static volatile int padX, padY; // stik gamepad, -1000..1000
+    private int padHat, padLever;
+    private boolean padTriggerFire, padTriggerBoost;
     private FlancerGyro gyro;
     private FlancerControls controls;
     private int shownState, shownThrottle, shownCruise, shownMissile;
@@ -152,18 +156,28 @@ public class FlancerActivity extends SDLActivity {
 
     // setelan "Resolusi game" di launcher; gambar diperbesar sistem ke layar penuh
     private void applyResolution() {
-        int height = getSharedPreferences("gfx", MODE_PRIVATE).getInt("res_h", 0);
-        if (height <= 0 || mSurface == null) return;
+        android.content.SharedPreferences gfx = getSharedPreferences("gfx", MODE_PRIVATE);
+        int height = gfx.getInt("res_h", 0);
+        int ratio = Math.max(0, Math.min(4, gfx.getInt("ratio", 0))); // 0 = ikut layar
+        boolean stretch = gfx.getInt("stretch", 1) == 1;
+        if (mSurface == null || (height <= 0 && ratio == 0)) return;
         DisplayMetrics m = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(m);
         int wide = Math.max(m.widthPixels, m.heightPixels);
         int tall = Math.min(m.widthPixels, m.heightPixels);
-        if (height >= tall) return;
-        int width = Math.round(wide * (float) height / tall) / 2 * 2;
-        mSurface.getHolder().setFixedSize(width, height);
-        // tanpa ini SurfaceView ikut mengecil ke ukuran gambar (pojok kiri atas)
-        mSurface.setLayoutParams(new android.widget.RelativeLayout.LayoutParams(-1, -1));
-
+        float[] ratios = { wide / (float) tall, 4f / 3f, 16f / 9f, 20f / 9f, 21f / 9f };
+        float aspect = ratios[ratio];
+        int h = height > 0 && height < tall ? height : tall;
+        mSurface.getHolder().setFixedSize(Math.round(h * aspect) / 2 * 2, h);
+        // stretch mati = perbandingan dijaga, sisanya garis hitam
+        int viewW = -1, viewH = -1;
+        if (!stretch && ratio != 0) {
+            viewW = Math.min(wide, Math.round(tall * aspect));
+            viewH = Math.min(tall, Math.round(wide / aspect));
+        }
+        android.widget.RelativeLayout.LayoutParams lp = new android.widget.RelativeLayout.LayoutParams(viewW, viewH);
+        lp.addRule(android.widget.RelativeLayout.CENTER_IN_PARENT);
+        mSurface.setLayoutParams(lp);
     }
 
     @Override
@@ -208,7 +222,81 @@ public class FlancerActivity extends SDLActivity {
             if (event.getAction() == KeyEvent.ACTION_UP) confirmExit();
             return true;
         }
+        if (padActive(event.getSource()) && padKey(event)) return true;
         return super.dispatchKeyEvent(event);
+    }
+
+    // tombol pad hanya diambil saat terbang, di menu dibiarkan seperti biasa
+    private boolean padActive(int source) {
+        boolean pad = (source & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                || (source & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+        return pad && uiState == 1 && controls != null && !controls.isEditing();
+    }
+
+    private boolean padKey(KeyEvent event) {
+        int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        boolean first = down && event.getRepeatCount() == 0;
+        android.content.SharedPreferences gfx = getSharedPreferences("gfx", MODE_PRIVATE);
+        if (gfx.getInt("swap", 0) == 1) {
+            if (code == KeyEvent.KEYCODE_BUTTON_A) code = KeyEvent.KEYCODE_BUTTON_B;
+            else if (code == KeyEvent.KEYCODE_BUTTON_B) code = KeyEvent.KEYCODE_BUTTON_A;
+            else if (code == KeyEvent.KEYCODE_BUTTON_X) code = KeyEvent.KEYCODE_BUTTON_Y;
+            else if (code == KeyEvent.KEYCODE_BUTTON_Y) code = KeyEvent.KEYCODE_BUTTON_X;
+        }
+        switch (code) {
+            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_BUTTON_R2: fire = down ? 1 : 0; break;
+            case KeyEvent.KEYCODE_BUTTON_X:
+            case KeyEvent.KEYCODE_BUTTON_R1: missile = down ? 1 : 0; break;
+            case KeyEvent.KEYCODE_BUTTON_B:
+            case KeyEvent.KEYCODE_BUTTON_L2: boost = down ? 1 : 0; break;
+            case KeyEvent.KEYCODE_BUTTON_Y: if (first) targetSeq++; break;
+            case KeyEvent.KEYCODE_BUTTON_L1: if (first) cruiseSeq++; break;
+            case KeyEvent.KEYCODE_BUTTON_START: if (first) pauseSeq++; break;
+            case KeyEvent.KEYCODE_DPAD_UP: if (first) padThrottle(250); break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: if (first) padThrottle(-250); break;
+            default: return false;
+        }
+        if (first && gfx.getInt("padvibe", 0) == 1) padBuzz();
+        return true;
+    }
+
+    private void padThrottle(int step) {
+        padLever = Math.max(-1000, Math.min(1000, padLever + step));
+        throttle = padLever;
+        throttleSeq++;
+    }
+
+    private void padBuzz() {
+        android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (v != null) v.vibrate(20);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK
+                || e.getActionMasked() != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(e);
+        if (!padActive(e.getSource())) {
+            padX = padY = 0;
+            return super.dispatchGenericMotionEvent(e);
+        }
+        padX = axis(e, MotionEvent.AXIS_X);
+        padY = axis(e, MotionEvent.AXIS_Y);
+        // pelatuk analog
+        boolean r2 = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS)) > 0.4f;
+        boolean l2 = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE)) > 0.4f;
+        if (r2 != padTriggerFire) fire = (padTriggerFire = r2) ? 1 : 0;
+        if (l2 != padTriggerBoost) boost = (padTriggerBoost = l2) ? 1 : 0;
+        int hat = Math.round(e.getAxisValue(MotionEvent.AXIS_HAT_Y));
+        if (hat != padHat && hat != 0) padThrottle(hat < 0 ? 250 : -250);
+        padHat = hat;
+        return true;
+    }
+
+    private static int axis(MotionEvent e, int id) {
+        float v = e.getAxisValue(id);
+        return Math.abs(v) < 0.15f ? 0 : Math.round(v * 1000);
     }
 
     private void confirmExit() {
