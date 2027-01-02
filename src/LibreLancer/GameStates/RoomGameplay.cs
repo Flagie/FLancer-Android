@@ -1101,6 +1101,24 @@ namespace LibreLancer
                 locationAnnouncementDelay = 5;
         }
 
+        // posisi kamera, kapal dan benda adegan setelah ruangan tampil, untuk melacak base yang kosong
+        private double roomCheckDelay;
+
+        private void LogRoomPositions()
+        {
+            if (scene == null)
+                return;
+            var camera = scene.GetObject(currentRoom.Camera);
+            var view = scene.CameraHandle;
+            FLLog.Info("CekRuang", $"kamera ruang={currentRoom.Camera ?? "-"} posisi={camera?.Translate} arah={(camera == null ? null : Vector3.Transform(-Vector3.UnitZ, camera.Rotate))} " +
+                $"fov={camera?.Camera?.FovH} znear={camera?.Camera?.Znear} posisiDipakai={view.Position}");
+            var marker = scene.GetObject(currentRoom.PlayerShipPlacement);
+            FLLog.Info("CekRuang", $"kapal posisi={playerShip.Transform.Position} penanda={marker?.Translate} " +
+                $"gambar={playerShip.RenderComponent?.GetType().Name ?? "TIDAK ADA"}");
+            foreach (var o in scene.AllObjects.Where(x => x.Object != null).Take(40))
+                FLLog.Info("CekRuang", $"{o.Name}: posisi={o.Translate} gambar={o.Object!.RenderComponent?.GetType().Name ?? "TIDAK ADA"}");
+        }
+
         // isi ini ruangan apa adanya (file BINI ikut terbaca), untuk melacak base yang kosong
         private void DumpRoomIni()
         {
@@ -1499,6 +1517,7 @@ namespace LibreLancer
                 scene.SetCamera(currentRoom.Camera);
             }
 
+            roomCheckDelay = 1.5;
             var shipMarker = scene.GetObject(currentRoom.PlayerShipPlacement);
             FLLog.Info("Room", $"kamera={currentRoom.Camera ?? "-"} ada={scene.GetObject(currentRoom.Camera) != null} " +
                 $"tempatKapal={currentRoom.PlayerShipPlacement ?? "-"} ada={shipMarker != null}");
@@ -1599,6 +1618,9 @@ namespace LibreLancer
 
         public override void Update(double delta)
         {
+            if (roomCheckDelay > 0 && (roomCheckDelay -= delta) <= 0)
+                LogRoomPositions();
+
             waitObjectiveFrames--;
 
             if (waitObjectiveFrames < 0)
