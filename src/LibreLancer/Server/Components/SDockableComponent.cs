@@ -219,7 +219,7 @@ namespace LibreLancer.Server.Components
                 }
             }
 
-            if ((targetPos - pos).Length() < (DockPoints[i].DockSphere.Radius + rad))
+            if ((targetPos - pos).Length() <= (DockPoints[i].DockSphere.Radius + rad))
             {
                 return true;
             }

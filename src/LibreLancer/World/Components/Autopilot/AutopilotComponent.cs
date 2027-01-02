@@ -243,11 +243,17 @@ namespace LibreLancer.World.Components
             if (distanceSatisfied)
                 return true;
 
-            if (Behavior != AutopilotBehaviors.Undock && Component.AvoidanceEnabled)
+            if (Behavior != AutopilotBehaviors.Undock &&
+                Component.AvoidanceEnabled &&
+                !(Behavior == AutopilotBehaviors.Dock && !includeTargetRadius && distance < 300f))
             {
                 var avoidancePlan = avoidance.GetPlan(world, Parent, TargetObject, point, targetRadius + radius + range,
                     time);
                 Component.SetAutopilotStrafe(avoidancePlan.Strafe, avoidancePlan.StrafeVector);
+            }
+            else if (Behavior == AutopilotBehaviors.Dock)
+            {
+                Component.SetAutopilotStrafe(StrafeControls.None, Vector2.Zero);
             }
 
             var directionSatisfied = turnDirection is { } direction
@@ -465,7 +471,11 @@ namespace LibreLancer.World.Components
                 tradelaneHardpoint ??= hp.Name;
             }
 
-            var radius = isTradelane || lastTargetHp == 2 ? dock.GetTriggerRadius(dockIndex) : 5;
+            var radius = isTradelane
+                ? dock.GetTriggerRadius(dockIndex)
+                : lastTargetHp == 2
+                    ? 0f
+                    : 5f;
             var targetPoint = ((isTradelane
                     ? hp.TransformNoRotate
                     : hp.Transform) * TargetObject!.Transform).Position;

@@ -1,3 +1,1 @@
-Log mati = benar-benar mati (perf dan log mesin).
-02-01-2027: trade lane tidak gondal-gandul, masuk docking ring lewat tengah lubang.
-02-01-2027: penanda waypoint ungu tajam (digambar garis).
+Perbaikan docking dipindah ke folder src yang benar.
