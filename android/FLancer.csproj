@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\src\LibreLancer\LibreLancer.csproj" />
     <AndroidNativeLibrary Include="native\arm64-v8a\*.so" Abi="arm64-v8a" />
+    <AndroidEnvironment Include="env.txt" />
     <AndroidJavaSource Remove="java\**\*.java" />
     <AndroidLibrary Update="java\sdl3.jar" Bind="false" />
   </ItemGroup>

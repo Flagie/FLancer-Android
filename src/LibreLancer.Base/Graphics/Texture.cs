@@ -71,16 +71,26 @@ public abstract class Texture : IDisposable
             // tekstur besar dibongkar paralel per baris blok, memakai semua inti CPU
             if (height >= 128 && width % 4 == 0 && height % 4 == 0)
             {
-                var source = bytes.ToArray();
                 var format = Format;
                 int rowBytes = width / 4 * (format == SurfaceFormat.Dxt1 ? 8 : 16);
+                int length = bytes.Length;
                 const int BandPixels = 64;
-                Parallel.For(0, (height + BandPixels - 1) / BandPixels, band =>
+                // dibaca lewat pointer supaya tidak menyalin data tekstur (menambah beban GC)
+                unsafe
                 {
-                    int top = band * BandPixels;
-                    Decompress(format, width, Math.Min(BandPixels, height - top),
-                        source.AsSpan(top / 4 * rowBytes), rgba.AsSpan(top * width * 4));
-                });
+                    fixed (byte* pinned = bytes)
+                    {
+                        var address = (IntPtr)pinned;
+                        Parallel.For(0, (height + BandPixels - 1) / BandPixels, band =>
+                        {
+                            int top = band * BandPixels;
+                            int offset = top / 4 * rowBytes;
+                            Decompress(format, width, Math.Min(BandPixels, height - top),
+                                new ReadOnlySpan<byte>((byte*)address + offset, length - offset),
+                                rgba.AsSpan(top * width * 4));
+                        });
+                    }
+                }
             }
             else
             {

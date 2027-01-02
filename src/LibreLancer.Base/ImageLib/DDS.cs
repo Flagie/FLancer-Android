@@ -152,21 +152,29 @@ public static class DDS
 
     private static Texture2D GetTexture2D(RenderContext context, ref DDS_HEADER header, BinaryReader reader)
     {
+        // mip besar yang tidak dipakai dilompati saja, tidak dibaca ke memori
+        var skip = 0;
+        var format = GetSurfaceFormat(ref header);
+        if (MaxSize > 0 && format is SurfaceFormat.Dxt1 or SurfaceFormat.Dxt3 or SurfaceFormat.Dxt5 &&
+            (CheckFlag(header.dwCaps, DDSCAPS_MIPMAP) || CheckFlag(header.dwFlags, DDSD_MIPMAPCOUNT)))
+        {
+            int side = (int)Math.Max(header.dwWidth, header.dwHeight);
+            while (side > MaxSize && skip < (int)header.dwMipMapCount - 1)
+            {
+                skip++;
+                side /= 2;
+            }
+        }
         SurfaceFormat fmt;
         int w, h;
-        var surface = LoadSurface(ref header, reader, out fmt, out w, out h);
-        // lewati mip terbesar: tanpa S3TC tiap mip yang dilewati = 4x lebih sedikit dibongkar di CPU
-        var skip = 0;
-        while (MaxSize > 0 && Math.Max(w, h) > MaxSize && skip < surface.Length - 1)
+        var surface = LoadSurface(ref header, reader, out fmt, out w, out h, skip);
+        for (var i = 0; i < skip; i++)
         {
-            skip++;
             w = Math.Max(1, w / 2);
             h = Math.Max(1, h / 2);
         }
         if (MaxSize > 0 && Math.Max(w, h) > MaxSize && noMipWarnings++ < 20)
             FLLog.Warning("DDS", $"Tekstur {w}x{h} tanpa mipmap, tidak bisa diperkecil");
-        if (skip > 0)
-            surface = surface[skip..];
         var tex = new Texture2D(context, w, h, surface.Length, fmt);
         for (var i = 0; i < surface.Length; i++)
             tex.SetData(i, null, surface[i]);
@@ -293,7 +301,8 @@ public static class DDS
         throw new NotSupportedException("Pixel Format (FourCC " + header.ddspf.dwFourCC + ")");
     }
 
-    private static byte[][] LoadSurface(ref DDS_HEADER header, BinaryReader reader, out SurfaceFormat fmt, out int width, out int height)
+    private static byte[][] LoadSurface(ref DDS_HEADER header, BinaryReader reader, out SurfaceFormat fmt, out int width, out int height,
+        int skip = 0)
     {
         width = (int)header.dwWidth;
         height = (int)header.dwHeight;
@@ -307,6 +316,16 @@ public static class DDS
         for (var i = 0; i < mipMapCount; i++)
         {
             var bytes = GetSurfaceBytes(ref header, w, h);
+            if (i < skip) // hanya untuk DXT, ukuran di file = bytes
+            {
+                if (reader.BaseStream.CanSeek)
+                    reader.BaseStream.Seek(bytes, SeekOrigin.Current);
+                else
+                    reader.ReadBytes(bytes);
+                w = Math.Max(1, w / 2);
+                h = Math.Max(1, h / 2);
+                continue;
+            }
             byte[] data;
             if (fmt == SurfaceFormat.Bgra8 && header.ddspf.dwRGBBitCount == 24)
             {
