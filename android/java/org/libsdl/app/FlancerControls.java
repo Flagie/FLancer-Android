@@ -96,7 +96,7 @@ class FlancerControls {
         for (int i = 0; i < views.length; i++) {
             View v = views[i];
             float x = v.getLeft() + v.getTranslationX() + v.getWidth() / 2f;
-            column[i] = x > left && v != flight[5]; // tombol jeda di atas tidak ikut
+            column[i] = x > left;
             if (!column[i]) continue;
             float y = v.getTop() + v.getTranslationY() + lifted;
             need = Math.max(need, y + v.getHeight() - top);

@@ -1,1 +1,1 @@
-Tombol Pilih folder game di layar depan.
+Perbaikan crash saat masuk game (FlancerControls.lift).
