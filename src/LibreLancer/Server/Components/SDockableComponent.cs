@@ -219,7 +219,12 @@ namespace LibreLancer.Server.Components
                 }
             }
 
-            if ((targetPos - pos).Length() <= (DockPoints[i].DockSphere.Radius + rad))
+            var reach = DockPoints[i].DockSphere.Radius + rad;
+            // pemain masuk base lebih awal, supaya kapal tidak sampai mentok ujung lorong
+            if (Action.Kind == DockKinds.Base && !IsDockingRingIndex(i) && obj.TryGetComponent<SPlayerComponent>(out _))
+                reach = MathF.Max(reach, 60);
+
+            if ((targetPos - pos).Length() <= reach)
             {
                 return true;
             }
