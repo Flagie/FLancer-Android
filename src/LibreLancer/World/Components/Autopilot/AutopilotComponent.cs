@@ -634,6 +634,7 @@ namespace LibreLancer.World.Components
         private double totalTime = 0.0;
         private double delay = initialDelay;
         private int targetHp = 1;
+        private Hardpoint[]? cachedHps;
 
         public override void ImGuiDebug()
         {
@@ -680,7 +681,7 @@ namespace LibreLancer.World.Components
                 return true; // finished
             }
 
-            var hps = docking!.GetDockHardpoints(Parent.PhysicsComponent!.Body!.Position, index).Reverse().ToArray();
+            var hps = cachedHps ??= docking!.GetDockHardpoints(Parent.PhysicsComponent!.Body!.Position, index).Reverse().ToArray();
             if (hps.Length < 2)
             {
                 var info = docking.GetUndockInfo(index);
