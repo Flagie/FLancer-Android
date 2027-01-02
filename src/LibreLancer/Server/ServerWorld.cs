@@ -1584,7 +1584,7 @@ namespace LibreLancer.Server
             }
 
             // Send data to players (only build UpdatePackerInstance when a multiplayer player needs it)
-            UpdatePackerInstance? pk = null;
+            UpdatePacker.UpdatePackerInstance? pk = null;
 
             foreach (var player in Players)
             {
