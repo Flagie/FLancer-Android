@@ -1,1 +1,1 @@
-Log layout dan marker, potong panel senjata HD.
+Log mati = benar-benar mati (perf dan log mesin).

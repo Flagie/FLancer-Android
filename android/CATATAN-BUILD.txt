@@ -1,1 +1,1 @@
-Log layout dan marker.
+Log mati tidak menulis apa pun.

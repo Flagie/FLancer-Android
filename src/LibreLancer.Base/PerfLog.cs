@@ -23,6 +23,9 @@ public static class PerfLog
             $"rata {(Count > 0 ? Sum / Count : 0):0.0} maks {Max:0} lambat {Slow}";
     }
 
+    // mati kalau Debug di launcher mati: tidak mengukur dan tidak menulis apa pun
+    public static bool Enabled;
+
     private static readonly object sync = new();
     private static Stat update, draw, swap, server;
     private static readonly Stopwatch window = Stopwatch.StartNew();
@@ -31,11 +34,13 @@ public static class PerfLog
 
     public static void Server(double ms)
     {
+        if (!Enabled) return;
         lock (sync) server.Add(ms);
     }
 
     public static void Frame(double updateMs, double drawMs, double swapMs)
     {
+        if (!Enabled) return;
         lock (sync)
         {
             update.Add(updateMs);

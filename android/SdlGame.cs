@@ -20,6 +20,10 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         LibreLancer.Interface.UiDebug.ScreenName = debug.GetBoolean("all", false);
         LibreLancer.Interface.UiDebug.Dialog = debug.GetBoolean("all", false);
         LibreLancer.Interface.UiDebug.Touch = debug.GetBoolean("all", false);
+        var logging = debug.GetBoolean("all", false);
+        LibreLancer.PerfLog.Enabled = logging;
+        // log mati: hanya error mesin yang masih dicatat
+        FLLog.MinimumSeverity = logging ? LogSeverity.Info : LogSeverity.Error;
 
         var gfx = context.GetSharedPreferences("gfx", FileCreationMode.Private)!;
         // "Tekstur hemat": batasi tekstur besar (mod HD) ke 1024 piksel
@@ -97,7 +101,8 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         if (root == null) { DebugKit.Log("game", "data tidak ditemukan, pilih folder game atau impor ZIP dulu"); return; }
         DebugKit.Log("game", $"data: {root}");
 
-        FLLog.CreateSpewFile(Path.Combine(filesDir, "engine.log"));
+        if (LibreLancer.PerfLog.Enabled)
+            FLLog.CreateSpewFile(Path.Combine(filesDir, "engine.log"));
         var config = GameConfig.Create(true, () => Path.Combine(filesDir, "librelancer.ini"));
         config.FreelancerPath = root;
         config.Settings.Anisotropy = anisotropy;
