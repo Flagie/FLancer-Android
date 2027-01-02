@@ -22,7 +22,7 @@ public static class DebugKit
     public static void Init(Context c)
     {
         file = Path.Combine(c.FilesDir!.AbsolutePath, "flancer.log");
-        Enabled = c.GetSharedPreferences("debug", FileCreationMode.Private)!.GetBoolean("on", true);
+        Enabled = c.GetSharedPreferences("debug", FileCreationMode.Private)!.GetBoolean("all", false);
         if (hooked) return;
         hooked = true;
         // Crash selalu dicatat, walau log biasa dimatikan

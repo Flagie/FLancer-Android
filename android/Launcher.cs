@@ -197,7 +197,7 @@ public partial class LauncherActivity : Activity
         }
         status = Label("", 14, G.Color.White);
 
-        void Row(string name, string value, Action run)
+        void Row(string name, string value, Action run, bool highlight = false)
         {
             var r = new LinearLayout(this);
             r.SetGravity(GravityFlags.CenterVertical);
@@ -208,7 +208,7 @@ public partial class LauncherActivity : Activity
             shape.SetCornerRadius(Dp(8));
             r.Background = shape;
             r.AddView(Label(name, 16, G.Color.White), Lp(0, -2, 1));
-            r.AddView(Slant(value, false, run), Lp(Dp(216), -2));
+            r.AddView(Slant(value, highlight, run), Lp(Dp(216), -2));
             rows.AddView(r, Lp(-1, -2, 0, Dp(6)));
         }
         void Toggle(string name, ISharedPreferences p, string key, bool def, Action<bool>? after = null)
@@ -334,23 +334,24 @@ public partial class LauncherActivity : Activity
         }
         else
         {
-            Toggle(T("Debug log", "Log debug"), debug, "on", true, v => DebugKit.Enabled = v);
-            Toggle(T("UI inspector", "Inspeksi UI"), debug, "ui_inspect", false);
-            Toggle(T("Screen name", "Nama layar"), debug, "ui_screen", false);
-            Toggle(T("Dialog log", "Log dialog"), debug, "ui_dialog", false);
-            Toggle(T("Show touch", "Posisi sentuhan"), debug, "ui_touch", false);
-            Row(T("Device info", "Info perangkat"), T("Show", "Lihat"), () => Show("Info", DebugKit.DeviceInfo(this)));
-            Row("OpenGL ES", T("Show", "Lihat"), () => Show("OpenGL ES", DebugKit.GpuInfo(true)));
-            Row(T("Sound test", "Tes suara"), T("Play", "Putar"), async () => Toast(await DebugAudio.TestTone()));
-            Row(T("Audio status", "Status audio"), T("Show", "Lihat"), () => Show("Audio", DebugAudio.Status(this)));
-            Row("Log", T("Show", "Lihat"), () =>
+            // satu tombol untuk semua: log, inspeksi UI, nama layar, log dialog, posisi sentuhan
+            Toggle("Debug", debug, "all", false, v => DebugKit.Enabled = v);
+            // daftar alat debug hanya tampil saat Debug dinyalakan
+            if (debug.GetBoolean("all", false))
             {
-                var t = DebugKit.Report(this);
-                Show("Log", t.Length > 20000 ? t[^20000..] : t);
-            });
-            Row(T("Save log", "Simpan log"), T("Save", "Simpan"), SaveReport);
-            Row(T("Clear log", "Hapus log"), T("Clear", "Hapus"), () => { DebugKit.Clear(); Toast("OK"); });
-            Row(T("Crash test", "Tes crash"), "Crash", () => throw new InvalidOperationException("Tes crash dari launcher"));
+                Row(T("Device info", "Info perangkat"), T("Show", "Lihat"), () => Show("Info", DebugKit.DeviceInfo(this)));
+                Row("OpenGL ES", T("Show", "Lihat"), () => Show("OpenGL ES", DebugKit.GpuInfo(true)));
+                Row(T("Sound test", "Tes suara"), T("Play", "Putar"), async () => Toast(await DebugAudio.TestTone()));
+                Row(T("Audio status", "Status audio"), T("Show", "Lihat"), () => Show("Audio", DebugAudio.Status(this)));
+                Row("Log", T("Show", "Lihat"), () =>
+                {
+                    var t = DebugKit.Report(this);
+                    Show("Log", t.Length > 20000 ? t[^20000..] : t);
+                });
+                Row(T("Save log", "Simpan log"), T("Save", "Simpan"), SaveReport, true);
+                Row(T("Clear log", "Hapus log"), T("Clear", "Hapus"), () => { DebugKit.Clear(); Toast("OK"); });
+                Row(T("Crash test", "Tes crash"), "Crash", () => throw new InvalidOperationException("Tes crash dari launcher"));
+            }
         }
 
         var body = new LinearLayout(this);

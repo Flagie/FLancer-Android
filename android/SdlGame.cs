@@ -15,10 +15,10 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     public static void Start(Context context)
     {
         var debug = context.GetSharedPreferences("debug", FileCreationMode.Private)!;
-        LibreLancer.Interface.UiDebug.Inspect = debug.GetBoolean("ui_inspect", false);
-        LibreLancer.Interface.UiDebug.ScreenName = debug.GetBoolean("ui_screen", false);
-        LibreLancer.Interface.UiDebug.Dialog = debug.GetBoolean("ui_dialog", false);
-        LibreLancer.Interface.UiDebug.Touch = debug.GetBoolean("ui_touch", false);
+        LibreLancer.Interface.UiDebug.Inspect = debug.GetBoolean("all", false);
+        LibreLancer.Interface.UiDebug.ScreenName = debug.GetBoolean("all", false);
+        LibreLancer.Interface.UiDebug.Dialog = debug.GetBoolean("all", false);
+        LibreLancer.Interface.UiDebug.Touch = debug.GetBoolean("all", false);
 
         var gfx = context.GetSharedPreferences("gfx", FileCreationMode.Private)!;
         AssistOptions.AutoAim = gfx.GetInt("autoaim", 1) == 1;

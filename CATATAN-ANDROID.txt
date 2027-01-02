@@ -1,3 +1,1 @@
-TEMBAK bisa digeser untuk membidik; tombol naik saat panel senjata dibuka; fix build 94.
-
-- Posisi bawaan tombol sentuh disesuaikan dengan tata letak pemilik (layout4).
+Daftar alat debug tersembunyi saat Debug mati.

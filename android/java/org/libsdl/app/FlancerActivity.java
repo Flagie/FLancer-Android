@@ -217,9 +217,12 @@ public class FlancerActivity extends SDLActivity {
             return;
         }
         if (exitDialog != null && exitDialog.isShowing()) return;
+        // "Simpan log" hanya muncul kalau Debug dinyalakan di launcher
+        Runnable saveLog = null;
+        if (getSharedPreferences("debug", MODE_PRIVATE).getBoolean("all", false)) saveLog = this::pickLogFile;
         exitDialog = FlancerExitDialog.create(this,
                 () -> startActivity(new Intent(this, RestartActivity.class).putExtra("pid", Process.myPid())),
-                this::pickLogFile,
+                saveLog,
                 () -> controls.startEdit(this));
         exitDialog.show();
     }
