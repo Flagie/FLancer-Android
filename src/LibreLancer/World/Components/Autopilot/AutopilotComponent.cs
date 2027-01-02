@@ -698,6 +698,7 @@ namespace LibreLancer.World.Components
                 Component.YawControl.Reset();
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
+                SetThrottle(1f, control, input);
                 body.SetOrientation(Quaternion.Slerp(body.Orientation, QuaternionEx.LookRotation(-dir, up), 0.35f));
                 body.AngularVelocity = Vector3.Zero;
                 body.LinearVelocity = dir * 80f;
