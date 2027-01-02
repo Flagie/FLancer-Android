@@ -20,7 +20,7 @@ namespace FLancer;
     Theme = "@android:style/Theme.Material.NoActionBar.Fullscreen")]
 public partial class LauncherActivity : Activity
 {
-    const int PickZip = 1, SaveLog = 2;
+    const int PickFolder = 20, PickZip = 1, SaveLog = 2;
     TextView status = null!;
     bool busy;
     string GameDir => Path.Combine(FilesDir!.AbsolutePath, "freelancer");
@@ -320,7 +320,13 @@ public partial class LauncherActivity : Activity
         else if (tab == 4)
         {
             rows.AddView(status);
-            Row(T("Game data", "Data game"), T("Import ZIP", "Impor ZIP"), PickData);
+            Row(T("Game folder", "Folder game"), T("Choose", "Pilih folder"), PickGameFolder);
+            if (SdlGame.ChosenFolder(this) is { } chosen)
+            {
+                Note((SdlGame.DataRoot(this)?.StartsWith(chosen) == true ? "" : T("NOT READABLE: ", "TIDAK TERBACA: ")) + chosen);
+                Row(T("Stop using folder", "Berhenti pakai folder"), T("Remove", "Lepas"), () => SetFolder(null));
+            }
+            Row(T("Game data (ZIP)", "Data game (ZIP)"), T("Import ZIP", "Impor ZIP"), PickData);
             Note(T($"Save game: {SaveFiles().Length} file", $"Save game: {SaveFiles().Length} file"));
             Row(T("All saves", "Semua save"), T("Export ZIP", "Ekspor ZIP"), ExportSavesZip);
             Row(T("One save", "Satu save"), T("Export file", "Ekspor file"), ExportSaveFile);
@@ -358,6 +364,48 @@ public partial class LauncherActivity : Activity
         return page;
     }
 
+    // baca langsung dari memori internal / kartu SD butuh izin "Akses semua file"
+    void PickGameFolder()
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            if (!Android.OS.Environment.IsExternalStorageManager)
+            {
+                Toast(T("Allow file access, then tap again", "Izinkan akses file, lalu ketuk lagi"));
+                StartActivity(new Intent(Android.Provider.Settings.ActionManageAppAllFilesAccessPermission,
+                    Android.Net.Uri.Parse("package:" + PackageName)));
+                return;
+            }
+        }
+        else if (CheckSelfPermission(Android.Manifest.Permission.ReadExternalStorage) != Permission.Granted)
+        {
+            RequestPermissions(new[] { Android.Manifest.Permission.ReadExternalStorage }, PickFolder);
+            return;
+        }
+
+        StartActivityForResult(new Intent(Intent.ActionOpenDocumentTree), PickFolder);
+    }
+
+    // ubah alamat dari pemilih folder Android menjadi alamat folder biasa
+    static string? FolderPath(Android.Net.Uri uri)
+    {
+        if (uri.Authority != "com.android.externalstorage.documents") return null;
+        var parts = Android.Provider.DocumentsContract.GetTreeDocumentId(uri)!.Split(':', 2);
+        if (parts.Length != 2) return null;
+        var root = parts[0] == "primary"
+            ? Android.OS.Environment.ExternalStorageDirectory!.AbsolutePath
+            : "/storage/" + parts[0];
+        return parts[1].Length == 0 ? root : root + "/" + parts[1];
+    }
+
+    void SetFolder(string? folder)
+    {
+        var edit = GetSharedPreferences("data", FileCreationMode.Private)!.Edit()!;
+        if (folder == null) edit.Remove("folder"); else edit.PutString("folder", folder);
+        edit.Apply();
+        Build();
+    }
+
     void PickData()
     {
         var i = new Intent(Intent.ActionOpenDocument);
@@ -377,8 +425,7 @@ public partial class LauncherActivity : Activity
 
     void Refresh()
     {
-        bool found = Directory.Exists(GameDir) && Directory.EnumerateFiles(GameDir, "*", SearchOption.AllDirectories)
-            .Any(f => Path.GetFileName(f).Equals("freelancer.ini", StringComparison.OrdinalIgnoreCase));
+        bool found = SdlGame.DataRoot(this) != null;
         status.Text = found ? T("Game data: found", "Data game: ADA") : T("No game data yet", "Data game: BELUM ADA");
     }
 
@@ -395,7 +442,15 @@ public partial class LauncherActivity : Activity
         if (request != ImportSaves && uri == null) return; // pilih banyak file: Data kosong
         try
         {
-            if (request == ImportSaves)
+            if (request == PickFolder)
+            {
+                var folder = FolderPath(uri!);
+                if (folder == null || SdlGame.FindData(folder) == null)
+                    Toast(T("EXE/freelancer.ini not found in that folder", "EXE/freelancer.ini tidak ada di folder itu"));
+                else
+                    SetFolder(folder);
+            }
+            else if (request == ImportSaves)
                 ReadSaves(data);
             else if (request is ExportAll or ExportOne)
                 WriteSaves(request, uri!);

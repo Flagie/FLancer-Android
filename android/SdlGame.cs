@@ -38,14 +38,31 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         JNIEnv.SetStaticField(cls, JNIEnv.GetStaticFieldID(cls, "resumeSound", "Ljava/lang/Runnable;"), resume.Handle);
         GC.KeepAlive(pause);
         GC.KeepAlive(resume);
-        var game = new SdlGame(context.FilesDir!.AbsolutePath);
+        var game = new SdlGame(context.FilesDir!.AbsolutePath, DataRoot(context));
         JNIEnv.SetStaticField(cls, field, game.Handle);
         GC.KeepAlive(game);
         context.StartActivity(new Intent().SetClassName(context, ActivityName.Replace('/', '.')));
     }
 
     readonly string filesDir;
-    SdlGame(string filesDir) => this.filesDir = filesDir;
+    readonly string? dataRoot;
+
+    SdlGame(string filesDir, string? dataRoot)
+    {
+        this.filesDir = filesDir;
+        this.dataRoot = dataRoot;
+    }
+
+    public static string? ChosenFolder(Context context) =>
+        context.GetSharedPreferences("data", FileCreationMode.Private)!.GetString("folder", null);
+
+    // folder pilihan pemain didahulukan (dibaca langsung), kalau tidak ada pakai hasil impor ZIP
+    public static string? DataRoot(Context context)
+    {
+        var folder = ChosenFolder(context);
+        return (folder == null ? null : FindData(folder)) ??
+               FindData(Path.Combine(context.FilesDir!.AbsolutePath, "freelancer"));
+    }
 
     public void Run()
     {
@@ -67,8 +84,8 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         // harus diisi sebelum kelas Platform milik mesin dipakai pertama kali
         Android.Systems.Os.Setenv("librelancer_renderer", "gles", true);
 
-        var root = FindData(Path.Combine(filesDir, "freelancer"));
-        if (root == null) { DebugKit.Log("game", "data tidak ditemukan, impor ZIP dulu"); return; }
+        var root = dataRoot;
+        if (root == null) { DebugKit.Log("game", "data tidak ditemukan, pilih folder game atau impor ZIP dulu"); return; }
         DebugKit.Log("game", $"data: {root}");
 
         FLLog.CreateSpewFile(Path.Combine(filesDir, "engine.log"));
@@ -141,10 +158,13 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     }
 
     // ZIP bisa punya folder pembungkus, jadi cari EXE/freelancer.ini
-    static string? FindData(string dir)
+    public static string? FindData(string dir)
     {
         if (!Directory.Exists(dir)) return null;
-        foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+        // dibatasi 4 tingkat dan folder terkunci dilewati, supaya aman di penyimpanan bersama
+        var options = new EnumerationOptions
+            { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true };
+        foreach (var file in Directory.EnumerateFiles(dir, "*", options))
         {
             var exe = Path.GetDirectoryName(file)!;
             if (Path.GetFileName(file).Equals("freelancer.ini", StringComparison.OrdinalIgnoreCase) &&
