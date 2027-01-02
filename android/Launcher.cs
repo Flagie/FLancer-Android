@@ -107,7 +107,6 @@ public partial class LauncherActivity : Activity
     {
         var page = Column();
         page.SetBackgroundColor(G.Color.Rgb(18, 18, 18));
-        page.AddView(new ShipStrip(this), Lp(-1, Dp(20)));
         page.AddView(settings ? Settings() : Home(), Lp(-1, 0, 1));
         SetContentView(page);
         Refresh();
@@ -128,7 +127,13 @@ public partial class LauncherActivity : Activity
         var left = Column();
         left.SetGravity(GravityFlags.CenterVertical);
         left.SetPadding(Dp(56), Dp(16), Dp(24), Dp(16));
-        left.AddView(Label("FLANCER", 34, Accent, true), Lp(-1, -2, 0, Dp(2)));
+        // judul mengikuti data game yang terpasang
+        var data = SdlGame.DataRoot(this);
+        var title = data == null ? "FLANCER"
+            : DataName(data).Contains("HD", StringComparison.OrdinalIgnoreCase) ? "FREELANCER HD" : "FREELANCER VANILLA";
+        var titleLp = Lp(-2, -2);
+        titleLp.LeftMargin = -Dp(14); // ruang cahaya, huruf tetap sejajar tombol
+        left.AddView(new GlowTitle(this, title), titleLp);
         left.AddView(new GoldBadge(this, "PORT FROM FLAGIE"), Lp(-2, -2, 0, Dp(18)));
         var play = Slant(T("Play", "Main"), true, () => SdlGame.Start(this));
         play.Gravity = GravityFlags.Start | GravityFlags.CenterVertical;
@@ -152,9 +157,10 @@ public partial class LauncherActivity : Activity
 
         var right = Column();
         right.SetGravity(GravityFlags.Bottom | GravityFlags.End);
-        right.SetPadding(0, Dp(16), Dp(48), Dp(16));
+        right.SetPadding(0, Dp(16), Dp(20), Dp(10));
         status = Label("", 14, G.Color.White);
-        right.AddView(status);
+        status.Gravity = GravityFlags.End;
+        status.SetShadowLayer(Dp(3), 0, Dp(1), G.Color.Black);
         // tombol impor hanya selama data belum ada; ganti data lewat Pengaturan > Data
         if (SdlGame.DataRoot(this) == null)
         {
@@ -162,8 +168,16 @@ public partial class LauncherActivity : Activity
             right.AddView(Slant(T("Use game folder", "Pilih folder game"), false, PickGameFolder), Lp(-1, -2, 0, Dp(6)));
             right.AddView(Slant(T("Import data (ZIP)", "Impor data (ZIP)"), false, PickData), Lp(-1, -2, 0, Dp(6)));
         }
-        right.AddView(Label(T("Version ", "Versi ") + PackageManager!.GetPackageInfo(PackageName!, 0)!.VersionName, 12, G.Color.Gray));
-        right.AddView(Label(T("Screen ", "Layar ") + ScreenSize(), 12, G.Color.Gray));
+        // keterangan menempel di pojok kanan bawah
+        right.AddView(status, Lp(-2, -2));
+        void Info(string text, float size, G.Color color)
+        {
+            var v = Label(text, size, color, true);
+            v.SetShadowLayer(Dp(3), 0, Dp(1), G.Color.Black);
+            right.AddView(v, Lp(-2, -2));
+        }
+        Info(T("Version ", "Versi ") + PackageManager!.GetPackageInfo(PackageName!, 0)!.VersionName, 15, G.Color.Rgb(255, 214, 64));
+        Info(T("Screen ", "Layar ") + ScreenSize(), 13, G.Color.Rgb(140, 220, 255));
 
         var columns = new LinearLayout(this);
         columns.AddView(scroll, Lp(0, -1, 1.2f));
@@ -596,40 +610,63 @@ class SlantDrawable : Drawable
     public override int Opacity => -3; // translucent
 }
 
-// Deretan pesawat luar angkasa (desain sendiri): tempur, kargo, kapal perang, ulang-alik
-class ShipStrip : View
+// Judul menyala: cahaya berdenyut dan kilau putih yang melintas
+class GlowTitle : TextView
 {
-    readonly G.Paint p = new(G.PaintFlags.AntiAlias);
-    readonly G.Path path = new();
-    // titik dalam kotak 24 x 10, hidung menghadap kanan
-    static readonly float[][] Ships =
+    readonly G.Matrix move = new();
+    readonly float d;
+    G.LinearGradient? band;
+    Android.Animation.ValueAnimator? anim;
+    float phase;
+
+    public GlowTitle(Context c, string text) : base(c)
     {
-        new float[] { 24,5, 14,4, 7,0, 9,4, 2,3, 2,7, 9,6, 7,10, 14,6 },
-        new float[] { 24,4, 24,6, 20,8, 16,8, 16,7, 14,7, 14,9, 4,9, 4,7, 1,7, 1,3, 4,3, 4,1, 14,1, 14,3, 16,3, 16,2, 20,2 },
-        new float[] { 24,5, 17,3, 13,3, 12,0, 9,0, 9,3, 1,2, 3,5, 1,8, 9,7, 9,10, 12,10, 13,7, 17,7 },
-        new float[] { 22,5, 18,2, 8,2, 3,0, 5,4, 2,5, 5,6, 3,10, 8,8, 18,8 },
-    };
-    static readonly G.Color[] Colors =
+        d = c.Resources!.DisplayMetrics!.Density;
+        Text = text;
+        TextSize = 34;
+        SetTextColor(G.Color.White);
+        SetTypeface(G.Typeface.Default, G.TypefaceStyle.BoldItalic);
+        SetPadding((int)(14 * d), (int)(8 * d), (int)(18 * d), (int)(8 * d));
+        SetShadowLayer(10 * d, 0, 0, G.Color.Rgb(40, 150, 255));
+    }
+
+    protected override void OnSizeChanged(int w, int h, int oldw, int oldh)
     {
-        G.Color.Rgb(60, 160, 255), G.Color.Rgb(255, 180, 60), G.Color.Rgb(190, 200, 215), G.Color.Rgb(90, 220, 150),
-    };
-    public ShipStrip(Context c) : base(c) { }
-    protected override void OnDraw(G.Canvas c)
+        base.OnSizeChanged(w, h, oldw, oldh);
+        int blue = unchecked((int)0xFF4AA8FF), white = unchecked((int)0xFFFFFFFF);
+        band = new G.LinearGradient(0, 0, w * 0.35f, h * 0.5f,
+            new[] { blue, white, blue }, null, G.Shader.TileMode.Clamp!);
+        Paint!.SetShader(band);
+    }
+
+    protected override void OnDraw(G.Canvas canvas)
     {
-        base.OnDraw(c);
-        c.DrawColor(G.Color.Rgb(10, 14, 28));
-        float u = Height * 0.8f / 10, w = 24 * u, step = w * 1.8f;
-        for (int i = 0; i * step < Width; i++)
+        move.SetTranslate(-Width * 0.45f + phase * Width * 2.0f, 0);
+        band?.SetLocalMatrix(move);
+        base.OnDraw(canvas);
+    }
+
+    protected override void OnAttachedToWindow()
+    {
+        base.OnAttachedToWindow();
+        anim = Android.Animation.ValueAnimator.OfFloat(0f, 1f)!;
+        anim.SetDuration(2400);
+        anim.RepeatCount = Android.Animation.ValueAnimator.Infinite;
+        anim.SetInterpolator(new Android.Views.Animations.LinearInterpolator());
+        anim.Update += (s, e) =>
         {
-            var s = Ships[i % Ships.Length];
-            float x = i * step + w * 0.4f, y = Height * 0.1f;
-            path.Reset();
-            path.MoveTo(x + s[0] * u, y + s[1] * u);
-            for (int k = 2; k < s.Length; k += 2) path.LineTo(x + s[k] * u, y + s[k + 1] * u);
-            path.Close();
-            p.Color = Colors[i % Colors.Length];
-            c.DrawPath(path, p);
-        }
+            phase = (float)e.Animation.AnimatedValue!;
+            // cahaya membesar dan mengecil
+            var pulse = 0.5f + 0.5f * MathF.Sin(phase * MathF.PI * 2);
+            SetShadowLayer((6 + 7 * pulse) * d, 0, 0, G.Color.Rgb(40, 150, 255));
+        };
+        anim.Start();
+    }
+
+    protected override void OnDetachedFromWindow()
+    {
+        anim?.Cancel();
+        base.OnDetachedFromWindow();
     }
 }
 
