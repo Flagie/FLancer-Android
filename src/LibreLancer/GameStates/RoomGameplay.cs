@@ -1048,6 +1048,32 @@ namespace LibreLancer
                 $"adegan={currentRoom.SceneScripts.Count}: {string.Join(", ", currentRoom.SceneScripts.Select(Thn))} " +
                 $"pendaratan={currentRoom.LandScript?.SourcePath ?? "-"} awal={currentRoom.StartScript?.SourcePath ?? "-"}");
 
+            // sekali per sesi app: periksa naskah semua base sekaligus
+            if (!allRoomsChecked)
+            {
+                allRoomsChecked = true;
+                int rooms = 0, bad = 0;
+                foreach (var b in Game.GameData.Items.Bases)
+                {
+                    foreach (var r in b.Rooms)
+                    {
+                        rooms++;
+                        var scripts = new[] { r.SetScript, r.LandScript, r.LaunchScript, r.StartScript }
+                            .Concat(r.SceneScripts.Select(x => x.Thn));
+                        var missing = scripts.Where(x => x?.SourcePath != null && x.DataPath == null)
+                            .Select(x => x!.SourcePath).ToArray();
+                        var empty = r.SceneScripts.Count == 0 && r.StartScript?.SourcePath == null;
+                        if (missing.Length == 0 && !empty)
+                            continue;
+                        if (++bad <= 80)
+                            FLLog.Info("CekBase", $"{b.Nickname}/{r.Nickname}: " +
+                                (empty ? "tanpa adegan " : "") + string.Join(", ", missing));
+                    }
+                }
+
+                FLLog.Info("CekBase", $"selesai: {bad} dari {rooms} ruangan bermasalah");
+            }
+
             // catatan diagnosis adegan pendaratan
             FLLog.Info("Room", $"masuk base={currentBase.Nickname} ruang={currentRoom.Nickname} mendarat={dolanding} " +
                 $"naskahMendarat={currentRoom.LandScript?.DataPath ?? "-"} naskahAwal={currentRoom.StartScript?.DataPath ?? "-"} " +
@@ -1081,6 +1107,8 @@ namespace LibreLancer
             );
             return windowSpace;
         }
+
+        private static bool allRoomsChecked;
 
         private class RTCHotspot
         {
