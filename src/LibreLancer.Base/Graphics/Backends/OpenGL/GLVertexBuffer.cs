@@ -98,6 +98,7 @@ internal class GLVertexBuffer : IVertexBuffer
         }
         else
         {
+            PerfLog.DrawCalls++;
             GL.DrawElements(primitiveType.GLType(),
                 indexElementCount,
                 GL.GL_UNSIGNED_SHORT,
@@ -117,10 +118,12 @@ internal class GLVertexBuffer : IVertexBuffer
             GL.BufferData(GL.GL_ELEMENT_ARRAY_BUFFER, (IntPtr)(elements.Length * 2), (IntPtr)ptr, GL.GL_STREAM_DRAW);
         if (GL.Extensions.BaseVertex)
         {
+            PerfLog.DrawCalls++;
             GL.DrawElementsBaseVertex(primitiveTypes.GLType(),elements.Length, GL.GL_UNSIGNED_SHORT, IntPtr.Zero, baseVertex);
         }
         else
         {
+            PerfLog.DrawCalls++;
             GL.DrawElements(primitiveTypes.GLType(),
                 elements.Length,
                 GL.GL_UNSIGNED_SHORT,
@@ -193,6 +196,7 @@ internal class GLVertexBuffer : IVertexBuffer
         if (ElementBuffer != null)
         {
             int indexElementCount = primitiveType.GetArrayLength(primitiveCount);
+            PerfLog.DrawCalls++;
             GL.DrawElements(primitiveType.GLType(),
                 indexElementCount,
                 GL.GL_UNSIGNED_SHORT,
@@ -202,6 +206,7 @@ internal class GLVertexBuffer : IVertexBuffer
         else
         {
             int indexElementCount = primitiveType.GetArrayLength(primitiveCount);
+            PerfLog.DrawCalls++;
             GL.DrawArrays(primitiveType.GLType(),
                 start,
                 indexElementCount

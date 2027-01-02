@@ -799,7 +799,10 @@ internal class GLRenderContext : IRenderContext
         ScreenHeight = GetDrawableSize(sdlWindow).Y;
         GLSwap.SwapWindow(sdlWindow, vsync, fullscreen);
         if (GL.FrameHadErrors()) //If there was a GL error, track it down.
+        {
             GL.ErrorChecking = true;
+            PerfLog.GlErrors++;
+        }
     }
 
     public Point GetDrawableSize(IntPtr sdlWindow)
@@ -820,6 +823,7 @@ internal class GLRenderContext : IRenderContext
     {
         Apply();
         GLBind.VertexArray(NullVAO);
+        PerfLog.DrawCalls++;
         GL.DrawArrays(type.GLType(), 0, type.GetArrayLength(primitiveCount));
     }
 

@@ -429,6 +429,7 @@ public class GameResourceManager : ResourceManager, IDisposable
 
     public override void LoadResourceFile(string? filename, MeshLoadMode meshMode = MeshLoadMode.GPU)
     {
+        using var work = PerfLog.Track("muat file", filename);
         if (isDisposed)
         {
             throw new ObjectDisposedException(nameof(GameResourceManager));
@@ -551,6 +552,7 @@ public class GameResourceManager : ResourceManager, IDisposable
 
     public override ModelResource? GetDrawable(string? filename, MeshLoadMode loadMode = MeshLoadMode.GPU)
     {
+        using var work = PerfLog.Track("model", filename);
         var timer = System.Diagnostics.Stopwatch.StartNew();
         var isNew = filename != null && !drawables.ContainsKey(filename);
         var result = GetDrawableCore(filename, loadMode);

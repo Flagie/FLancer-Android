@@ -22,6 +22,8 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         LibreLancer.Interface.UiDebug.Touch = debug.GetBoolean("all", false);
         var logging = debug.GetBoolean("all", false);
         LibreLancer.PerfLog.Enabled = logging;
+        var app = context.ApplicationContext!;
+        LibreLancer.PerfLog.Device = () => DebugKit.Health(app);
         // log mati: hanya error mesin yang masih dicatat
         FLLog.MinimumSeverity = logging ? LogSeverity.Info : LogSeverity.Error;
 
@@ -120,7 +122,15 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             }, null, 1000, 500);
             TouchLink(cls);
             DebugKit.Log("perf", "pencatat waktu aktif, ringkasan tiap 10 detik");
+            var marker = Path.Combine(filesDir, "playing");
+            File.WriteAllText(marker, DateTime.Now.ToString("MM-dd HH:mm:ss"));
             engine.Run();
+            File.Delete(marker); // sampai di sini = mesin berhenti dengan normal
+        }
+        catch (Exception e)
+        {
+            DebugKit.Crash("mesin berhenti: " + e);
+            throw;
         }
         finally
         {

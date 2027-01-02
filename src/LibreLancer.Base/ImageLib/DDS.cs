@@ -124,6 +124,7 @@ public static class DDS
     }
     public static Texture FromStream(RenderContext context, Stream stream)
     {
+        using var work = PerfLog.Track("tekstur DDS", $"{(stream.CanSeek ? stream.Length / 1024 : 0)}KB");
         var reader = new BinaryReader(stream);
         if (reader.ReadUInt32() != DDS_MAGIC)
         {

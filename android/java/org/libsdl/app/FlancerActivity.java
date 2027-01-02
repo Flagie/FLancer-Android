@@ -309,7 +309,10 @@ public class FlancerActivity extends SDLActivity {
         Runnable saveLog = null;
         if (getSharedPreferences("debug", MODE_PRIVATE).getBoolean("all", false)) saveLog = this::pickLogFile;
         exitDialog = FlancerExitDialog.create(this,
-                () -> startActivity(new Intent(this, RestartActivity.class).putExtra("pid", Process.myPid())),
+                () -> {
+                    new java.io.File(getFilesDir(), "playing").delete(); // keluar disengaja
+                    startActivity(new Intent(this, RestartActivity.class).putExtra("pid", Process.myPid()));
+                },
                 saveLog,
                 () -> controls.startEdit(this));
         exitDialog.show();

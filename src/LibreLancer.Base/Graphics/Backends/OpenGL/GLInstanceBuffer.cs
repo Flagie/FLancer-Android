@@ -74,6 +74,7 @@ class GLInstanceBuffer : IInstanceBuffer
             int indexElementCount = primitiveType.GetArrayLength(primitiveCount);
             if (GL.Extensions.BaseInstance)
             {
+                PerfLog.DrawCalls++;
                 GL.DrawArraysInstancedBaseInstance(primitiveType.GLType (),
                     startIndex,
                     indexElementCount,

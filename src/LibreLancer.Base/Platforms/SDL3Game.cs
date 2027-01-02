@@ -688,6 +688,7 @@ internal class SDL3Game : IGame
                 RenderContext.Backend.SwapWindow(sdlWin, isVsync, IsFullScreen);
             }
 
+            if (PerfLog.Enabled) PerfLog.WindowSize = $"{Width}x{Height}";
             PerfLog.Frame((updated - totalTime) * 1000, (drawn - updated) * 1000,
                 (timer.Elapsed.TotalSeconds - drawn) * 1000);
 

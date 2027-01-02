@@ -811,7 +811,8 @@ partial class SpaceGameplay
             if (e == "Formation" && GetActiveManeuver() == "Formation")
                 e = "FreeFlight"; // tekan lagi = batalkan formasi
             else if (e == "Goto" && g.Selection.Selected is { } target &&
-                     target.GetComponent<DockInfoComponent>() != null && g.session.DockAllowed(target))
+                     target.GetComponent<DockInfoComponent>() is { } info && info.FitsShip(g.player) &&
+                     g.session.DockAllowed(target))
                 e = "Dock"; // sasaran bisa didarati: terbang lalu langsung dock
             else if (e == "Goto" && g.Selection.Selected is { Kind: GameObjectKind.Waypoint } point &&
                      g.FindDockNear(point.Transform.Position) is { } near && g.session.DockAllowed(near))

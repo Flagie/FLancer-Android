@@ -5,6 +5,8 @@
 using System.Collections.Generic;
 using System.Numerics;
 using LibreLancer.Data.GameData.World;
+using LibreLancer.Data.Schema.Ships;
+using DockSphereType = LibreLancer.Data.Schema.Solar.DockSphereType;
 
 namespace LibreLancer.World.Components
 {
@@ -34,6 +36,26 @@ namespace LibreLancer.World.Components
 		public DockInfoComponent(GameObject parent) : base(parent)
 		{
 		}
+
+        // Sama dengan aturan server: tambatan (moor) hanya untuk kapal besar yang cocok
+        public bool FitsShip(GameObject ship)
+        {
+            var moor = ship.TryGetComponent<ShipComponent>(out var s)
+                ? s.Ship.MissionProperty switch
+                {
+                    ShipMissionProperty.can_use_large_moors => DockSphereType.moor_large,
+                    ShipMissionProperty.can_use_med_moors => DockSphereType.moor_medium,
+                    _ => DockSphereType.berth
+                }
+                : DockSphereType.berth;
+            foreach (var sphere in Spheres)
+            {
+                if (sphere.Type is not (DockSphereType.moor_small or DockSphereType.moor_medium
+                        or DockSphereType.moor_large) || sphere.Type == moor)
+                    return true;
+            }
+            return false;
+        }
 
         public DockCameraInfo? GetDockCamera(int index)
         {

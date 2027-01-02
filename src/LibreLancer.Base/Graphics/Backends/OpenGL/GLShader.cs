@@ -48,6 +48,7 @@ internal class GLShader : IShader
 
     public unsafe GLShader(GLRenderContext context, ReadOnlySpan<byte> program)
     {
+        using var work = PerfLog.Track("kompilasi shader");
         this.context = context;
 
         Span<byte> sig = stackalloc byte[4];

@@ -2333,7 +2333,7 @@ namespace LibreLancer
 
         private GameObject? FindDockNear(Vector3 pos) =>
             world.Objects
-                .Where(x => x.TryGetComponent<DockInfoComponent>(out var info) &&
+                .Where(x => x.TryGetComponent<DockInfoComponent>(out var info) && info.FitsShip(player) &&
                             Vector3.Distance(x.Transform.Position, pos) <=
                             (info.Action.Kind == DockKinds.Base ? 4000f : NearDockRadius))
                 .OrderBy(x => Vector3.Distance(x.Transform.Position, pos))

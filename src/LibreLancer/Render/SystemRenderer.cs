@@ -287,6 +287,8 @@ namespace LibreLancer.Render
             {
                 return;
             }
+            PerfLog.Scenes++;
+            if (PerfLog.Enabled) PerfLog.SceneSize = $"{renderWidth}x{renderHeight}";
 
             RenderTarget? restoreTarget = rstate.RenderTarget;
 

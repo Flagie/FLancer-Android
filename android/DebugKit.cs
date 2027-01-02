@@ -30,9 +30,53 @@ public static class DebugKit
         AppDomain.CurrentDomain.UnhandledException += (s, e) => Write("CRASH", e.ExceptionObject.ToString() ?? "?");
         TaskScheduler.UnobservedTaskException += (s, e) => Write("TASK", e.Exception.ToString());
         if (File.Exists(file) && new FileInfo(file).Length > 2_000_000) File.Delete(file);
+        try { KeepLastCrash(c); }
+        catch (Exception e) { Write("CRASH", "gagal menyimpan catatan: " + e.Message); }
         Log("APP", "mulai");
         DebugAudio.CheckLibraries();
     }
+
+    // Penanda "playing" masih ada = sesi main terakhir tidak ditutup dengan normal.
+    // Simpan buktinya sekarang, sebelum tertimpa sesi berikutnya. Berlaku walau Debug mati.
+    static void KeepLastCrash(Context c)
+    {
+        var dir = c.FilesDir!.AbsolutePath;
+        var marker = Path.Combine(dir, "playing");
+        if (!File.Exists(marker)) return;
+        var sb = new StringBuilder($"Sesi main mulai {File.ReadAllText(marker)} tidak ditutup normal.\n");
+        File.Delete(marker);
+        if (OperatingSystem.IsAndroidVersionAtLeast(30)) ExitReasons(c, sb);
+        var engine = Path.Combine(dir, "engine.log");
+        if (File.Exists(engine))
+        {
+            var log = File.ReadAllText(engine);
+            sb.AppendLine("--- log mesin ---").AppendLine(log.Length > 30_000 ? log[^30_000..] : log);
+        }
+        sb.AppendLine("--- logcat ---").AppendLine(Logcat("1500"));
+        File.WriteAllText(Path.Combine(dir, "crash.txt"), sb.ToString());
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("android30.0")]
+    static void ExitReasons(Context c, StringBuilder sb)
+    {
+        var am = (ActivityManager)c.GetSystemService(Context.ActivityService)!;
+        foreach (var x in am.GetHistoricalProcessExitReasons(c.PackageName, 0, 5))
+            sb.AppendLine($"{DateTimeOffset.FromUnixTimeMilliseconds(x.Timestamp).LocalDateTime}: " +
+                          $"{x.Reason} status={x.Status} memori={x.Rss >> 10}MB {x.Description}");
+    }
+
+    static string Logcat(string lines)
+    {
+        try
+        {
+            var p = Java.Lang.Runtime.GetRuntime()!.Exec(new[] { "logcat", "-d", "-t", lines })!;
+            using var r = new StreamReader(p.InputStream!);
+            return r.ReadToEnd();
+        }
+        catch (Exception e) { return e.Message; }
+    }
+
+    public static void Crash(string msg) => Write("CRASH", msg);
 
     public static void Log(string tag, string msg)
     {
@@ -150,10 +194,11 @@ public static class DebugKit
         {
             // Menangkap juga crash native dan app yang dimatikan sistem
             sb.AppendLine("\n=== KELUAR TERAKHIR ===");
-            var am = (ActivityManager)c.GetSystemService(Context.ActivityService)!;
-            foreach (var x in am.GetHistoricalProcessExitReasons(c.PackageName, 0, 5))
-                sb.AppendLine($"{DateTimeOffset.FromUnixTimeMilliseconds(x.Timestamp).LocalDateTime}: {x.Reason} {x.Description}");
+            ExitReasons(c, sb);
         }
+        var crash = Path.Combine(c.FilesDir!.AbsolutePath, "crash.txt");
+        if (File.Exists(crash))
+            sb.AppendLine("\n=== CRASH TERAKHIR ===").AppendLine(File.ReadAllText(crash));
         sb.AppendLine("\n=== AUDIO ===").AppendLine(DebugAudio.Status(c));
         sb.AppendLine("=== OPENGL ES ===").AppendLine(GpuInfo(true));
         sb.AppendLine("\n=== LOG APP ===");

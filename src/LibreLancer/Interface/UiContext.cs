@@ -132,6 +132,7 @@ namespace LibreLancer.Interface
         public void OpenScene(string scene, params object[] args)
         {
             debugScene = scene;
+            PerfLog.Screen = scene;
             debugWidget = null;
             if (UiDebug.ScreenName) FLLog.Info("UiDebug", $"layar: {scene}");
             lua.OpenScene(scene, args);
