@@ -39,7 +39,7 @@ public class FlancerActivity extends SDLActivity {
     public static volatile int pauseSeq;
     public static volatile int gunsOpen;
     public static volatile int fireDrag, fireDragX, fireDragY;
-    public static volatile int pointX = -1, pointY, gotoSeq;
+    public static volatile int pointX = -1, pointY, gotoSeq, pointMode, cancelSeq;
     public static volatile int gyroX, gyroY; // -1000..1000
     private FlancerGyro gyro;
     private FlancerControls controls;
@@ -107,7 +107,10 @@ public class FlancerActivity extends SDLActivity {
             fpsView = new TextView(this);
             fpsView.setTextColor(Color.GREEN);
             fpsView.setShadowLayer(4, 1, 1, Color.BLACK);
-            fpsView.setPadding((int) (40 * d), (int) (6 * d), 0, 0);
+            // di sebelah kiri bar atas
+            DisplayMetrics screen = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(screen);
+            fpsView.setPadding((int) (screen.widthPixels * 0.262f), (int) (screen.heightPixels * 0.015f), 0, 0);
             addContentView(fpsView, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT));
             handler.post(showFps);
         }

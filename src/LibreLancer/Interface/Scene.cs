@@ -27,6 +27,8 @@ namespace LibreLancer.Interface
             return 1;
         }
 
+        private bool contactsOpened;
+
         public override void OnLayout(UiContext context, Layout layout, double delta)
         {
             CheckStyle(context);
@@ -42,6 +44,24 @@ namespace LibreLancer.Interface
                         open |= item.ID == "weapons_list" && item.Visible;
                     LibreLancer.TouchControls.GunsOpen = open;
                 }
+                if (child.ID == "comms")
+                {
+                    // gambar orang yang bicara: kanan, di bawah bar atas
+                    child.Anchor = AnchorKind.TopRight;
+                    child.X = 0;
+                    child.Y = 42;
+                }
+
+                // daftar kontak terbuka sejak awal, tetap bisa ditutup pemain
+                if (!contactsOpened && child.ID == "contactpanel")
+                {
+                    child.Visible = true;
+                    foreach (var other in Children)
+                        if (other.ID == "opencontacts")
+                            other.Visible = false;
+                    contactsOpened = true;
+                }
+
                 if (AssistOptions.ModernContacts)
                     ModernContactsSkin.Apply(child);
                 child.Zoom = TouchZoom(child);

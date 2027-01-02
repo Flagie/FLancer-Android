@@ -1180,6 +1180,8 @@ namespace LibreLancer
 
         private GameObject? popupPoint;
         private int gotoSeq = TouchControls.GotoSeq;
+        private int cancelSeq = TouchControls.CancelSeq;
+        private bool popupAgain;
 
         private void UpdateWaypointPopup()
         {
@@ -1207,6 +1209,29 @@ namespace LibreLancer
                 }
             }
 
+            if (cancelSeq != TouchControls.CancelSeq)
+            {
+                cancelSeq = TouchControls.CancelSeq;
+                if (popupPoint != null && !paused && !Dead)
+                {
+                    ManeuverSelect("FreeFlight");
+                    if (popupPoint == userWaypoint)
+                    {
+                        Selection.Selected = null;
+                        ClearUserWaypoints();
+                    }
+                    else
+                    {
+                        // waypoint misi tidak bisa dihapus, cukup jangan masuk dock otomatis
+                        missionDockDone = popupPoint.Transform.Position;
+                    }
+
+                    popupPoint = null;
+                }
+            }
+
+            var flying = pilotComponent != null && pilotComponent.CurrentBehavior != AutopilotBehaviors.None;
+            TouchControls.PointMode = (flying ? 0 : 1) | (flying || popupAgain ? 2 : 0);
             TouchControls.PointX = -1;
             if (popupPoint == null)
                 return;
@@ -1373,6 +1398,8 @@ namespace LibreLancer
                     }
 
                     // pop-up GO TO hanya untuk waypoint yang diketuk; ketuk tempat lain = hilang
+                    // ketukan kedua pada waypoint yang sama memunculkan BATAL
+                    popupAgain = newSelection != null && newSelection == popupPoint;
                     popupPoint = newSelection?.Kind == GameObjectKind.Waypoint ? newSelection : null;
                 }
 

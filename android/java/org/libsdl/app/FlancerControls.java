@@ -29,13 +29,14 @@ class FlancerControls {
     // warna panel HUD bawaan: kaca ungu-abu, bingkai biru baja, pilihan kuning
     private static final int GLASS = 0x99484868, STEEL = 0xFF4F8DAA, GLOW = 0xFF86D2EC,
             SILVER = 0xFFD8E2EA, SELECT = 0xFFFFE63C;
-    private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5, PAUSE = 6, GOTO = 7;
+    private static final int FIRE = 0, MISSILE = 1, TARGET = 2, BOOST = 3, CRUISE = 4, SKIP = 5, PAUSE = 6, GOTO = 7, CANCEL = 8;
     private static final int PURPLE = 0xFFF078FA;
 
     private final Throttle lever;
     private final Button[] flight;
     private final Button skip;
     private final Button go; // pop-up GO TO di sebelah waypoint yang diketuk
+    private final Button cancel;
     private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise" };
     private static boolean editing; // mode atur tata letak: tombol digeser, bukan ditekan
     private View shade, bar;
@@ -69,6 +70,9 @@ class FlancerControls {
         go = new Button(activity, GOTO, "GO TO", PURPLE);
         add(activity, go, 188, 188, Gravity.TOP | Gravity.LEFT, 0, 0);
         go.setVisibility(View.GONE);
+        cancel = new Button(activity, CANCEL, id ? "BATAL" : "CANCEL", RED);
+        add(activity, cancel, 188, 188, Gravity.TOP | Gravity.LEFT, 0, 0);
+        cancel.setVisibility(View.GONE);
         editing = false;
         SharedPreferences saved = activity.getSharedPreferences("layout4", Activity.MODE_PRIVATE);
         View[] views = movable();
@@ -113,6 +117,7 @@ class FlancerControls {
         View parent = (View) go.getParent();
         if (editing || FlancerActivity.uiState != 1 || px < 0 || parent == null) {
             go.setVisibility(View.GONE);
+            cancel.setVisibility(View.GONE);
             return;
         }
         float size = 188 * unit, gap = 60 * unit, w = parent.getWidth(), h = parent.getHeight();
@@ -120,9 +125,17 @@ class FlancerControls {
         // pindah ke kiri waypoint kalau menabrak tombol di sisi kanan
         if (x + size > w - 300 * unit) x = px * w / 1000f - gap - size;
         float y = py * h / 1000f - size / 2;
-        go.setTranslationX(Math.max(0, Math.min(w - size, x)));
-        go.setTranslationY(Math.max(150 * unit, Math.min(h - size, y)));
-        go.setVisibility(View.VISIBLE);
+        x = Math.max(0, Math.min(w - size, x));
+        y = Math.max(150 * unit, Math.min(h - 2 * size, y));
+        boolean showGo = (FlancerActivity.pointMode & 1) != 0;
+        boolean showCancel = (FlancerActivity.pointMode & 2) != 0;
+        go.setTranslationX(x);
+        go.setTranslationY(y);
+        go.setVisibility(showGo ? View.VISIBLE : View.GONE);
+        // kalau dua-duanya tampil, BATAL di bawah GO TO
+        cancel.setTranslationX(x);
+        cancel.setTranslationY(showGo ? y + size : y);
+        cancel.setVisibility(showCancel ? View.VISIBLE : View.GONE);
     }
 
     // urutannya sama dengan KEYS
@@ -278,6 +291,7 @@ class FlancerControls {
                 else if (kind == TARGET) FlancerActivity.targetSeq++;
                 else if (kind == PAUSE) FlancerActivity.pauseSeq++;
                 else if (kind == GOTO) FlancerActivity.gotoSeq++;
+                else if (kind == CANCEL) FlancerActivity.cancelSeq++;
                 else FlancerActivity.skip = 1;
                 invalidate();
             } else if (a == MotionEvent.ACTION_MOVE && kind == FIRE && down) {
@@ -388,7 +402,11 @@ class FlancerControls {
 
             float s = r * 0.36f, cy = y - r * 0.14f;
             stroke(icon, Math.max(3, u * (kind == FIRE ? 2.0f : 2.8f)));
-            if (kind == GOTO) {
+            if (kind == CANCEL) {
+                stroke(RED, Math.max(3, u * 3.2f));
+                line(c, x - s * 0.8f, cy - s * 0.8f, x + s * 0.8f, cy + s * 0.8f);
+                line(c, x + s * 0.8f, cy - s * 0.8f, x - s * 0.8f, cy + s * 0.8f);
+            } else if (kind == GOTO) {
                 stroke(PURPLE, Math.max(3, u * 2.8f));
                 path.reset();
                 path.moveTo(x, cy - s * 1.2f);
