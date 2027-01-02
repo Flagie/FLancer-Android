@@ -2,7 +2,11 @@
 
 An Android port of [Librelancer](https://github.com/Librelancer/Librelancer), an open-source reimplementation of *Freelancer* (2003). Port by Flagie.
 
-> **Status: work in progress.** The game loads and runs on Android, but it currently crashes when leaving a planet during the early story missions. Expect other bugs too.
+> **Status: playable, still being tested.** Most known bugs have been fixed, but the port needs more testing.
+
+![In space near the Pittsburgh docking ring](docs/screenshots/in-space.jpg)
+
+![Ship dealer](docs/screenshots/ship-dealer.jpg)
 
 ## Requirements
 
@@ -10,6 +14,11 @@ An Android port of [Librelancer](https://github.com/Librelancer/Librelancer), an
 - Your own copy of the original Freelancer game data (not included in this repository or the APK)
 
 Tested on a vivo I2219 (Android 14, Adreno 710).
+
+### Which game data to use
+
+- **Low-end phones:** use vanilla *Freelancer*.
+- **Faster phones:** [Freelancer: HD Edition](https://github.com/FLHDE/freelancer-hd-edition) is also supported. Its large textures need more storage and memory.
 
 ## Installation
 
@@ -25,6 +34,9 @@ The launcher is available in Indonesian (default) and English.
 - **Touch buttons:** throttle, fire, missile, target, boost, cruise, pause and skip, with an editable layout.
 - **Swipe steering:** drag on the screen to use it as an invisible joystick.
 - **Gyroscope:** optional motion steering.
+- **Waypoints:** tap a waypoint to show **GO TO**. Tap it again for **CANCEL**.
+- **Contact list:** drag to move the highlight, then tap to select.
+- **Weapons:** the gun icon in the top bar opens and closes the weapon list.
 - Press the Android back button to open the exit menu, which also has **Save log**.
 
 ## Gameplay assists
@@ -37,7 +49,6 @@ These are on by default:
 
 ## Known issues
 
-- Crash (`SIGSEGV` in the game server thread) when leaving a planet.
 - Skipping cutscenes may not work and can make sounds repeat.
 - Blue blocks may appear in the top-left corner.
 - Some launcher graphics settings are not connected to the engine yet.
