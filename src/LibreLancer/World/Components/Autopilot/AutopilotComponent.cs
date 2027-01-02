@@ -473,12 +473,19 @@ namespace LibreLancer.World.Components
 
             var d2 = (targetPoint - Parent.PhysicsComponent!.Body!.Position).Length();
 
-            if (isDockingRing &&
-                hp.Name.Equals(dock.Spheres[dockIndex].Hardpoint, StringComparison.OrdinalIgnoreCase) &&
-                d2 <= Math.Max(250, dock.GetTriggerRadius(dockIndex) + Parent.PhysicsComponent.Body.Collider.Radius))
+            if (isDockingRing)
             {
-                StartRingFlyThrough(targetPoint, control, input);
-                return false;
+                var mountHp = TargetObject!.GetHardpoint(dock.Spheres[dockIndex].Hardpoint);
+                if (mountHp != null)
+                {
+                    var mountPos = (mountHp.Transform * TargetObject!.Transform).Position;
+                    var distToMount = (mountPos - Parent.PhysicsComponent.Body.Position).Length();
+                    if (distToMount <= Math.Max(250, dock.GetTriggerRadius(dockIndex) + Parent.PhysicsComponent.Body.Collider.Radius))
+                    {
+                        StartRingFlyThrough(mountPos, control, input);
+                        return false;
+                    }
+                }
             }
 
             var maxSpeed = isTradelane

@@ -530,7 +530,10 @@ namespace LibreLancer.Server.Components
             }
 
             dock.RingDocking = true;
-            dock.RingDockTimeLeft = 3.0;
+            var dist = DistanceToDockMount(dock.Dock, dock.Ship);
+            dock.RingDockTimeLeft = dist < float.MaxValue
+                ? Math.Clamp(dist / 80.0 + 1.0, 3.0, 5.0)
+                : 3.0;
             FLLog.Debug("Docking", $"{dock.Ship} entering docking ring {DockPoints[dock.Dock].DockSphere.Hardpoint}");
         }
 

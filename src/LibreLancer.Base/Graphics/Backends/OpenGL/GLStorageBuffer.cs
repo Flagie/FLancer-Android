@@ -54,8 +54,8 @@ class GLStorageBuffer : GLAbstractStorage, IStorageBuffer
     {
         if (mapping != IntPtr.Zero) throw new InvalidOperationException("Already mapped!");
         GL.BindBuffer(GL.GL_SHADER_STORAGE_BUFFER, ID);
-        var flags = GL.GLES
-            ? GL.GL_MAP_WRITE_BIT | GL.GL_MAP_INVALIDATE_BUFFER_BIT
+        uint flags = GL.GLES
+            ? (uint)(GL.GL_MAP_WRITE_BIT | GL.GL_MAP_INVALIDATE_BUFFER_BIT)
             : GL.GL_MAP_WRITE_BIT;
         mapping = GL.MapBufferRange(GL.GL_SHADER_STORAGE_BUFFER, 0, size * stride, flags);
         return mapping;
