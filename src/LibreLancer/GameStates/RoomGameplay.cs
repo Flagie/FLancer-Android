@@ -1,4 +1,4 @@
-﻿// MIT License - Copyright (c) Callum McGing
+// MIT License - Copyright (c) Callum McGing
 // This file is subject to the terms and conditions defined in
 // LICENSE, which is part of this source code package
 
@@ -1111,10 +1111,12 @@ namespace LibreLancer
             var camera = scene.GetObject(currentRoom.Camera);
             var view = scene.CameraHandle;
             FLLog.Info("CekRuang", $"kamera ruang={currentRoom.Camera ?? "-"} posisi={camera?.Translate} arah={(camera == null ? null : Vector3.Transform(-Vector3.UnitZ, camera.Rotate))} " +
-                $"fov={camera?.Camera?.FovH} znear={camera?.Camera?.Znear} posisiDipakai={view.Position}");
+                $"fov={camera?.Camera?.FovH} znear={camera?.Camera?.Znear} zfar={camera?.Camera?.Zfar} posisiDipakai={view.Position} " +
+                $"viewport={Game.RenderContext.CurrentViewport.Width}x{Game.RenderContext.CurrentViewport.Height} layar={Game.Width}x{Game.Height}");
             var marker = scene.GetObject(currentRoom.PlayerShipPlacement);
-            FLLog.Info("CekRuang", $"kapal posisi={playerShip.Transform.Position} penanda={marker?.Translate} " +
-                $"gambar={playerShip.RenderComponent?.GetType().Name ?? "TIDAK ADA"}");
+            var distShip = Vector3.Distance(view.Position, playerShip.Transform.Position);
+            FLLog.Info("CekRuang", $"kapal posisi={playerShip.Transform.Position} jarakKamera={distShip:0} penanda={marker?.Translate} " +
+                $"gambar={playerShip.RenderComponent?.GetType().Name ?? "TIDAK ADA"} totalObjek={scene.AllObjects.Count()}");
             // rincian model set ruangan: bagian yang punya mesh, aktif, dan batas jarak gambarnya
             foreach (var o in scene.AllObjects.Where(x => x.Object?.RenderComponent is Render.ModelRenderer &&
                                                           x.Name.StartsWith("SET", StringComparison.OrdinalIgnoreCase)))
