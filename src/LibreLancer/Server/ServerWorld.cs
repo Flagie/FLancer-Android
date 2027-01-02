@@ -1446,9 +1446,14 @@ namespace LibreLancer.Server
             }
         }
 
-        private IEnumerable<GameObject> GetUpdatingObjects()
+        private readonly List<GameObject> toUpdateBuffer = [];
+        private readonly List<PartHealth> damagedPartsBuffer = [];
+
+        private void CollectUpdatingObjects(List<GameObject> destination)
         {
-            foreach (var obj in updatingObjects) yield return obj;
+            destination.Clear();
+            foreach (var obj in updatingObjects)
+                destination.Add(obj);
 
             foreach (var obj in GameWorld.Objects)
             {
@@ -1460,7 +1465,7 @@ namespace LibreLancer.Server
                 {
                     if (solar.SendSolarUpdate || solar.SendPartsUpdate)
                     {
-                        yield return obj;
+                        destination.Add(obj);
                     }
                 }
             }
@@ -1478,13 +1483,13 @@ namespace LibreLancer.Server
             }
 
             // Fetch data
-            var toUpdate = GetUpdatingObjects().ToArray();
-            var allUpdates = new ObjectUpdate[toUpdate.Length];
+            CollectUpdatingObjects(toUpdateBuffer);
+            var allUpdates = new ObjectUpdate[toUpdateBuffer.Count];
 
-            for (int i = 0; i < toUpdate.Length; i++)
+            for (int i = 0; i < toUpdateBuffer.Count; i++)
             {
                 // Get main object update fields
-                var obj = toUpdate[i];
+                var obj = toUpdateBuffer[i];
                 var update = new ObjectUpdate
                 {
                     ID = new ObjNetId(obj.NetID)
@@ -1536,20 +1541,37 @@ namespace LibreLancer.Server
                     {
                         update.Shield = (int)sh.ShieldHealth;
                     }
-                    var damagedParts = health.EquipmentHealths
-                        .Select(x => new PartHealth(
-                            FLHash.CreateID(x.Key.Name),
-                            (byte)(MathHelper.Clamp(x.Value, 0, 1) * 255f)))
-                        .Concat(obj.Model?.CollisionGroups
-                            .Where(x => x.ModelPart.Active && x.CurrentHealth < x.MaxHealth)
-                            .Select(x => new PartHealth(
-                                x.CRC,
-                                (byte)(x.HealthFraction * 255f))) ?? [])
-                        .OrderBy(x => x.Hardpoint)
-                        .ToArray();
-                    if (damagedParts.Length > 0)
+
+                    damagedPartsBuffer.Clear();
+                    if (health.EquipmentHealths.Count > 0)
                     {
-                        update.DamagedParts = damagedParts;
+                        foreach (var kv in health.EquipmentHealths)
+                        {
+                            damagedPartsBuffer.Add(new PartHealth(
+                                FLHash.CreateID(kv.Key.Name),
+                                (byte)(MathHelper.Clamp(kv.Value, 0, 1) * 255f)));
+                        }
+                    }
+
+                    var colGroups = obj.Model?.CollisionGroups;
+                    if (colGroups != null)
+                    {
+                        foreach (var cg in colGroups)
+                        {
+                            if (cg.ModelPart.Active && cg.CurrentHealth < cg.MaxHealth)
+                            {
+                                damagedPartsBuffer.Add(new PartHealth(
+                                    cg.CRC,
+                                    (byte)(cg.HealthFraction * 255f)));
+                            }
+                        }
+                    }
+
+                    if (damagedPartsBuffer.Count > 0)
+                    {
+                        if (damagedPartsBuffer.Count > 1)
+                            damagedPartsBuffer.Sort((a, b) => a.Hardpoint.CompareTo(b.Hardpoint));
+                        update.DamagedParts = damagedPartsBuffer.ToArray();
                     }
                 }
 
@@ -1561,8 +1583,8 @@ namespace LibreLancer.Server
                 allUpdates[i] = update;
             }
 
-            // Send data to players
-            var pk = packer.Begin(allUpdates, toUpdate);
+            // Send data to players (only build UpdatePackerInstance when a multiplayer player needs it)
+            UpdatePackerInstance? pk = null;
 
             foreach (var player in Players)
             {
@@ -1601,7 +1623,7 @@ namespace LibreLancer.Server
 
                     for (int i = 0; i < allUpdates.Length; i++)
                     {
-                        if (toUpdate[i] == player.Value)
+                        if (toUpdateBuffer[i] == player.Value)
                         {
                             continue;
                         }
@@ -1619,6 +1641,7 @@ namespace LibreLancer.Server
                 }
                 else
                 {
+                    pk ??= packer.Begin(allUpdates, toUpdateBuffer.ToArray());
 #if DEBUG
                     int maxPacketSize = 500; // Min safe UDP packet size - 8
 #else
