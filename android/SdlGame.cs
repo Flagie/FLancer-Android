@@ -152,6 +152,8 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
             DebugKit.Log("perf", "pencatat waktu aktif, ringkasan tiap 10 detik");
             var marker = Path.Combine(filesDir, "playing");
             File.WriteAllText(marker, DateTime.Now.ToString("MM-dd HH:mm:ss"));
+            DebugKit.Log("dock", "jalur lurus keluar dock dan masuk ring");
+            DebugKit.Log("ui", "teks tawaran misi di bar aktif");
             engine.Run();
             File.Delete(marker); // sampai di sini = mesin berhenti dengan normal
         }

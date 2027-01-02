@@ -131,6 +131,11 @@ public partial class CGameSession : IClientPlayer
         RpcServer = new RemoteServerPlayer(connection, ResponseHandler);
         SpaceRpc = new RemoteSpacePlayer(connection, ResponseHandler);
         BaseRpc = new RemoteBasesidePlayer(connection, ResponseHandler);
+        LibreLancer.Thn.ThnSound.PlayerEngine = () => Items
+            .Select(x => x.Equipment)
+            .OfType<LibreLancer.Data.GameData.Items.EngineEquipment>()
+            .Select(x => x.Def.RumbleSound ?? x.Def.CharacterLoopSound)
+            .FirstOrDefault();
     }
 
     public IServerPlayer RpcServer { get; }

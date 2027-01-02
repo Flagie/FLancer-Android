@@ -68,6 +68,9 @@ namespace LibreLancer.Thn
         }
 
         private SoundManager? man;
+
+        // suara mesin kapal pemain, untuk nama "engine_playership" di naskah cutscene
+        public static Func<string?>? PlayerEngine;
         public ThnSoundInstance? CreateInstance(ThnScriptInstance instance)
         {
             if (man == null)
@@ -99,6 +102,18 @@ namespace LibreLancer.Thn
                 }
 
                 name = name.Substring("VoiceProfile_".Length);
+            }
+
+            if (name.Equals("engine_playership", StringComparison.OrdinalIgnoreCase))
+            {
+                var engine = PlayerEngine?.Invoke();
+                if (string.IsNullOrWhiteSpace(engine))
+                {
+                    return null;
+                }
+
+                man.LoadSound(engine);
+                name = engine;
             }
 
             var inst = man.GetInstance(voice, name, Attenuation, Props!.Dmin, Props!.Dmax,

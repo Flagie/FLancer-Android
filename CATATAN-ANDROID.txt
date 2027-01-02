@@ -1,1 +1,7 @@
 Aturan dock disamakan dengan server.
+
+Docking: keluar dan masuk ring mengikuti garis lurus.
+
+Jendela tawaran misi di bar sekarang ada teksnya.
+
+Kargo di save terbaca utuh; suara mesin kapal di cutscene.

@@ -91,7 +91,8 @@ class popup : popup_Designer with Modal
         }
 
         if (missionOption != nil) {
-            e.contents.Visible = false;
+            e.contents.Visible = true;
+            e.contents.SetString("I have a job for you. Press MISSION to see the available contracts.");
             e.accept.X = 0;
             e.accept.Visible = true;
             e.accept.Strid = missionOption.Text != 0 ? missionOption.Text : 1350;
