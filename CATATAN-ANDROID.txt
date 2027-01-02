@@ -1,1 +1,1 @@
-Pintu dock tetap terbuka selama kapal mendekat.
+Pintu tetap terbuka saat keluar base + catatan adegan pendaratan.

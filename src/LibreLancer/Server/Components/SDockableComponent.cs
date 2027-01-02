@@ -735,6 +735,9 @@ namespace LibreLancer.Server.Components
                     continue;
                 }
 
+                // pintu tetap terbuka sampai kapal benar-benar keluar, juga saat HP masih loading
+                TriggerAnimation(undock.Index, world);
+
                 var hps = hardpoints.GetDockHardpoints(Parent, undock.Index, Vector3.Zero, true);
 
                 if (hps.Length < 2)

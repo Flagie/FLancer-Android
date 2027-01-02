@@ -1040,6 +1040,11 @@ namespace LibreLancer
             sceneScripts = currentRoom.OpenScene().Concat(GetMsnAmbients()).ToArray();
 
             hasLandingAnimation = dolanding && !string.IsNullOrEmpty(currentRoom.LandScript?.DataPath);
+            // catatan diagnosis adegan pendaratan
+            FLLog.Info("Room", $"masuk base={currentBase.Nickname} ruang={currentRoom.Nickname} mendarat={dolanding} " +
+                $"naskahMendarat={currentRoom.LandScript?.DataPath ?? "-"} naskahAwal={currentRoom.StartScript?.DataPath ?? "-"} " +
+                $"kapal={session.PlayerShip?.Nickname ?? "-"}");
+
             if (hasLandingAnimation)
             {
                 RoomDoSceneScript(currentRoom.LandScript.LoadScript(), ScriptState.Enter);
