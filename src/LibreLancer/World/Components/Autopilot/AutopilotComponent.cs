@@ -682,21 +682,31 @@ namespace LibreLancer.World.Components
             }
 
             var targetPoint = (hps[targetHp].Transform * TargetObject!.Transform).Position;
-            var arrived = MoveToPoint(time, targetPoint, 25, 0, 1f, false, control, input, world, false);
             // ikuti ruas jalur yang sedang dilalui, bukan garis potong dari awal ke akhir:
-            // garis potong membuat hidung kapal menukik kalau jalur keluarnya berbelok
+            // tanpa memanggil MoveToPoint agar kemudi PID tidak berebut orientasi (gondal-gandul)
             var start = (hps[targetHp - 1].Transform * TargetObject!.Transform).Position;
             var end = targetPoint;
+            bool arrived;
             if ((end - start).LengthSquared() > 1)
             {
-                // kemudi PID bikin kapal oleng: reset & pegang arah mengikuti garis keluar
+                var body = Parent.PhysicsComponent!.Body!;
+                var dir = Vector3.Normalize(end - start);
+                var up = MathF.Abs(Vector3.Dot(dir, Vector3.UnitY)) < 0.9f
+                    ? Vector3.UnitY
+                    : Vector3.Transform(Vector3.UnitY, body.Orientation);
                 Component.PitchControl.Reset();
                 Component.YawControl.Reset();
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
-                FollowAxis(end, Vector3.Normalize(end - start), 0.2f, true);
-                var left = targetPoint - Parent.PhysicsComponent!.Body!.Position;
+                body.SetOrientation(Quaternion.Slerp(body.Orientation, QuaternionEx.LookRotation(-dir, up), 0.35f));
+                body.AngularVelocity = Vector3.Zero;
+                body.LinearVelocity = dir * 80f;
+                var left = targetPoint - body.Position;
                 arrived = left.Length() <= 60 || Vector3.Dot(left, end - start) <= 0;
+            }
+            else
+            {
+                arrived = MoveToPoint(time, targetPoint, 25, 0, 1f, false, control, input, world, false);
             }
 
             if (!arrived)

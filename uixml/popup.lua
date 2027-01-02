@@ -115,7 +115,7 @@ class popup : popup_Designer with Modal
             return;
         }
 
-        e.contents.Visible = dialog.Contents != 0;
+        e.contents.Visible = true;
         if (dialog.Contents != 0) {
             local text = StringFromID(dialog.Contents);
             if (text != nil && text != "")
@@ -125,8 +125,10 @@ class popup : popup_Designer with Modal
                 if (ic != nil)
                     e.contents.SetInfocards({ ic });
                 else
-                    e.contents.Visible = false;
+                    e.contents.SetString("I have nothing to say to you right now.");
             }
+        } else {
+            e.contents.SetString("I have nothing to say to you right now.");
         }
         e.ok_ok.Visible = true;
         e.accept.Visible = false;

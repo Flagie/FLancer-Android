@@ -815,6 +815,17 @@ namespace LibreLancer.Server.Components
 
                 if (dock.RingDocking)
                 {
+                    if (dock.Ship.PhysicsComponent?.Body != null)
+                    {
+                        dock.Ship.PhysicsComponent.Body.AngularVelocity = Vector3.Zero;
+                    }
+
+                    if (dock.Ship.TryGetComponent<AutopilotComponent>(out var ringAp))
+                    {
+                        ringAp.OutPitch = 0;
+                        ringAp.OutYaw = 0;
+                    }
+
                     dock.RingDockTimeLeft -= time;
                     if (dock.RingDockTimeLeft > 0)
                     {
