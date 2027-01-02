@@ -51,13 +51,13 @@ namespace LibreLancer.Server.Components
 
             if (!component.HasAnimation(DockSphere.Script))
             {
-                FLLog.Debug("Server", $"dock animation missing for {parent.Nickname}: {DockSphere.Script ?? "<none>"}");
+                FLLog.Info("Dock", $"dock animation missing for {parent.Nickname}: {DockSphere.Script ?? "<none>"}");
                 return false;
             }
 
             component.StartAnimation(DockSphere.Script!, false, 0, 1, 0, close);
             world.Server!.StartAnimation(parent);
-            FLLog.Debug("Server", $"{(close ? "closing" : "opening")} {parent.Nickname} {DockSphere.Script}");
+            FLLog.Info("Dock", $"{(close ? "closing" : "opening")} {parent.Nickname} {DockSphere.Script}");
             return true;
         }
 
@@ -245,6 +245,7 @@ namespace LibreLancer.Server.Components
             return Math.Max(250, DockPoints[i].DockSphere.Radius + rad);
         }
 
+        private int dockLogTick;
         private int inactiveTicksLeft = 0;
         private int inactiveTicksRight = 0;
         private const int INACTIVE_TIME = 16;
@@ -831,6 +832,12 @@ namespace LibreLancer.Server.Components
 
                     StartDockingRingFlyThrough(dock);
                     continue;
+                }
+
+                if (Action.Kind == DockKinds.Base && dockLogTick++ % 60 == 0)
+                {
+                    FLLog.Info("Dock", $"server {Parent.Nickname} pintu={DockPoints[dock.Dock].DockSphere.Hardpoint} " +
+                        $"jarak={DistanceToDockMount(dock.Dock, dock.Ship):0} perlu={DockPoints[dock.Dock].DockSphere.Radius:0}+badan kapal");
                 }
 
                 if (!CanDock(dock.Dock, dock.Ship, world, dock.TLHardpoint))

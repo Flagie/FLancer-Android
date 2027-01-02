@@ -1,1 +1,1 @@
-Perbaikan docking dipindah ke folder src yang benar.
+Catatan diagnosis docking.

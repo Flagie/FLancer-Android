@@ -275,6 +275,7 @@ namespace LibreLancer.World.Components
         public override bool DockCameraActive => ringDocking;
 
         private int lastTargetHp = 0;
+        private double logTimer; // catatan diagnosis docking, sekali per detik
         private bool ringDocking = false;
         private double ringDockTime = 0;
         private Vector3 ringCenter;
@@ -482,6 +483,13 @@ namespace LibreLancer.World.Components
             var isDockingRing = IsDockingRingIndex(dock, dockIndex);
 
             var d2 = (targetPoint - Parent.PhysicsComponent!.Body!.Position).Length();
+
+            if (!isTradelane && (logTimer -= time) <= 0)
+            {
+                logTimer = 1;
+                FLLog.Info("Dock", $"autopilot sasaran={TargetObject.Nickname} tahap={lastTargetHp} hp={hp.Name} " +
+                    $"jarak={d2:0} radius={radius:0} kapal={Parent.PhysicsComponent.Body.Collider.Radius:0} cincin={isDockingRing}");
+            }
 
             if (isDockingRing)
             {
