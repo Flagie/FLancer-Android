@@ -1,1 +1,1 @@
-Perbaikan crash saat masuk game (FlancerControls.lift).
+Perbaikan macet sehabis loading (batas kejar waktu 0,25 detik).

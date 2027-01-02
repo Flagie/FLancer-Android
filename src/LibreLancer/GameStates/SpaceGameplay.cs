@@ -914,10 +914,16 @@ namespace LibreLancer
             return false;
         }
 
+        private const double MaxCatchUp = 0.25;
+
         private void TimeDilatedUpdate(double delta)
         {
             accum += delta;
             double updateInterval = 1 / 60.0 * session.AdjustedInterval;
+            // sehabis loading panjang jangan kejar semua waktu yang tertinggal: ratusan langkah
+            // dunia dalam satu frame membuat game macet. Paling banyak seperempat detik.
+            if (accum > MaxCatchUp)
+                accum = MaxCatchUp;
 
             while (accum >= updateInterval)
             {
