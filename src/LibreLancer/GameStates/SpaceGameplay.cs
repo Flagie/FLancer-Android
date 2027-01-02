@@ -1251,6 +1251,7 @@ namespace LibreLancer
         private void UpdateTouch()
         {
             UpdateWaypointPopup();
+            LogMarkers();
             var cutscene = Thn is { Running: true };
             TouchControls.ShipThrottle = (int)(shipInput.Throttle * 1000);
             TouchControls.CruiseOn = steering.Cruise;
@@ -1958,6 +1959,33 @@ namespace LibreLancer
             }
 
             return (windowSpace, visible && ndc.Z < 1);
+        }
+
+        private double nextMarkerLog;
+
+        // Posisi marker waypoint dan sasaran di layar, untuk log
+        private void LogMarkers()
+        {
+            if (!Interface.UiDebug.Inspect || Game.TotalTime < nextMarkerLog) return;
+            nextMarkerLog = Game.TotalTime + 10;
+            FLLog.Info("Marker", $"render={Game.Width}x{Game.Height}");
+            Log("waypoint", userWaypoint);
+            Log("misi", missionWaypoint);
+            Log("sasaran", Selection.Selected);
+
+            void Log(string what, GameObject? obj)
+            {
+                if (obj == null)
+                {
+                    FLLog.Info("Marker", $"{what}: tidak ada");
+                    return;
+                }
+
+                var (pos, visible) = ScreenPosition(obj.Transform.Position);
+                var distance = Vector3.Distance(player.Transform.Position, obj.Transform.Position);
+                FLLog.Info("Marker",
+                    $"{what}: {obj.Kind} {obj.Nickname} px={pos.X:0},{pos.Y:0} tampil={visible} jarak={distance:0}");
+            }
         }
 
         private (Vector2 pos, bool visible) ScreenPosition(GameObject obj)

@@ -1,1 +1,1 @@
-Tombol senjata di bar atas.
+Log layout dan marker.

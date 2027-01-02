@@ -67,7 +67,7 @@
     </Panel>
     <Panel Anchor="BottomRight" Height="145.2" Width="169.88">
         <Panel.Background>
-            <DisplayModel model="shipinfobox" />
+            <DisplayModel model="shipinfobox" Clip="true" />
         </Panel.Background>
         <Button id="usenanobots" X="27" Y="4" style="hud_nanobots"/>
         <TextBlock ID="repairKitCount" Height="22" Width="17" X="45" Y="2" Font="Agency FB" Text="0" TextColor="text" />

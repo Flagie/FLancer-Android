@@ -543,8 +543,55 @@ namespace LibreLancer.Interface
             return $"{w.GetType().Name} id={w.ID ?? "-"} x={r.X:0} y={r.Y:0} {r.Width:0}x{r.Height:0}";
         }
 
+        private double nextLayoutDump;
+        private string lastLayoutDump = "";
+
+        // Daftar elemen yang tampil beserta posisinya (piksel), ditulis ke log saat berubah
+        private void DumpLayout()
+        {
+            if (!UiDebug.Inspect || GlobalTime < nextLayoutDump) return;
+            nextLayoutDump = GlobalTime + 10;
+            var text = new System.Text.StringBuilder();
+
+            void Walk(UiWidget? w, float zoom, int depth)
+            {
+                if (w == null || !w.Visible) return;
+                zoom *= w.Zoom;
+                var models = "";
+                if (w.Background != null)
+                    foreach (var element in w.Background.Elements)
+                        if (element is DisplayModel { Model: { } m })
+                            models += $" model={m.Name}";
+                if (!string.IsNullOrEmpty(w.ID) || models != "")
+                {
+                    using (PushZoom(zoom))
+                    {
+                        var r = PointsToPixels(w.ClientRectangle);
+                        text.Append(' ', depth).Append(
+                            $"{w.GetType().Name} id={w.ID ?? "-"} px={r.X},{r.Y} {r.Width}x{r.Height}{models}\n");
+                    }
+                }
+
+                if (w is Container c)
+                    foreach (var child in c.Children)
+                        Walk(child, zoom, depth + 1);
+            }
+
+            Walk(baseWidget, 1, 0);
+            foreach (var m in modals)
+                Walk(m.Widget, 1, 0);
+
+            var dump = text.ToString();
+            if (dump == lastLayoutDump) return;
+            lastLayoutDump = dump;
+            FLLog.Info("Layout", $"layar={debugScene} viewport={ViewportWidth}x{ViewportHeight}");
+            foreach (var line in dump.Split('\n', System.StringSplitOptions.RemoveEmptyEntries))
+                FLLog.Info("Layout", line);
+        }
+
         private void DrawDebug(DrawList2D drawList)
         {
+            DumpLayout();
             var font = Data.GetFont("Arial");
             var size = TextSize(11);
             var line = (float) PointsToPixels(14f);
