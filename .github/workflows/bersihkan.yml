@@ -1,0 +1,17 @@
+name: Bersihkan repo
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  bersih:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hapus file yang tidak dipakai build Android
+        run: |
+          git rm -r -q --ignore-unmatch docs deps scripts .forgejo appveyor.yml build.ps1 build.sh shell.nix \
+            CONTRIBUTING.md CMakeLists.txt LibreLancer.sln LibreLancer.sln.DotSettings flancer-20261231-2217.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet || git commit -m "Hapus file desktop yang tidak dipakai port Android"
+          git push

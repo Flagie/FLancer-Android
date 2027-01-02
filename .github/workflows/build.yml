@@ -1,4 +1,4 @@
-name: Ekstrak, build, rilis
+name: Ekstrak zip
 
 on:
   push:
@@ -49,38 +49,3 @@ jobs:
           if ! git diff --quiet HEAD~1 HEAD -- android src; then
             gh workflow run apk.yml --ref "$GITHUB_REF_NAME"
           fi
-
-  linux:
-    # build Linux arm64 hanya kalau dijalankan manual (Run workflow)
-    if: github.event_name == 'workflow_dispatch'
-    needs: ekstrak
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-          fetch-depth: 0
-
-      - name: Ambil submodule
-        run: git submodule update --init --recursive
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Library native
-        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev cmake build-essential
-
-      - name: Build
-        run: ./build.sh -j$(nproc) LinuxArmDaily
-
-      - name: Rilis
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "build-${{ github.run_number }}" \
-            packaging/packages/*.tar.gz \
-            --target "$(git rev-parse HEAD)" \
-            --title "Build ${{ github.run_number }} (Linux arm64, percobaan)" \
-            --notes "Build percobaan untuk Linux arm64. Belum ada APK Android." \
-            --prerelease
