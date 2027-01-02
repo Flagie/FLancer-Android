@@ -103,7 +103,12 @@ public partial class CGameSession
         UpdateAudio();
 
         while (gameplayActions.TryDequeue(out var act))
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             act();
+            if (timer.ElapsedMilliseconds >= 100)
+                FLLog.Info("Muat", $"aksi {act.Method.Name} {timer.ElapsedMilliseconds} ms");
+        }
 
         if (!paused)
         {
@@ -1019,7 +1024,12 @@ public partial class CGameSession
         spaceGameplay!.world.SetCrcTranslation(crcMap);
 
         while (gameplayActions.TryDequeue(out var act))
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
             act();
+            if (timer.ElapsedMilliseconds >= 100)
+                FLLog.Info("Muat", $"aksi {act.Method.Name} {timer.ElapsedMilliseconds} ms");
+        }
     }
 
     private void RunDialog(NetDlgLine[] lines, int index = 0)

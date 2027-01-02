@@ -274,7 +274,9 @@ namespace LibreLancer
             sysrender.ZOverride = true; // Draw all with regular Z
             world = new GameWorld(sysrender, Game.Sound, Game.ResourceManager, () => session.WorldTime);
             // Game.GameData.PreloadObjects(session.Preloads);
+            var systemTimer = System.Diagnostics.Stopwatch.StartNew();
             world.LoadSystem(sys, Game.ResourceManager, Game.Sound);
+            FLLog.Info("Muat", $"LoadSystem {systemTimer.ElapsedMilliseconds} ms");
             session.WorldReady();
             world.AddObject(player);
             player.Register(world);
@@ -1051,7 +1053,9 @@ namespace LibreLancer
                 {
                     loading = false;
                     loader = null;
+                    var timer = System.Diagnostics.Stopwatch.StartNew();
                     FinishLoad();
+                    FLLog.Info("Muat", $"FinishLoad {timer.ElapsedMilliseconds} ms");
                 }
 
                 return;
