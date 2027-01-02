@@ -125,18 +125,12 @@ namespace LibreLancer.Thn
             Duration = (float) output["duration"];
             var entities = (ThornTable) output["entities"];
 
-            int unnamedIndex = 0;
             foreach (var val in entities.Values)
             {
                 var ent = (ThornTable) val;
                 var e = GetEntity(ent, source);
 
-                if (string.IsNullOrEmpty(e.Name))
-                {
-                    var key = $"__unnamed_{unnamedIndex++}";
-                    Entities[key] = e;
-                }
-                else if (Entities.ContainsKey(e.Name))
+                if (Entities.ContainsKey(e.Name))
                 {
                     FLLog.Error("Thn", "Overwriting entity: \"" + e.Name + '"');
                     Entities[e.Name] = e;
