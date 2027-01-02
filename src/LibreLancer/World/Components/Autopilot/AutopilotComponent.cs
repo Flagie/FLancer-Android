@@ -654,6 +654,7 @@ namespace LibreLancer.World.Components
                 Component.OutYaw = 0;
                 if (Parent.PhysicsComponent?.Body is { } delayBody)
                 {
+                    delayBody.Collidable = false;
                     delayBody.AngularVelocity = Vector3.Zero;
                     delayBody.LinearVelocity = Vector3.Zero;
                 }
@@ -665,6 +666,8 @@ namespace LibreLancer.World.Components
 
             if (totalTime > MAX_TIME_UNDOCK)
             {
+                if (Parent.PhysicsComponent?.Body is { } timeoutBody)
+                    timeoutBody.Collidable = true;
                 FLLog.Warning("Autopilot", $"Undock force quit at {totalTime}");
                 return true; // finished
             }
@@ -672,6 +675,8 @@ namespace LibreLancer.World.Components
             if (!TargetValid() ||
                 !Dockable(out var docking))
             {
+                if (Parent.PhysicsComponent?.Body is { } invalidBody)
+                    invalidBody.Collidable = true;
                 return true; // finished
             }
 
@@ -734,6 +739,8 @@ namespace LibreLancer.World.Components
             }
 
             // MoveToPoint menumpuk nilai PID selama keluar; buang supaya tidak terbawa
+            if (Parent.PhysicsComponent?.Body is { } doneBody)
+                doneBody.Collidable = true;
             Component.PitchControl.Reset();
             Component.YawControl.Reset();
             Component.OutPitch = 0;

@@ -1113,6 +1113,11 @@ namespace LibreLancer
             FLLog.Info("CekRuang", $"kamera ruang={currentRoom.Camera ?? "-"} posisi={camera?.Translate} arah={(camera == null ? null : Vector3.Transform(-Vector3.UnitZ, camera.Rotate))} " +
                 $"fov={camera?.Camera?.FovH} znear={camera?.Camera?.Znear} zfar={camera?.Camera?.Zfar} posisiDipakai={view.Position} " +
                 $"viewport={Game.RenderContext.CurrentViewport.Width}x{Game.RenderContext.CurrentViewport.Height} layar={Game.Width}x{Game.Height}");
+            if (scene.Renderer != null)
+            {
+                var sl = scene.Renderer.SystemLighting;
+                FLLog.Info("CekRuang", $"cahaya ambient={sl.Ambient} jumlahLampu={sl.Lights.Count}");
+            }
             var marker = scene.GetObject(currentRoom.PlayerShipPlacement);
             var distShip = Vector3.Distance(view.Position, playerShip.Transform.Position);
             FLLog.Info("CekRuang", $"kapal posisi={playerShip.Transform.Position} jarakKamera={distShip:0} penanda={marker?.Translate} " +
