@@ -1048,16 +1048,21 @@ namespace LibreLancer
                 $"adegan={currentRoom.SceneScripts.Count}: {string.Join(", ", currentRoom.SceneScripts.Select(Thn))} " +
                 $"pendaratan={currentRoom.LandScript?.SourcePath ?? "-"} awal={currentRoom.StartScript?.SourcePath ?? "-"}");
 
+            DumpRoomIni();
+
             // sekali per sesi app: periksa naskah semua base sekaligus
             if (!allRoomsChecked)
             {
                 allRoomsChecked = true;
-                int rooms = 0, bad = 0;
+                int rooms = 0, bad = 0, noLanding = 0;
                 foreach (var b in Game.GameData.Items.Bases)
                 {
                     foreach (var r in b.Rooms)
                     {
                         rooms++;
+                        // ruangan tempat kapal diletakkan tapi tanpa naskah pendaratan
+                        if (r.PlayerShipPlacement != null && r.LandScript?.SourcePath == null && ++noLanding <= 120)
+                            FLLog.Info("CekBase", $"{b.Nickname}/{r.Nickname}: tanpa pendaratan, set={r.SetScript?.SourcePath ?? "-"} kamera={r.Camera ?? "-"}");
                         var scripts = new[] { r.SetScript, r.LandScript, r.LaunchScript, r.StartScript }
                             .Concat(r.SceneScripts.Select(x => x.Thn));
                         var missing = scripts.Where(x => x?.SourcePath != null && x.DataPath == null)
@@ -1071,7 +1076,7 @@ namespace LibreLancer
                     }
                 }
 
-                FLLog.Info("CekBase", $"selesai: {bad} dari {rooms} ruangan bermasalah");
+                FLLog.Info("CekBase", $"selesai: {bad} dari {rooms} ruangan bermasalah, {noLanding} tanpa pendaratan");
             }
 
             // catatan diagnosis adegan pendaratan
@@ -1094,6 +1099,26 @@ namespace LibreLancer
 
             if (dolanding && !hasLandingAnimation)
                 locationAnnouncementDelay = 5;
+        }
+
+        // isi ini ruangan apa adanya (file BINI ikut terbaca), untuk melacak base yang kosong
+        private void DumpRoomIni()
+        {
+            try
+            {
+                var items = Game.GameData.Items;
+                var path = items.DataPath(currentRoom.SourceFile) ?? currentRoom.SourceFile;
+                foreach (var section in LibreLancer.Data.Ini.IniFile.ParseFile(path, items.VFS))
+                {
+                    FLLog.Info("RoomIni", $"[{section.Name}]");
+                    foreach (var entry in section)
+                        FLLog.Info("RoomIni", $"  {entry.Name} = {string.Join(", ", entry.Select(v => v.ToString()))}");
+                }
+            }
+            catch (Exception ex)
+            {
+                FLLog.Warning("RoomIni", $"{currentRoom.SourceFile}: {ex.Message}");
+            }
         }
 
         private Vector2 ScreenPosition(Vector3 worldPos)
@@ -1475,6 +1500,8 @@ namespace LibreLancer
             }
 
             var shipMarker = scene.GetObject(currentRoom.PlayerShipPlacement);
+            FLLog.Info("Room", $"kamera={currentRoom.Camera ?? "-"} ada={scene.GetObject(currentRoom.Camera) != null} " +
+                $"tempatKapal={currentRoom.PlayerShipPlacement ?? "-"} ada={shipMarker != null}");
 
             if (shipMarker == null)
             {
