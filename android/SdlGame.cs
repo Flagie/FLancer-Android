@@ -30,9 +30,14 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         var gfx = context.GetSharedPreferences("gfx", FileCreationMode.Private)!;
         // "Tekstur hemat": batasi tekstur besar (mod HD) ke 1024 piksel
         LibreLancer.ImageLib.DDS.MaxSize = gfx.GetInt("texsaver", 1) == 1 ? 1024 : 0;
-        LibreLancer.Resources.FileCache.Directory = gfx.GetInt("filecache", 1) == 1
-            ? Path.Combine(context.CacheDir!.AbsolutePath, "berkas")
-            : null;
+        // "Cache berkas" Auto: hanya dipakai kalau data game ada di kartu SD / penyimpanan luar
+        var dataFolder = DataRoot(context);
+        var cacheDir = Path.Combine(context.CacheDir!.AbsolutePath, "berkas");
+        var useCache = gfx.GetInt("filecache", 1) == 1 && IsExternal(dataFolder);
+        LibreLancer.Resources.FileCache.Directory = useCache ? cacheDir : null;
+        // tidak dipakai: salinan lama dibuang supaya tidak memakan ruang
+        if (!useCache) System.Threading.Tasks.Task.Run(() => DeleteCache(cacheDir));
+        DebugKit.Log("game", $"cache berkas: {(useCache ? "nyala" : "mati")}");
         AssistOptions.AutoAim = gfx.GetInt("autoaim", 1) == 1;
         AssistOptions.AutoFire = gfx.GetInt("autofire", 1) == 1;
         AssistOptions.AutoRoute = gfx.GetInt("autoroute", 1) == 1;
@@ -52,7 +57,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         JNIEnv.SetStaticField(cls, JNIEnv.GetStaticFieldID(cls, "resumeSound", "Ljava/lang/Runnable;"), resume.Handle);
         GC.KeepAlive(pause);
         GC.KeepAlive(resume);
-        var game = new SdlGame(context.FilesDir!.AbsolutePath, DataRoot(context));
+        var game = new SdlGame(context.FilesDir!.AbsolutePath, dataFolder);
         JNIEnv.SetStaticField(cls, field, game.Handle);
         game.anisotropy = new[] { 0, 4, 8 }[Math.Clamp(gfx.GetInt("filter", 0), 0, 2)];
         game.antialias = new[] { AntialiasMode.None, AntialiasMode.MSAA2x, AntialiasMode.MSAA4x }[Math.Clamp(gfx.GetInt("aa", 0), 0, 2)];
@@ -70,6 +75,26 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     {
         this.filesDir = filesDir;
         this.dataRoot = dataRoot;
+    }
+
+    // /storage/emulated = memori internal; /storage/XXXX-XXXX = kartu SD atau USB
+    static bool IsExternal(string? path) =>
+        path != null &&
+        (path.StartsWith("/storage/", StringComparison.Ordinal) &&
+         !path.StartsWith("/storage/emulated/", StringComparison.Ordinal) &&
+         !path.StartsWith("/storage/self/", StringComparison.Ordinal) ||
+         path.StartsWith("/mnt/media_rw/", StringComparison.Ordinal));
+
+    static void DeleteCache(string dir)
+    {
+        try
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            DebugKit.Log("game", "cache lama gagal dihapus: " + e.Message);
+        }
     }
 
     public static string? ChosenFolder(Context context) =>
