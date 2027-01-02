@@ -556,7 +556,54 @@ namespace LibreLancer.Server
             foreach (var dockingLight in dockingLights)
                 player.RpcClient.SetDockingLights(dockingLight, true);
             updatingObjects.Add(obj);
+            actions.Enqueue(() => SpawnWingmen(player, obj));
             return obj;
+        }
+
+        private readonly Dictionary<Player, List<GameObject>> wingmen = new();
+
+        // Wingman menunggu di luar: muncul tiap kali pemain masuk angkasa, hilang saat pemain pergi
+        private void SpawnWingmen(Player player, GameObject leader)
+        {
+            if (WingmanSettings.Count <= 0 || player != Server.LocalPlayer ||
+                !Players.TryGetValue(player, out var current) || current != leader)
+                return;
+            try
+            {
+                var character = player.Character!;
+                // kapal dan senjata sama dengan kapal pemain
+                var loadout = new ObjectLoadout
+                {
+                    Archetype = character.Ship!.Nickname,
+                    Items = character.Items.Where(x => !string.IsNullOrEmpty(x.Hardpoint))
+                        .Select(x => new LoadoutItem { Hardpoint = x.Hardpoint, Equipment = x.Equipment! })
+                        .ToList()
+                };
+                var pilot = Server.GameData.Items.GetPilot("pilot_military_med") ??
+                            Server.GameData.Items.GetPilot("pilot_military_ace");
+                var list = new List<GameObject>();
+                for (int i = 0; i < Math.Min(WingmanSettings.Count, 2); i++)
+                {
+                    var offset = new Vector3(i == 0 ? -110 : 110, 10, 60);
+                    var position = leader.Transform.Position +
+                                   Vector3.Transform(offset, leader.Transform.Orientation);
+                    var wing = NPCs.DoSpawn(new ObjectName($"Wingman {i + 1}"), null, null, "FIGHTER", null,
+                        loadout, pilot, position, leader.Transform.Orientation, null, 0, registerNpc: false);
+                    var npc = wing.GetComponent<SNPCComponent>()!;
+                    npc.Escort = leader;
+                    npc.EscortOffset = offset;
+                    npc.SetAttitude(leader, RepAttitude.Friendly);
+                    FormationTools.EnterFormation(wing, leader, offset);
+                    list.Add(wing);
+                }
+
+                wingmen[player] = list;
+                FLLog.Info("Wingman", $"{list.Count} wingman muncul, pilot={(pilot == null ? "-" : "ada")}");
+            }
+            catch (Exception e)
+            {
+                FLLog.Error("Wingman", $"gagal muncul: {e}");
+            }
         }
 
         public void SpawnJumpers(string target, JumperNpc[] jumpers)
@@ -885,6 +932,11 @@ namespace LibreLancer.Server
             {
                 RemoveObjectInternal(Players[player]);
                 Players.Remove(player);
+                if (wingmen.Remove(player, out var escorts))
+                {
+                    foreach (var wing in escorts)
+                        RemoveSpawnedObject(wing, false);
+                }
 
                 foreach (var p in Players)
                 {
@@ -1309,6 +1361,10 @@ namespace LibreLancer.Server
                 var obj = updatingObjects[i];
                 if (obj.Kind != GameObjectKind.Ship ||
                     !obj.TryGetComponent<SHealthComponent>(out var health))
+                    continue;
+
+                // wingman tidak hancur oleh zona planet
+                if (obj.TryGetComponent<SNPCComponent>(out var escort) && escort.Escort != null)
                     continue;
 
                 var damagePerSecond = GameWorld.ZoneDamageAt(obj.Transform.Position);

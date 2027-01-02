@@ -31,6 +31,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         AssistOptions.AutoAim = gfx.GetInt("autoaim", 1) == 1;
         AssistOptions.AutoFire = gfx.GetInt("autofire", 1) == 1;
         AssistOptions.AutoRoute = gfx.GetInt("autoroute", 1) == 1;
+        LibreLancer.Server.WingmanSettings.Count = gfx.GetInt("wingman", 0);
         AssistOptions.ModernContacts = gfx.GetInt("contacts", 1) == 1;
         AssistOptions.ContactPosition = gfx.GetInt("contactpos", 0);
         LibreLancer.Game.FrameLimit = gfx.GetInt("fpslimit", 45);

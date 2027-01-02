@@ -329,6 +329,7 @@ public partial class LauncherActivity : Activity
             Option(T("Auto aim", "Bidik otomatis"), "autoaim", 1, off, on);
             Option(T("Auto fire", "Tembak otomatis"), "autofire", 1, off, on);
             Option(T("Auto route", "Rute otomatis"), "autoroute", 1, off, on);
+            Option("Wingman", "wingman", 0, off, "1", "2");
             Option(T("Contact list", "Daftar kontak"), "contacts", 1, "Original", "Modern");
             Option(T("Modern list position", "Posisi daftar Modern"), "contactpos", 0,
                 T("Top", "Atas"), T("Bottom", "Bawah"));

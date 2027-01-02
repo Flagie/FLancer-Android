@@ -16,6 +16,56 @@ namespace LibreLancer.Server.Components
 {
     public class SNPCComponent : SRepComponent
     {
+        // wingman: musuhnya adalah siapa pun yang memusuhi pemimpinnya
+        public GameObject? Escort;
+        public Vector3 EscortOffset;
+        private bool chasing;
+        private double chaseTime;
+
+        // Bebas mengejar musuh, tapi balik mengikuti pemimpin kalau sudah terlalu jauh
+        private void UpdateEscort(double time, GameWorld world, AutopilotComponent ap, GameObject? enemy)
+        {
+            var leader = Escort!;
+            var myPos = Parent.Transform.Position;
+            var away = Vector3.Distance(myPos, leader.Transform.Position);
+            if (chasing)
+            {
+                chasing = enemy != null && away < 2500;
+            }
+            else if (enemy != null && away < 900 &&
+                     Vector3.Distance(enemy.Transform.Position, leader.Transform.Position) < 2000)
+            {
+                chasing = true;
+                chaseTime = 0;
+            }
+
+            if (!chasing)
+            {
+                if (Parent.Formation == null || Parent.Formation != leader.Formation)
+                    FormationTools.EnterFormation(Parent, leader, EscortOffset);
+                return;
+            }
+
+            if (Parent.Formation != null)
+            {
+                if (Parent.Formation.Contains(Parent))
+                    Parent.Formation.Remove(Parent);
+                Parent.Formation = null;
+            }
+
+            // serang 5 detik, lalu lewat dan memutar 3 detik supaya tidak menempel di musuh
+            chaseTime = (chaseTime + time) % 8;
+            if (chaseTime < 5)
+                ap.GotoObject(enemy!, GotoKind.GotoNoCruise, 1, 150);
+            else
+                ap.GotoVec(enemy!.Transform.Transform(new Vector3(EscortOffset.X * 3, 80, 300)),
+                    GotoKind.GotoNoCruise, 1, 0);
+        }
+
+        private bool IsEscortTarget(GameObject other) =>
+            other != Escort && other.TryGetComponent<SRepComponent>(out var rep) &&
+            !(rep is SNPCComponent { Escort: not null }) && rep.IsHostileTo(Escort!);
+
         public Bodypart? CommHead;
         public Bodypart? CommBody;
         public Accessory? CommHelmet;
@@ -477,7 +527,7 @@ namespace LibreLancer.Server.Components
                 }
 
                 if (!(Vector3.Distance(other.Transform.Position, myPos) < 5000) ||
-                    !IsHostileTo(other))
+                    !(Escort != null ? IsEscortTarget(other) : IsHostileTo(other)))
                 {
                     continue;
                 }
@@ -758,6 +808,12 @@ namespace LibreLancer.Server.Components
 
             var shootAt = GetHostileAndFire(time, world);
             lastShootAt = shootAt;
+
+            if (Escort != null)
+            {
+                UpdateEscort(time, world, ap, shootAt);
+                return;
+            }
 
             var runningDirective = Parent.TryGetComponent<DirectiveRunnerComponent>(out var directiveRunner) &&
                                    directiveRunner.Active;
