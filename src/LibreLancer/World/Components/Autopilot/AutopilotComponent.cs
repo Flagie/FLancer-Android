@@ -648,8 +648,15 @@ namespace LibreLancer.World.Components
             if (delay > 0)
             {
                 SetThrottle(0, control, input);
+                Component.PitchControl.Reset();
+                Component.YawControl.Reset();
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
+                if (Parent.PhysicsComponent?.Body is { } delayBody)
+                {
+                    delayBody.AngularVelocity = Vector3.Zero;
+                    delayBody.LinearVelocity = Vector3.Zero;
+                }
                 delay -= time;
                 return false; // not finished
             }
@@ -690,7 +697,10 @@ namespace LibreLancer.World.Components
             if ((end - start).LengthSquared() > 1)
             {
                 var body = Parent.PhysicsComponent!.Body!;
-                var dir = Vector3.Normalize(end - start);
+                var toTarget = targetPoint - body.Position;
+                var dir = toTarget.LengthSquared() > 1
+                    ? Vector3.Normalize(toTarget)
+                    : Vector3.Normalize(end - start);
                 var up = MathF.Abs(Vector3.Dot(dir, Vector3.UnitY)) < 0.9f
                     ? Vector3.UnitY
                     : Vector3.Transform(Vector3.UnitY, body.Orientation);
@@ -699,11 +709,13 @@ namespace LibreLancer.World.Components
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
                 SetThrottle(1f, control, input);
-                body.SetOrientation(Quaternion.Slerp(body.Orientation, QuaternionEx.LookRotation(-dir, up), 0.35f));
+                var slerpT = MathHelper.Clamp(1f - MathF.Exp(-12f * (float)time), 0f, 1f);
+                body.SetOrientation(Quaternion.Slerp(body.Orientation, QuaternionEx.LookRotation(-dir, up), slerpT));
                 body.AngularVelocity = Vector3.Zero;
                 body.LinearVelocity = dir * 80f;
                 var left = targetPoint - body.Position;
-                arrived = left.Length() <= 60 || Vector3.Dot(left, end - start) <= 0;
+                var arriveRadius = targetHp < hps.Length - 1 ? 15f : 60f;
+                arrived = left.Length() <= arriveRadius || Vector3.Dot(left, end - start) <= 0;
             }
             else
             {
