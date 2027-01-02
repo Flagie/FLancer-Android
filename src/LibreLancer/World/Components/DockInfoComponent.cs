@@ -40,6 +40,11 @@ namespace LibreLancer.World.Components
         // Sama persis dengan SDockableComponent.CanUseDockIndex di server
         public bool FitsShip(GameObject ship)
         {
+            // server hanya memeriksa jenis bola dock untuk pangkalan. Trade lane dan jump gate
+            // selalu boleh, apa pun jenis bolanya di data game.
+            if (Action.Kind != DockKinds.Base)
+                return true;
+
             var moor = ship.TryGetComponent<ShipComponent>(out var s)
                 ? s.Ship.MissionProperty switch
                 {
