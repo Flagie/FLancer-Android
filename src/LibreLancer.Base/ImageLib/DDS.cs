@@ -3,6 +3,7 @@
 // LICENSE, which is part of this source code package
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -155,30 +156,89 @@ public static class DDS
     {
         // mip besar yang tidak dipakai dilompati saja, tidak dibaca ke memori
         var skip = 0;
-        var format = GetSurfaceFormat(ref header);
-        if (MaxSize > 0 && format is SurfaceFormat.Dxt1 or SurfaceFormat.Dxt3 or SurfaceFormat.Dxt5 &&
-            (CheckFlag(header.dwCaps, DDSCAPS_MIPMAP) || CheckFlag(header.dwFlags, DDSD_MIPMAPCOUNT)))
+        var fmt = GetSurfaceFormat(ref header);
+        var mipMapCount = 1;
+        if (CheckFlag(header.dwCaps, DDSCAPS_MIPMAP) ||
+            CheckFlag(header.dwFlags, DDSD_MIPMAPCOUNT))
+            mipMapCount = Math.Max(1, (int)header.dwMipMapCount);
+
+        if (MaxSize > 0 && fmt is SurfaceFormat.Dxt1 or SurfaceFormat.Dxt3 or SurfaceFormat.Dxt5 && mipMapCount > 1)
         {
             int side = (int)Math.Max(header.dwWidth, header.dwHeight);
-            while (side > MaxSize && skip < (int)header.dwMipMapCount - 1)
+            while (side > MaxSize && skip < mipMapCount - 1)
             {
                 skip++;
                 side /= 2;
             }
         }
-        SurfaceFormat fmt;
-        int w, h;
-        var surface = LoadSurface(ref header, reader, out fmt, out w, out h, skip);
+
+        int w = (int)header.dwWidth;
+        int h = (int)header.dwHeight;
+        int texW = w, texH = h;
         for (var i = 0; i < skip; i++)
         {
-            w = Math.Max(1, w / 2);
-            h = Math.Max(1, h / 2);
+            texW = Math.Max(1, texW / 2);
+            texH = Math.Max(1, texH / 2);
         }
-        if (MaxSize > 0 && Math.Max(w, h) > MaxSize && noMipWarnings++ < 20)
-            FLLog.Warning("DDS", $"Tekstur {w}x{h} tanpa mipmap, tidak bisa diperkecil");
-        var tex = new Texture2D(context, w, h, surface.Length, fmt);
-        for (var i = 0; i < surface.Length; i++)
-            tex.SetData(i, null, surface[i]);
+        if (MaxSize > 0 && Math.Max(texW, texH) > MaxSize && noMipWarnings++ < 20)
+            FLLog.Warning("DDS", $"Tekstur {texW}x{texH} tanpa mipmap, tidak bisa diperkecil");
+
+        var tex = new Texture2D(context, texW, texH, mipMapCount - skip, fmt);
+        var maxBytes = GetSurfaceBytes(ref header, texW, texH);
+        var pool = ArrayPool<byte>.Shared;
+        var buffer = pool.Rent(Math.Max(1, maxBytes));
+        try
+        {
+            for (var i = 0; i < mipMapCount; i++)
+            {
+                var bytes = GetSurfaceBytes(ref header, w, h);
+                if (i < skip)
+                {
+                    if (reader.BaseStream.CanSeek)
+                        reader.BaseStream.Seek(bytes, SeekOrigin.Current);
+                    else
+                        reader.ReadExactly(buffer.AsSpan(0, bytes));
+                    w = Math.Max(1, w / 2);
+                    h = Math.Max(1, h / 2);
+                    continue;
+                }
+
+                if (bytes > buffer.Length)
+                {
+                    pool.Return(buffer);
+                    buffer = pool.Rent(bytes);
+                }
+
+                if (fmt == SurfaceFormat.Bgra8 && header.ddspf.dwRGBBitCount == 24)
+                {
+                    for (var j = 0; j < bytes; j += 4)
+                    {
+                        buffer[j] = reader.ReadByte();
+                        buffer[j + 1] = reader.ReadByte();
+                        buffer[j + 2] = reader.ReadByte();
+                        buffer[j + 3] = 255;
+                    }
+                }
+                else
+                {
+                    reader.BaseStream.ReadExactly(buffer, 0, bytes);
+                    if (fmt == SurfaceFormat.Bgra8 && header.ddspf.dwABitMask == 0)
+                    {
+                        for (var px = 0; px < bytes; px += 4)
+                            buffer[px + 3] = 255;
+                    }
+                }
+
+                tex.SetData(i - skip, null, buffer.AsSpan(0, bytes));
+                w = Math.Max(1, w / 2);
+                h = Math.Max(1, h / 2);
+            }
+        }
+        finally
+        {
+            pool.Return(buffer);
+        }
+
         return tex;
     }
 
