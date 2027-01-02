@@ -692,10 +692,8 @@ namespace LibreLancer.World.Components
                 // kemudi PID bikin kapal oleng: reset & pegang arah mengikuti garis keluar
                 Component.PitchControl.Reset();
                 Component.YawControl.Reset();
-                Component.RollControl.Reset();
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
-                Component.OutRoll = 0;
                 FollowAxis(end, Vector3.Normalize(end - start), 0.2f, true);
                 var left = targetPoint - Parent.PhysicsComponent!.Body!.Position;
                 arrived = left.Length() <= 60 || Vector3.Dot(left, end - start) <= 0;
