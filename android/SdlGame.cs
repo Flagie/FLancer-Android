@@ -42,6 +42,9 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         AssistOptions.AutoFire = gfx.GetInt("autofire", 1) == 1;
         AssistOptions.AutoRoute = gfx.GetInt("autoroute", 1) == 1;
         LibreLancer.Server.WingmanSettings.Count = gfx.GetInt("wingman", 0);
+        // 2 (Jauh) sama dengan bawaan sebelumnya
+        AssistOptions.DrawScale = gfx.GetInt("drawdist", 2) switch { 0 => 0.5f, 1 => 0.75f, _ => 1f };
+        DebugKit.Log("gfx", $"jarak gambar x{AssistOptions.DrawScale}");
         AssistOptions.ModernContacts = gfx.GetInt("contacts", 1) == 1;
         AssistOptions.ContactPosition = gfx.GetInt("contactpos", 0);
         LibreLancer.Game.FrameLimit = gfx.GetInt("fpslimit", 45);

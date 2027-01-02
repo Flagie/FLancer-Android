@@ -306,6 +306,7 @@ public partial class LauncherActivity : Activity
             Option(T("Texture saver", "Tekstur hemat"), "texsaver", 1, off, on);
             Option(T("File cache", "Cache berkas"), "filecache", 1, off, "Auto");
             Option(T("Texture filter", "Filter tekstur"), "filter", 0, off, "4x", "8x");
+            Option(T("Draw distance", "Jarak gambar"), "drawdist", 2, T("Near", "Dekat"), T("Medium", "Sedang"), T("Far", "Jauh"));
             Option("Anti-aliasing", "aa", 0, off, "2x", "4x");
             Note(T("Higher settings can make the phone warmer.", "Setelan tinggi bisa membuat HP lebih panas."));
         }

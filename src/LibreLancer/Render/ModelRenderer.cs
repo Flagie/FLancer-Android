@@ -79,7 +79,7 @@ namespace LibreLancer.Render
                 return 0;
 
             float dsq = Vector3.DistanceSquared(center, camera);
-            float mul = sysr?.Settings.LodMultiplier ?? 1f;
+            float mul = (sysr?.Settings.LodMultiplier ?? 1f) * AssistOptions.DrawScale;
             float mulSq = mul * mul;
 
             for (int i = ranges.Length - 1; i >= 0; i--)
@@ -180,7 +180,7 @@ namespace LibreLancer.Render
 
             if (LODRanges != null) // Fastest cull
             {
-                var maxd = LODRanges[LODRanges.Length - 1] * sysr.Settings.LodMultiplier;
+                var maxd = LODRanges[LODRanges.Length - 1] * sysr.Settings.LodMultiplier * AssistOptions.DrawScale;
                 maxd *= maxd;
 
                 if (dsq > maxd)
