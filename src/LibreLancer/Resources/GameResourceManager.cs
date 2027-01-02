@@ -441,6 +441,7 @@ public class GameResourceManager : ResourceManager, IDisposable
 
         var fn = filename.ToLowerInvariant();
         if (loadedResFiles.Contains(fn)) return;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         using var stream = VFS.Open(filename);
 
         Utf.UtfLoader.LoadResourceFile(stream, filename, this, out var mat, out var txm, out var vms);
@@ -452,6 +453,14 @@ public class GameResourceManager : ResourceManager, IDisposable
             FLLog.Warning("Resources", $"Could not load resources from file '{filename}'");
 
         loadedResFiles.Add(fn);
+        LogSlowLoad("berkas", filename, timer);
+    }
+
+    // mencatat pemuatan yang menahan frame, untuk melacak sumber macet
+    private static void LogSlowLoad(string kind, string filename, System.Diagnostics.Stopwatch timer)
+    {
+        if (timer.ElapsedMilliseconds >= 100)
+            FLLog.Info("Muat", $"{kind} {filename} {timer.ElapsedMilliseconds} ms");
     }
 
     private void AddImages(TxmFile t, string filename)
@@ -541,6 +550,15 @@ public class GameResourceManager : ResourceManager, IDisposable
     }
 
     public override ModelResource? GetDrawable(string? filename, MeshLoadMode loadMode = MeshLoadMode.GPU)
+    {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var isNew = filename != null && !drawables.ContainsKey(filename);
+        var result = GetDrawableCore(filename, loadMode);
+        if (isNew) LogSlowLoad("model", filename!, timer);
+        return result;
+    }
+
+    private ModelResource? GetDrawableCore(string? filename, MeshLoadMode loadMode)
     {
         if (filename is null)
         {
