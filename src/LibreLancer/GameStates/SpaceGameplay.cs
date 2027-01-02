@@ -167,6 +167,31 @@ namespace LibreLancer
             loader.Init();
         }
 
+        // berkas yang sering baru dibaca di tengah permainan (macet sampai 0,5 detik dari
+        // kartu SD), jadi dibaca sekalian saat layar loading
+        private static readonly string[] CommonFiles =
+        {
+            "INTERFACE/buttontextures.txm",
+            "fx\\standardeffects.txm",
+            "fx\\envmapglass.txm",
+            "fx\\smoke.txm",
+            "fx\\sarma.txm",
+            "fx\\missleeffect.txm",
+            "ships\\utility\\utility_ships.mat",
+        };
+
+        private void PreloadCommonFiles()
+        {
+            var items = Game.GameData.Items;
+            foreach (var file in CommonFiles)
+            {
+                // tulisan jalurnya harus sama dengan yang dipakai mesin, supaya tidak dibaca dua kali
+                var path = items.Ini.Freelancer.DataPath + file;
+                if (items.VFS.FileExists(path))
+                    Game.ResourceManager.LoadResourceFile(path);
+            }
+        }
+
         private void FinishLoad()
         {
             Game.Saves.Selected = -1;
@@ -274,6 +299,7 @@ namespace LibreLancer
             sysrender.ZOverride = true; // Draw all with regular Z
             world = new GameWorld(sysrender, Game.Sound, Game.ResourceManager, () => session.WorldTime);
             // Game.GameData.PreloadObjects(session.Preloads);
+            PreloadCommonFiles();
             var systemTimer = System.Diagnostics.Stopwatch.StartNew();
             world.LoadSystem(sys, Game.ResourceManager, Game.Sound);
             FLLog.Info("Muat", $"LoadSystem {systemTimer.ElapsedMilliseconds} ms");
