@@ -1,1 +1,1 @@
-Log lonjakan dan crash, aturan dock.
+Aturan dock disamakan dengan server.

@@ -37,7 +37,7 @@ namespace LibreLancer.World.Components
 		{
 		}
 
-        // Sama dengan aturan server: tambatan (moor) hanya untuk kapal besar yang cocok
+        // Sama persis dengan SDockableComponent.CanUseDockIndex di server
         public bool FitsShip(GameObject ship)
         {
             var moor = ship.TryGetComponent<ShipComponent>(out var s)
@@ -50,8 +50,8 @@ namespace LibreLancer.World.Components
                 : DockSphereType.berth;
             foreach (var sphere in Spheres)
             {
-                if (sphere.Type is not (DockSphereType.moor_small or DockSphereType.moor_medium
-                        or DockSphereType.moor_large) || sphere.Type == moor)
+                if (sphere.Type is DockSphereType.ring or DockSphereType.airlock or DockSphereType.jump
+                    || sphere.Type == moor)
                     return true;
             }
             return false;

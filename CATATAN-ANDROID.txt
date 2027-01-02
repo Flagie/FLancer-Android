@@ -1,1 +1,1 @@
-Log detail: lonjakan, render, crash, aturan dock.
+Aturan dock disamakan dengan server.
