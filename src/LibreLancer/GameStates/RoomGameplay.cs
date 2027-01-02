@@ -1040,6 +1040,14 @@ namespace LibreLancer
             sceneScripts = currentRoom.OpenScene().Concat(GetMsnAmbients()).ToArray();
 
             hasLandingAnimation = dolanding && !string.IsNullOrEmpty(currentRoom.LandScript?.DataPath);
+            // naskah yang dipakai ruangan ini dan mana yang filenya tidak ketemu
+            static string Thn(LibreLancer.Data.GameData.World.SceneScript x) =>
+                $"{x.Thn.SourcePath}{(x.Thn.DataPath == null ? " (TIDAK ADA)" : "")}";
+            FLLog.Info("Room", $"ini={currentRoom.SourceFile} set={currentRoom.SetScript?.SourcePath ?? "-"}" +
+                $"{(currentRoom.SetScript?.SourcePath != null && currentRoom.SetScript.DataPath == null ? " (TIDAK ADA)" : "")} " +
+                $"adegan={currentRoom.SceneScripts.Count}: {string.Join(", ", currentRoom.SceneScripts.Select(Thn))} " +
+                $"pendaratan={currentRoom.LandScript?.SourcePath ?? "-"} awal={currentRoom.StartScript?.SourcePath ?? "-"}");
+
             // catatan diagnosis adegan pendaratan
             FLLog.Info("Room", $"masuk base={currentBase.Nickname} ruang={currentRoom.Nickname} mendarat={dolanding} " +
                 $"naskahMendarat={currentRoom.LandScript?.DataPath ?? "-"} naskahAwal={currentRoom.StartScript?.DataPath ?? "-"} " +
