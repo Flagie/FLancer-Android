@@ -129,7 +129,7 @@ local function weapon_list_item(index, name, enabled, ammo)
 	local textColor = GetColor(enabled ? "color_friendly" : "text")
 	local li = NewObject("ListItem")
 	li.ItemA = NewObject("Panel")
-	li.ItemA.Width = 13;
+	li.ItemA.Width = 19;
 	local ta = NewObject("TextBlock")
 	ta.TextSize = 8
 	ta.HorizontalAlignment = HorizontalAlignment.Right

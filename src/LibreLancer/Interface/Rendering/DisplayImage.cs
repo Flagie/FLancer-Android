@@ -39,6 +39,13 @@ namespace LibreLancer.Interface
         protected override void Render(UiContext context, DrawList2D drawList, RectangleF clientRectangle, Color4 tint)
         {
             if (!Enabled || Image == null) return;
+            // sudut bingkai pilih: tekstur aslinya kecil dan pecah di layar HP, jadi digambar garis
+            if (Image.Name?.StartsWith("tgtcorner_", StringComparison.Ordinal) == true)
+            {
+                var corner = (Tint ?? InterfaceColor.White).GetColor(context.GlobalTime) * tint;
+                DrawCorner(drawList, context.PointsToPixels(clientRectangle), Image.Name, corner);
+                return;
+            }
             if (!CanRender(context)) return;
             var color = (Tint ?? InterfaceColor.White).GetColor(context.GlobalTime) * tint;
             var blendMode = OneInvSrcColor ? BlendMode.OneInvSrcColor : BlendMode.Normal;
@@ -96,6 +103,35 @@ namespace LibreLancer.Interface
                     drawList.Draw(texture!, src, rect, color, blendMode, Image.Flip, Image.Rotation);
                 }
             }
+        }
+
+        private static void DrawCorner(DrawList2D drawList, Rectangle r, string name, Color4 color)
+        {
+            bool right = name.EndsWith("_tr") || name.EndsWith("_br");
+            bool bottom = name.EndsWith("_bl") || name.EndsWith("_br");
+            float size = MathF.Min(r.Width, r.Height);
+            float thick = MathF.Max(2f, size * 0.09f);
+            float inset = size * 0.08f + thick / 2;
+            float radius = size * 0.3f;
+            float length = size * 0.85f;
+
+            // dihitung untuk sudut kiri atas, sudut lain dicerminkan
+            Vector2 P(float x, float y) => new(
+                right ? r.X + r.Width - x : r.X + x,
+                bottom ? r.Y + r.Height - y : r.Y + y);
+
+            Span<Vector2> path = stackalloc Vector2[10];
+            path[0] = P(inset, length);
+            for (int i = 0; i <= 7; i++)
+            {
+                float a = MathF.PI + i * (MathF.PI / 2) / 7;
+                path[i + 1] = P(inset + radius + MathF.Cos(a) * radius, inset + radius + MathF.Sin(a) * radius);
+            }
+            path[9] = P(length, inset);
+
+            var shadow = new Color4(0, 0, 0, color.A * 0.55f);
+            drawList.DrawPolyline(path, (VertexDiffuse)shadow, thick + 2f);
+            drawList.DrawPolyline(path, (VertexDiffuse)color, thick);
         }
 
         private bool CanRender(UiContext context)

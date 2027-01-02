@@ -61,13 +61,19 @@ public abstract class Texture : IDisposable
     }
 
 
+    // penampung hasil bongkar dipakai ulang; hasilnya langsung diunggah ke GPU,
+    // jadi tidak perlu alokasi besar baru (pemicu GC) untuk tiap mip
+    [ThreadStatic] private static byte[]? scratch;
+    private const int MaxScratch = 1024 * 1024 * 4;
+
     protected ReadOnlySpan<byte> GetConverted<T>(int texWidth, int texHeight, int level, ReadOnlySpan<T> src) where T : unmanaged
     {
         GetMipSize(level, texWidth, texHeight, out int width, out int height);
         var bytes = MemoryMarshal.Cast<T, byte>(src);
         if (RealFormat != Format)
         {
-            byte[] rgba = new byte[width * height * 4];
+            int size = width * height * 4;
+            byte[] rgba = size > MaxScratch ? new byte[size] : scratch ??= new byte[MaxScratch];
             // tekstur besar dibongkar paralel per baris blok, memakai semua inti CPU
             if (height >= 128 && width % 4 == 0 && height % 4 == 0)
             {
@@ -96,7 +102,7 @@ public abstract class Texture : IDisposable
             {
                 Decompress(Format, width, height, bytes, rgba);
             }
-            return rgba;
+            return new ReadOnlySpan<byte>(rgba, 0, size);
         }
         return bytes;
     }

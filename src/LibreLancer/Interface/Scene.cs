@@ -49,7 +49,7 @@ namespace LibreLancer.Interface
                     // gambar orang yang bicara: kanan, di bawah bar atas
                     child.Anchor = AnchorKind.TopRight;
                     child.X = 0;
-                    child.Y = 42;
+                    child.Y = 0; // gambarnya sendiri sudah berjarak 43 dari atas
                 }
 
                 // daftar kontak terbuka sejak awal, tetap bisa ditutup pemain

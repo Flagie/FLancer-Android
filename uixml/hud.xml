@@ -73,7 +73,7 @@
         <TextBlock ID="repairKitCount" Height="22" Width="17" X="45" Y="2" Font="Agency FB" Text="0" TextColor="text" />
         <TextBlock ID="shieldBatteryCount" Height="22" Width="17" X="82" Y="2" Font="Agency FB" Text="0" TextColor="text" />
         <Button id="useshieldbats" X="62" Y="3" style="hud_shieldbatteries"/>
-        <ListBox id="weapons_list" X="14" Y="32" Width="142" Height="111" ItemHeight="11">
+        <ListBox id="weapons_list" X="14" Y="41" Width="142" Height="102" ItemHeight="11">
 
         </ListBox>
     </Panel>
