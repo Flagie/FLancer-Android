@@ -4,10 +4,6 @@ An Android port of [Librelancer](https://github.com/Librelancer/Librelancer), an
 
 > **Status: playable, still being tested.** Most known bugs have been fixed, but the port needs more testing.
 
-![In space near the Pittsburgh docking ring](docs/screenshots/in-space.jpg)
-
-![Ship dealer](docs/screenshots/ship-dealer.jpg)
-
 ## Requirements
 
 - Android 7.0 or newer, arm64, with OpenGL ES 3
@@ -24,7 +20,9 @@ Tested on a vivo I2219 (Android 14, Adreno 710).
 
 1. Download the latest APK from [Releases](https://github.com/Flagie/FLancer-Android/releases/latest).
 2. Install it and open **FLancer**.
-3. In the launcher, tap **Import data (ZIP)**. The ZIP must contain the full game folder, including `EXE/freelancer.ini`.
+3. Add your game data in one of two ways. Both need the full game folder, including `EXE/freelancer.ini`.
+   - **Use game folder:** the game reads the files directly from the folder, without a ZIP or a second copy. Allow file access when Android asks.
+   - **Import data (ZIP):** the files are copied into the app.
 4. Tap **Play**.
 
 The launcher is available in Indonesian (default) and English.
