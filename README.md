@@ -9,7 +9,7 @@ An Android port of [Librelancer](https://github.com/Librelancer/Librelancer), an
 - Android 7.0 or newer, arm64, with OpenGL ES 3
 - Your own copy of the original Freelancer game data (not included in this repository or the APK)
 
-Tested on a vivo I2219 (Android 14, Adreno 710).
+Tested on a vivo iqoo Z9X (Android 14, Adreno 710).
 
 ### Which game data to use
 
