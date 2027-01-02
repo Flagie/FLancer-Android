@@ -43,10 +43,17 @@ public class MetaSave
                 }
                 else if (e.Name.Equals("description", StringComparison.OrdinalIgnoreCase))
                 {
-                    var bytes = e[0].ToString().SplitInGroups(2).Select(x => byte.Parse(x, NumberStyles.HexNumber)).ToArray();
-                    sg.Description = Encoding.BigEndianUnicode.GetString(bytes);
-                    descSet = true;
-
+                    var raw = e[0].ToString().Trim();
+                    if (raw.Length >= 2)
+                    {
+                        var bytes = raw.SplitInGroups(2).Select(x => byte.Parse(x, NumberStyles.HexNumber)).ToArray();
+                        var decoded = Encoding.BigEndianUnicode.GetString(bytes).Trim('\0', ' ', '\t', '\r', '\n');
+                        if (decoded.Length > 0)
+                        {
+                            sg.Description = decoded;
+                            descSet = true;
+                        }
+                    }
                 }
                 else if (e.Name.Equals("tstamp", StringComparison.OrdinalIgnoreCase))
                 {

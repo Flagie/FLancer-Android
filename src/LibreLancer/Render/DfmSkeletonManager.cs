@@ -560,6 +560,10 @@ namespace LibreLancer.Render
         }
 
 
+        private readonly Dictionary<BoneInstance, BonePose> _basePose = new();
+        private readonly Dictionary<BoneInstance, BoneBlendData> _blendData = new();
+        private readonly List<ScriptInstance> _toRemove = new();
+
         public void UpdateScripts(double delta)
         {
             _rootMotionInstance = null;
@@ -572,9 +576,12 @@ namespace LibreLancer.Render
                 return;
             }
 
-            var basePose = new Dictionary<BoneInstance, BonePose>();
-            var blendData = new Dictionary<BoneInstance, BoneBlendData>();
-            var toRemove = new List<ScriptInstance>();
+            _basePose.Clear();
+            _blendData.Clear();
+            _toRemove.Clear();
+            var basePose = _basePose;
+            var blendData = _blendData;
+            var toRemove = _toRemove;
 
             foreach (var sc in RunningScripts)
             {

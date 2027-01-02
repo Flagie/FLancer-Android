@@ -12,6 +12,7 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
     private int size;
     private int alignment;
     private IntPtr mapping;
+    private NativeBuffer? fallbackBuffer;
     private GLRenderContext ctx;
 
     public uint ID;
@@ -69,22 +70,39 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
     }
 
 
-    // GL_MAP_INVALIDATE_BUFFER_BIT causes slowdowns on intel hardware.
+    // GL_MAP_INVALIDATE_BUFFER_BIT causes slowdowns on intel hardware,
+    // but avoids implicit GPU stalls on mobile tile-based GPUs (GLES/Adreno).
     public IntPtr BeginStreaming()
     {
         if (mapping != IntPtr.Zero) throw new InvalidOperationException("Already mapped!");
         GLBind.UniformBuffer(ID);
-        mapping = GL.MapBufferRange(GL.GL_UNIFORM_BUFFER, 0, size * stride,
-            GL.GL_MAP_WRITE_BIT);
+        var flags = GL.GLES
+            ? GL.GL_MAP_WRITE_BIT | GL.GL_MAP_INVALIDATE_BUFFER_BIT
+            : GL.GL_MAP_WRITE_BIT;
+        mapping = GL.MapBufferRange(GL.GL_UNIFORM_BUFFER, 0, size * stride, flags);
+        if (mapping == IntPtr.Zero)
+        {
+            fallbackBuffer ??= UnsafeHelpers.Allocate(size * stride);
+            mapping = fallbackBuffer.Handle;
+        }
         return mapping;
     }
 
     public void EndStreaming(int length)
     {
         if (mapping == IntPtr.Zero) throw new InvalidOperationException("Not mapped!");
-        mapping = IntPtr.Zero;
         GLBind.UniformBuffer(ID);
-        GL.UnmapBuffer(GL.GL_UNIFORM_BUFFER);
+        if (fallbackBuffer != null && mapping == fallbackBuffer.Handle)
+        {
+            var uploadBytes = length > 0 ? Math.Min(length, size * stride) : size * stride;
+            GL.BufferData(GL.GL_UNIFORM_BUFFER, new IntPtr(size * stride), IntPtr.Zero, GL.GL_DYNAMIC_DRAW);
+            GL.BufferSubData(GL.GL_UNIFORM_BUFFER, IntPtr.Zero, new IntPtr(uploadBytes), mapping);
+        }
+        else
+        {
+            GL.UnmapBuffer(GL.GL_UNIFORM_BUFFER);
+        }
+        mapping = IntPtr.Zero;
         for (int i = 0; i < ctx.BoundStores.Length; i++)
         {
             if (ctx.BoundStores[i].Binding == this)
@@ -94,6 +112,8 @@ internal sealed class GLUniformStorageBuffer : GLAbstractStorage, IStorageBuffer
 
     public override void Dispose()
     {
+        fallbackBuffer?.Dispose();
+        fallbackBuffer = null;
         base.Dispose();
         GL.DeleteBuffer(ID);
     }
