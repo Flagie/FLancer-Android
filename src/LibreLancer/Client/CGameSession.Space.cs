@@ -323,7 +323,13 @@ public partial class CGameSession
                 phys.ResyncCruiseAccel((float)p.PlayerState.CruiseAccelPct, 1 / 60.0f * (moveState.Count - i));
             }
 
-            bool errorAccumulated = errorPos.Length() > 2f || errorQuat > 0.05f;
+            // Di trade lane (2500 m/s) selisih satu tick sudah puluhan meter, jadi
+            // mengoreksi selisih kecil terus-menerus membuat kapal gondal-gandul
+            var posTolerance = gp.player.TryGetComponent<CTradelaneMoveComponent>(out var lane) &&
+                               lane.State == TradelaneMoveState.Transit
+                ? 150f
+                : 2f;
+            bool errorAccumulated = errorPos.Length() > posTolerance || errorQuat > 0.05f;
             bool slowVelocity = state.LinearVelocity.Length() < 1f &&
                                (float)state.CruiseAccelPct < float.Epsilon &&
                                (float)state.CruiseChargePct < float.Epsilon;

@@ -271,6 +271,7 @@ namespace LibreLancer.World.Components
         private int lastTargetHp = 0;
         private bool ringDocking = false;
         private double ringDockTime = 0;
+        private Vector3 ringCenter;
         private string? tradelaneHardpoint = selectedTradelaneHardpoint;
         private bool tradelaneEntryPathActive;
         private float tradelaneEntryPathProgress;
@@ -384,7 +385,25 @@ namespace LibreLancer.World.Components
                 : tradelaneEntryAxis;
         }
 
-        private void StartRingFlyThrough(ShipSteeringComponent control, ShipInputComponent? input)
+        // Arahkan hidung dan laju ke tengah lubang ring, supaya tidak menembus dari samping
+        private void SteerThroughRing()
+        {
+            var body = Parent.PhysicsComponent!.Body;
+            var toCenter = ringCenter - body.Position;
+            var forward = Vector3.Transform(-Vector3.UnitZ, body.Orientation);
+            // sesudah lewat tengah, lurus saja
+            if (toCenter.Length() < 40 || Vector3.Dot(forward, toCenter) <= 0)
+            {
+                return;
+            }
+
+            var target = QuaternionEx.LookRotation(Vector3.Normalize(-toCenter), // sumbu -Z = depan
+                Vector3.Transform(Vector3.UnitY, body.Orientation));
+            body.SetOrientation(Quaternion.Slerp(body.Orientation, target, 0.12f));
+            body.LinearVelocity = Vector3.Transform(-Vector3.UnitZ, body.Orientation) * 80;
+        }
+
+        private void StartRingFlyThrough(Vector3 center, ShipSteeringComponent control, ShipInputComponent? input)
         {
             if (Parent.TryGetComponent<ShipPhysicsComponent>(out var physics))
             {
@@ -396,7 +415,10 @@ namespace LibreLancer.World.Components
             Parent.PhysicsComponent.Body.LinearVelocity =
                 Vector3.Transform(-Vector3.UnitZ, Parent.PhysicsComponent.Body.Orientation) * 80;
             ringDocking = true;
-            ringDockTime = 3.0;
+            ringCenter = center;
+            // cukup lama untuk sampai ke tengah lalu tembus
+            var distance = Vector3.Distance(Parent.PhysicsComponent.Body.Position, center);
+            ringDockTime = Math.Clamp(distance / 80 + 1.0, 3.0, 5.0);
             SetThrottle(1, control, input);
         }
 
@@ -419,6 +441,7 @@ namespace LibreLancer.World.Components
 
             if (ringDocking)
             {
+                SteerThroughRing();
                 SetThrottle(1, control, input);
                 ringDockTime -= time;
                 return ringDockTime <= 0;
@@ -454,7 +477,7 @@ namespace LibreLancer.World.Components
                 hp.Name.Equals(dock.Spheres[dockIndex].Hardpoint, StringComparison.OrdinalIgnoreCase) &&
                 d2 <= Math.Max(250, dock.GetTriggerRadius(dockIndex) + Parent.PhysicsComponent.Body.Collider.Radius))
             {
-                StartRingFlyThrough(control, input);
+                StartRingFlyThrough(targetPoint, control, input);
                 return false;
             }
 
@@ -531,7 +554,7 @@ namespace LibreLancer.World.Components
             }
             else if (isDockingRing)
             {
-                StartRingFlyThrough(control, input);
+                StartRingFlyThrough(targetPoint, control, input);
             }
             else
             {

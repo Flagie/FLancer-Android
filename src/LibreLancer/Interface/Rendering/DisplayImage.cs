@@ -46,6 +46,13 @@ namespace LibreLancer.Interface
                 DrawCorner(drawList, context.PointsToPixels(clientRectangle), Image.Name, corner);
                 return;
             }
+            // penanda waypoint: sama, teksturnya kecil dan buram saat diperbesar
+            if (Image.Name == "waypoint_onscreen")
+            {
+                var purple = Tint?.GetColor(context.GlobalTime) ?? new Color4(1f, 0.15f, 1f, 1f);
+                DrawWaypoint(drawList, context.PointsToPixels(clientRectangle), purple * tint);
+                return;
+            }
             if (!CanRender(context)) return;
             var color = (Tint ?? InterfaceColor.White).GetColor(context.GlobalTime) * tint;
             var blendMode = OneInvSrcColor ? BlendMode.OneInvSrcColor : BlendMode.Normal;
@@ -128,6 +135,25 @@ namespace LibreLancer.Interface
                 path[i + 1] = P(inset + radius + MathF.Cos(a) * radius, inset + radius + MathF.Sin(a) * radius);
             }
             path[9] = P(length, inset);
+
+            var shadow = new Color4(0, 0, 0, color.A * 0.55f);
+            drawList.DrawPolyline(path, (VertexDiffuse)shadow, thick + 2f);
+            drawList.DrawPolyline(path, (VertexDiffuse)color, thick);
+        }
+
+        private static void DrawWaypoint(DrawList2D drawList, Rectangle r, Color4 color)
+        {
+            float size = MathF.Min(r.Width, r.Height);
+            float half = size * 0.41f;
+            float thick = MathF.Max(2f, size * 0.022f);
+            var c = new Vector2(r.X + r.Width / 2f, r.Y + r.Height / 2f);
+
+            Span<Vector2> path = stackalloc Vector2[5];
+            path[0] = c + new Vector2(0, -half);
+            path[1] = c + new Vector2(half, 0);
+            path[2] = c + new Vector2(0, half);
+            path[3] = c + new Vector2(-half, 0);
+            path[4] = path[0];
 
             var shadow = new Color4(0, 0, 0, color.A * 0.55f);
             drawList.DrawPolyline(path, (VertexDiffuse)shadow, thick + 2f);
