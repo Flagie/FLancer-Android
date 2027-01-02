@@ -30,6 +30,9 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         var gfx = context.GetSharedPreferences("gfx", FileCreationMode.Private)!;
         // "Tekstur hemat": batasi tekstur besar (mod HD) ke 1024 piksel
         LibreLancer.ImageLib.DDS.MaxSize = gfx.GetInt("texsaver", 1) == 1 ? 1024 : 0;
+        LibreLancer.Resources.FileCache.Directory = gfx.GetInt("filecache", 1) == 1
+            ? Path.Combine(context.CacheDir!.AbsolutePath, "berkas")
+            : null;
         AssistOptions.AutoAim = gfx.GetInt("autoaim", 1) == 1;
         AssistOptions.AutoFire = gfx.GetInt("autofire", 1) == 1;
         AssistOptions.AutoRoute = gfx.GetInt("autoroute", 1) == 1;

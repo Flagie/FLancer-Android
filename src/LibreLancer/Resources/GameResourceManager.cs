@@ -443,7 +443,8 @@ public class GameResourceManager : ResourceManager, IDisposable
         var fn = filename.ToLowerInvariant();
         if (loadedResFiles.Contains(fn)) return;
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        using var stream = VFS.Open(filename);
+        using var stream = FileCache.Open(VFS, filename);
+        var cached = FileCache.LastHit;
 
         Utf.UtfLoader.LoadResourceFile(stream, filename, this, out var mat, out var txm, out var vms);
 
@@ -454,7 +455,7 @@ public class GameResourceManager : ResourceManager, IDisposable
             FLLog.Warning("Resources", $"Could not load resources from file '{filename}'");
 
         loadedResFiles.Add(fn);
-        LogSlowLoad("berkas", filename, timer);
+        LogSlowLoad(cached ? "berkas(cache)" : "berkas", filename, timer);
     }
 
     // mencatat pemuatan yang menahan frame, untuk melacak sumber macet
@@ -593,7 +594,7 @@ public class GameResourceManager : ResourceManager, IDisposable
             return res;
         }
 
-        using var stream = VFS.Open(filename);
+        using var stream = FileCache.Open(VFS, filename);
         var drawable = Utf.UtfLoader.LoadDrawable(stream, filename, this);
         CollisionMeshHandle handle = default;
 
