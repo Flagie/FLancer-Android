@@ -145,6 +145,27 @@ namespace LibreLancer.World.Components
             return hps.Skip(index).FirstOrDefault();
         }
 
+        // hadapkan hidung ke titik di depan pada sumbu dock, supaya kapal merapat ke garis lurusnya
+        protected void FollowAxis(Vector3 end, Vector3 axis, float blend, bool level = false)
+        {
+            var body = Parent.PhysicsComponent!.Body!;
+            var remaining = Vector3.Dot(end - body.Position, axis);
+            var aim = end - axis * Math.Max(0, remaining - 100);
+            var direction = aim - body.Position;
+            if (direction.LengthSquared() < 1)
+            {
+                return;
+            }
+
+            var target = QuaternionEx.LookRotation(Vector3.Normalize(-direction), // sumbu -Z = depan
+                // level: sayap diratakan, searah dengan penyeimbang putaran di ShipSteeringComponent
+                level && MathF.Abs(Vector3.Dot(Vector3.Normalize(direction), Vector3.UnitY)) < 0.9f
+                    ? Vector3.UnitY
+                    : Vector3.Transform(Vector3.UnitY, body.Orientation));
+            body.SetOrientation(Quaternion.Slerp(body.Orientation, target, blend));
+            body.AngularVelocity = Vector3.Zero;
+        }
+
         protected bool TurnTowards(double time, Vector3 targetPoint)
         {
             var vec = Parent.InverseTransformPoint(targetPoint);
@@ -275,9 +296,11 @@ namespace LibreLancer.World.Components
         public override bool DockCameraActive => ringDocking;
 
         private int lastTargetHp = 0;
+        private double logTimer; // catatan diagnosis docking, sekali per detik
         private bool ringDocking = false;
         private double ringDockTime = 0;
         private Vector3 ringCenter;
+        private Vector3 ringAxis;
         private string? tradelaneHardpoint = selectedTradelaneHardpoint;
         private bool tradelaneEntryPathActive;
         private float tradelaneEntryPathProgress;
@@ -403,9 +426,11 @@ namespace LibreLancer.World.Components
                 return;
             }
 
-            var target = QuaternionEx.LookRotation(Vector3.Normalize(-toCenter), // sumbu -Z = depan
-                Vector3.Transform(Vector3.UnitY, body.Orientation));
-            body.SetOrientation(Quaternion.Slerp(body.Orientation, target, 0.12f));
+            // sumbu ring tidak diketahui atau kapal datang dari belakang: arahkan ke tengah
+            var axis = ringAxis != Vector3.Zero && Vector3.Dot(toCenter, ringAxis) > 0
+                ? ringAxis
+                : Vector3.Normalize(toCenter);
+            FollowAxis(ringCenter, axis, 0.12f);
             body.LinearVelocity = Vector3.Transform(-Vector3.UnitZ, body.Orientation) * 80;
         }
 
@@ -424,7 +449,7 @@ namespace LibreLancer.World.Components
             ringCenter = center;
             // cukup lama untuk sampai ke tengah lalu tembus
             var distance = Vector3.Distance(Parent.PhysicsComponent.Body.Position, center);
-            ringDockTime = Math.Clamp(distance / 80 + 1.0, 3.0, 5.0);
+            ringDockTime = Math.Clamp(distance / 80 + 1.0, 3.0, 10.0);
             SetThrottle(1, control, input);
         }
 
@@ -483,6 +508,13 @@ namespace LibreLancer.World.Components
 
             var d2 = (targetPoint - Parent.PhysicsComponent!.Body!.Position).Length();
 
+            if (!isTradelane && (logTimer -= time) <= 0)
+            {
+                logTimer = 1;
+                FLLog.Info("Dock", $"autopilot sasaran={TargetObject.Nickname} tahap={lastTargetHp} hp={hp.Name} " +
+                    $"jarak={d2:0} radius={radius:0} kapal={Parent.PhysicsComponent.Body.Collider.Radius:0} cincin={isDockingRing}");
+            }
+
             if (isDockingRing)
             {
                 var mountHp = TargetObject!.GetHardpoint(dock.Spheres[dockIndex].Hardpoint);
@@ -490,8 +522,19 @@ namespace LibreLancer.World.Components
                 {
                     var mountPos = (mountHp.Transform * TargetObject!.Transform).Position;
                     var distToMount = (mountPos - Parent.PhysicsComponent.Body.Position).Length();
-                    if (distToMount <= Math.Max(250, dock.GetTriggerRadius(dockIndex) + Parent.PhysicsComponent.Body.Collider.Radius))
+                    // mulai lebih jauh supaya sempat lurus sebelum sampai ring
+                    if (distToMount <= Math.Max(600, dock.GetTriggerRadius(dockIndex) + Parent.PhysicsComponent.Body.Collider.Radius))
                     {
+                        var approach = GetTargetHardpoint(dock, false, 0, dockIndex);
+                        if (approach != null)
+                        {
+                            var line = mountPos - (approach.Transform * TargetObject!.Transform).Position;
+                            if (line.LengthSquared() > 1)
+                            {
+                                ringAxis = Vector3.Normalize(line);
+                            }
+                        }
+
                         StartRingFlyThrough(mountPos, control, input);
                         return false;
                     }
@@ -605,8 +648,15 @@ namespace LibreLancer.World.Components
             if (delay > 0)
             {
                 SetThrottle(0, control, input);
+                Component.PitchControl.Reset();
+                Component.YawControl.Reset();
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
+                if (Parent.PhysicsComponent?.Body is { } delayBody)
+                {
+                    delayBody.AngularVelocity = Vector3.Zero;
+                    delayBody.LinearVelocity = Vector3.Zero;
+                }
                 delay -= time;
                 return false; // not finished
             }
@@ -639,7 +689,40 @@ namespace LibreLancer.World.Components
             }
 
             var targetPoint = (hps[targetHp].Transform * TargetObject!.Transform).Position;
-            if (!MoveToPoint(time, targetPoint, 25, 0, 1f, false, control, input, world, false))
+            // ikuti ruas jalur yang sedang dilalui, bukan garis potong dari awal ke akhir:
+            // tanpa memanggil MoveToPoint agar kemudi PID tidak berebut orientasi (gondal-gandul)
+            var start = (hps[targetHp - 1].Transform * TargetObject!.Transform).Position;
+            var end = targetPoint;
+            bool arrived;
+            if ((end - start).LengthSquared() > 1)
+            {
+                var body = Parent.PhysicsComponent!.Body!;
+                var toTarget = targetPoint - body.Position;
+                var dir = toTarget.LengthSquared() > 1
+                    ? Vector3.Normalize(toTarget)
+                    : Vector3.Normalize(end - start);
+                var up = MathF.Abs(Vector3.Dot(dir, Vector3.UnitY)) < 0.9f
+                    ? Vector3.UnitY
+                    : Vector3.Transform(Vector3.UnitY, body.Orientation);
+                Component.PitchControl.Reset();
+                Component.YawControl.Reset();
+                Component.OutPitch = 0;
+                Component.OutYaw = 0;
+                SetThrottle(1f, control, input);
+                var slerpT = MathHelper.Clamp(1f - MathF.Exp(-12f * (float)time), 0f, 1f);
+                body.SetOrientation(Quaternion.Slerp(body.Orientation, QuaternionEx.LookRotation(-dir, up), slerpT));
+                body.AngularVelocity = Vector3.Zero;
+                body.LinearVelocity = dir * 80f;
+                var left = targetPoint - body.Position;
+                var arriveRadius = targetHp < hps.Length - 1 ? 15f : 60f;
+                arrived = left.Length() <= arriveRadius || Vector3.Dot(left, end - start) <= 0;
+            }
+            else
+            {
+                arrived = MoveToPoint(time, targetPoint, 25, 0, 1f, false, control, input, world, false);
+            }
+
+            if (!arrived)
             {
                 return false;
             }
@@ -650,6 +733,11 @@ namespace LibreLancer.World.Components
                 return false;
             }
 
+            // MoveToPoint menumpuk nilai PID selama keluar; buang supaya tidak terbawa
+            Component.PitchControl.Reset();
+            Component.YawControl.Reset();
+            Component.OutPitch = 0;
+            Component.OutYaw = 0;
             return true;
         }
     }
