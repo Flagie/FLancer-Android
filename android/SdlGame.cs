@@ -26,6 +26,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         AssistOptions.AutoRoute = gfx.GetInt("autoroute", 1) == 1;
         AssistOptions.ModernContacts = gfx.GetInt("contacts", 1) == 1;
         AssistOptions.ContactPosition = gfx.GetInt("contactpos", 0);
+        LibreLancer.Game.FrameLimit = gfx.GetInt("fpslimit", 45);
 
         var cls = JNIEnv.FindClass(ActivityName);
         var field = JNIEnv.GetStaticFieldID(cls, "game", "Ljava/lang/Runnable;");

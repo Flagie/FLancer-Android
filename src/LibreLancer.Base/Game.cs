@@ -165,6 +165,9 @@ public class Game : IUIThread, IGLWindow
     }
 
     public double RenderFrequency => impl.RenderFrequency;
+
+    // batas FPS dari launcher Android; 0 = tanpa batas
+    public static int FrameLimit;
     public double FrameTime => impl.FrameTime;
 
 

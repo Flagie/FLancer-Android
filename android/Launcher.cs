@@ -280,10 +280,10 @@ public partial class LauncherActivity : Activity
             Option(T("Aspect ratio", "Rasio layar"), "aspect", 1, "4:3", "16:9", "20:9", "21:9");
             Option(T("Stretch to screen", "Stretch penuh"), "stretch", 1, off, on);
             Option(T("Smooth scaling", "Gambar halus"), "smooth", 1, off, on);
-            Option(T("FPS limit", "Batas FPS"), "fps", 1, "60 FPS", "30 FPS");
+            Choice(T("FPS limit", "Batas FPS"), "fpslimit", 45, new[] { 30, 45, 60 }, new[] { "30 FPS", "45 FPS", "60 FPS" });
             Option("FPS", "info", 1, off, on);
-            Note(T("Ratio, stretch, smoothing and FPS limit are not connected to the engine yet.",
-                "Rasio, stretch, gambar halus, dan batas FPS belum tersambung ke mesin."));
+            Note(T("Ratio, stretch and smoothing are not connected to the engine yet.",
+                "Rasio, stretch, dan gambar halus belum tersambung ke mesin."));
         }
         else if (tab == 1)
         {

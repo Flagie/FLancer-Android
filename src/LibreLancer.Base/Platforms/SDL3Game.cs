@@ -529,6 +529,7 @@ internal class SDL3Game : IGame
         timer.Start();
         double last = 0;
         double elapsed = 0;
+        double nextFrame = 0;
         SDL3.SDL_Event e = new SDL3.SDL_Event();
         SDL3.SDL_StopTextInput(windowptr);
         MouseButtons doRelease = 0;
@@ -690,6 +691,17 @@ internal class SDL3Game : IGame
             PerfLog.Frame((updated - totalTime) * 1000, (drawn - updated) * 1000,
                 (timer.Elapsed.TotalSeconds - drawn) * 1000);
 
+            if (Game.FrameLimit > 0)
+            {
+                // jadwal mutlak, supaya rata-ratanya pas walau vsync ikut menahan
+                double frame = 1.0 / Game.FrameLimit;
+                nextFrame += frame;
+                double wait = nextFrame - timer.Elapsed.TotalSeconds;
+                if (wait > 0)
+                    System.Threading.Thread.Sleep(TimeSpan.FromSeconds(Math.Min(wait, frame)));
+                else if (wait < -frame)
+                    nextFrame = timer.Elapsed.TotalSeconds; // tertinggal jauh: jangan dikejar
+            }
             elapsed = timer.Elapsed.TotalSeconds - last;
             renderFrequency = (1.0 / CalcAverageTick(elapsed));
             last = timer.Elapsed.TotalSeconds;
