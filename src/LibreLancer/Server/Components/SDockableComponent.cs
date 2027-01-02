@@ -663,7 +663,10 @@ namespace LibreLancer.Server.Components
             var up = MathF.Abs(Vector3.Dot(dir, Vector3.UnitY)) < 0.9f
                 ? Vector3.UnitY
                 : Vector3.UnitZ;
-            spawnPoint = new Transform3D(tr.Position, QuaternionEx.LookRotation(-dir, up));
+            var spawnPos = Action.Kind == DockKinds.Base
+                ? tr2.Position + dir * 20f
+                : tr.Position;
+            spawnPoint = new Transform3D(spawnPos, QuaternionEx.LookRotation(-dir, up));
             return true;
         }
 

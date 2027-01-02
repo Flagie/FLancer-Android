@@ -703,11 +703,12 @@ namespace LibreLancer.World.Components
             if ((end - start).LengthSquared() > 1)
             {
                 var body = Parent.PhysicsComponent!.Body!;
+                var corridorDir = Vector3.Normalize(end - start);
                 var toTarget = targetPoint - body.Position;
-                var dir = toTarget.LengthSquared() > 1
-                    ? Vector3.Normalize(toTarget)
-                    : Vector3.Normalize(end - start);
-                var up = MathF.Abs(Vector3.Dot(dir, Vector3.UnitY)) < 0.9f
+                var dir = toTarget.LengthSquared() > 25f
+                    ? Vector3.Normalize(Vector3.Lerp(corridorDir, Vector3.Normalize(toTarget), 0.35f))
+                    : corridorDir;
+                var up = MathF.Abs(Vector3.Dot(corridorDir, Vector3.UnitY)) < 0.9f
                     ? Vector3.UnitY
                     : Vector3.Transform(Vector3.UnitY, body.Orientation);
                 Component.PitchControl.Reset();
@@ -715,13 +716,13 @@ namespace LibreLancer.World.Components
                 Component.OutPitch = 0;
                 Component.OutYaw = 0;
                 SetThrottle(1f, control, input);
-                var slerpT = MathHelper.Clamp(1f - MathF.Exp(-12f * (float)time), 0f, 1f);
-                body.SetOrientation(Quaternion.Slerp(body.Orientation, QuaternionEx.LookRotation(-dir, up), slerpT));
+                var slerpT = MathHelper.Clamp(1f - MathF.Exp(-8f * (float)time), 0f, 1f);
+                body.SetOrientation(Quaternion.Slerp(body.Orientation, QuaternionEx.LookRotation(-corridorDir, up), slerpT));
                 body.AngularVelocity = Vector3.Zero;
                 body.LinearVelocity = dir * 80f;
                 var left = targetPoint - body.Position;
                 var arriveRadius = targetHp < hps.Length - 1 ? 15f : 60f;
-                arrived = left.Length() <= arriveRadius || Vector3.Dot(left, end - start) <= 0;
+                arrived = left.Length() <= arriveRadius || Vector3.Dot(left, corridorDir) <= 0;
             }
             else
             {
@@ -1139,6 +1140,11 @@ namespace LibreLancer.World.Components
         private void SetInstance(AutopilotBehavior? i)
         {
             var old = CurrentBehavior;
+            if (old == AutopilotBehaviors.Undock && i?.Behavior != AutopilotBehaviors.Undock)
+            {
+                if (Parent.PhysicsComponent?.Body is { } undockBody)
+                    undockBody.Collidable = true;
+            }
             instance = i;
 
             if (CurrentBehavior != old)
@@ -1189,6 +1195,8 @@ namespace LibreLancer.World.Components
             int dockIndex = 0,
             string? tradelaneHardpoint = null)
         {
+            if (CurrentBehavior == AutopilotBehaviors.Undock)
+                return;
             SetInstance(new DockBehavior(this, dockIndex, tradelaneHardpoint));
             instance?.Start(kind, target, 1, 40);
         }
