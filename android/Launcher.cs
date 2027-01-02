@@ -155,9 +155,13 @@ public partial class LauncherActivity : Activity
         right.SetPadding(0, Dp(16), Dp(48), Dp(16));
         status = Label("", 14, G.Color.White);
         right.AddView(status);
-        // dua cara: baca folder langsung (tanpa menyalin) atau impor ZIP
-        right.AddView(Slant(T("Use game folder", "Pilih folder game"), false, PickGameFolder), Lp(-1, -2, 0, Dp(6)));
-        right.AddView(Slant(T("Import data (ZIP)", "Impor data (ZIP)"), false, PickData), Lp(-1, -2, 0, Dp(6)));
+        // tombol impor hanya selama data belum ada; ganti data lewat Pengaturan > Data
+        if (SdlGame.DataRoot(this) == null)
+        {
+            // dua cara: baca folder langsung (tanpa menyalin) atau impor ZIP
+            right.AddView(Slant(T("Use game folder", "Pilih folder game"), false, PickGameFolder), Lp(-1, -2, 0, Dp(6)));
+            right.AddView(Slant(T("Import data (ZIP)", "Impor data (ZIP)"), false, PickData), Lp(-1, -2, 0, Dp(6)));
+        }
         right.AddView(Label(T("Version ", "Versi ") + PackageManager!.GetPackageInfo(PackageName!, 0)!.VersionName, 12, G.Color.Gray));
         right.AddView(Label(T("Screen ", "Layar ") + ScreenSize(), 12, G.Color.Gray));
 
@@ -426,8 +430,27 @@ public partial class LauncherActivity : Activity
 
     void Refresh()
     {
-        bool found = SdlGame.DataRoot(this) != null;
-        status.Text = found ? T("Game data: found", "Data game: ADA") : T("No game data yet", "Data game: BELUM ADA");
+        var root = SdlGame.DataRoot(this);
+        status.Text = root != null ? T("Game: ", "Game: ") + DataName(root) : T("No game data yet", "Data game: BELUM ADA");
+    }
+
+    // Nama data: folder pilihan, atau nama ZIP yang diimpor, atau folder pembungkus di dalam ZIP
+    string DataName(string root)
+    {
+        var data = GetSharedPreferences("data", FileCreationMode.Private)!;
+        var folder = data.GetString("folder", null);
+        var name = Path.GetFileName(root.TrimEnd('/'));
+        if (folder != null && root.StartsWith(folder)) return name;
+        var zip = data.GetString("zipname", null);
+        if (zip != null) return zip;
+        // data yang diimpor sebelum nama ZIP dicatat, dan ZIP-nya tanpa folder pembungkus
+        return root.TrimEnd('/') == GameDir.TrimEnd('/') ? T("imported data", "data impor") : name;
+    }
+
+    string? FileName(Android.Net.Uri uri)
+    {
+        using var cursor = ContentResolver!.Query(uri, new[] { "_display_name" }, null, null, null);
+        return cursor != null && cursor.MoveToFirst() ? Path.GetFileNameWithoutExtension(cursor.GetString(0)) : null;
     }
 
     void Toast(string s) => Android.Widget.Toast.MakeText(this, s, ToastLength.Short)!.Show();
@@ -489,8 +512,12 @@ public partial class LauncherActivity : Activity
                     })));
                 }
                 finally { dialog.Dismiss(); }
+                var edit = GetSharedPreferences("data", FileCreationMode.Private)!.Edit()!;
+                var zipName = FileName(uri!);
+                if (zipName == null) edit.Remove("zipname"); else edit.PutString("zipname", zipName);
+                edit.Apply();
                 Toast("Impor selesai");
-                Refresh();
+                Build();
             }
         }
         catch (Exception e)
