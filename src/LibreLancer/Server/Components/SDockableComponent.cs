@@ -246,6 +246,7 @@ namespace LibreLancer.Server.Components
         }
 
         private int dockLogTick;
+        private const float DoorHoldRange = 500;
         private int inactiveTicksLeft = 0;
         private int inactiveTicksRight = 0;
         private const int INACTIVE_TIME = 16;
@@ -832,6 +833,14 @@ namespace LibreLancer.Server.Components
 
                     StartDockingRingFlyThrough(dock);
                     continue;
+                }
+
+                // pintu harus tetap terbuka selama kapal masih mendekat. Tanpa ini pintu menutup sendiri
+                // setelah 10 detik, sebelum kapal yang pelan sampai, lalu kapal tertahan di depannya.
+                if (Action.Kind == DockKinds.Base &&
+                    DistanceToDockMount(dock.Dock, dock.Ship) < DoorHoldRange)
+                {
+                    TriggerAnimation(dock.Dock, world, false, dock.TLHardpoint);
                 }
 
                 if (Action.Kind == DockKinds.Base && dockLogTick++ % 60 == 0)

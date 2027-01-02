@@ -1,1 +1,1 @@
-Kembalikan ThnScript: perbaikan Antigravity memunculkan error cutscene.
+Pintu dock tetap terbuka selama kapal mendekat.
