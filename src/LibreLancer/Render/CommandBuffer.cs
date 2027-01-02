@@ -316,6 +316,8 @@ namespace LibreLancer.Render
         public RenderCmdType CmdType => (RenderCmdType)(Type >> 4);
         public PrimitiveTypes Primitive => (PrimitiveTypes)(Type & 0xF);
 
+        private static readonly IVertexType DefaultVertexType = new VertexPositionColorTexture();
+
         public void Run(RenderContext context, LightingBuffer lights)
         {
             Material.MaterialAnim = MaterialAnim;
@@ -343,7 +345,7 @@ namespace LibreLancer.Render
             }
             else
             {
-                Material.Use(context, new VertexPositionColorTexture(), ref Lights.Uniform, UserData);
+                Material.Use(context, DefaultVertexType, ref Lights.Uniform, UserData);
                 context.DrawNoVertexBuffer(Primitive, Count);
             }
             if (Material.DisableCull || Material.DoubleSided) context.Cull = true;

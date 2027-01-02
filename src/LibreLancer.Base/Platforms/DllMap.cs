@@ -15,14 +15,17 @@ namespace LibreLancer.Platforms;
 internal static class DllMap
 {
     private static Dictionary<string, string> libs = new Dictionary<string, string>();
+    private static HashSet<Assembly> registered = new HashSet<Assembly>();
 
     public static void Register(Assembly assembly)
     {
+        bool shouldRegister;
         lock (libs)
         {
+            shouldRegister = registered.Add(assembly);
             var xmlPath = assembly.Location + ".config";
 
-            if (File.Exists(xmlPath))
+            if (shouldRegister && File.Exists(xmlPath))
             {
                 foreach (var el in XElement.Load(xmlPath).Elements("dllmap"))
                 {
@@ -48,7 +51,8 @@ internal static class DllMap
             }
         }
 
-        NativeLibrary.SetDllImportResolver(assembly, MapAndLoad);
+        if (shouldRegister)
+            NativeLibrary.SetDllImportResolver(assembly, MapAndLoad);
     }
 
     private static IntPtr MapAndLoad(string libraryName, Assembly assembly,

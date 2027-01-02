@@ -37,6 +37,8 @@ class FlancerControls {
     private final Button skip;
     private final Button go; // pop-up GO TO di sebelah waypoint yang diketuk
     private final Button cancel;
+    private final View[] movableViews;
+    private final boolean[] liftColumn;
     private static final String[] KEYS = { "lever", "fire", "missile", "target", "boost", "cruise" };
     private static boolean editing; // mode atur tata letak: tombol digeser, bukan ditekan
     private View shade, bar;
@@ -74,6 +76,8 @@ class FlancerControls {
         add(activity, cancel, 188, 188, Gravity.TOP | Gravity.LEFT, 0, 0);
         cancel.setVisibility(View.GONE);
         editing = false;
+        movableViews = new View[] { lever, flight[FIRE], flight[MISSILE], flight[TARGET], flight[BOOST], flight[CRUISE] };
+        liftColumn = new boolean[movableViews.length];
         SharedPreferences saved = activity.getSharedPreferences("layout4", Activity.MODE_PRIVATE);
         View[] views = movable();
         for (int i = 0; i < views.length; i++) {
@@ -89,10 +93,10 @@ class FlancerControls {
     void lift() {
         View parent = (View) lever.getParent();
         if (parent == null || parent.getWidth() == 0) return;
-        float left = parent.getWidth() - 465 * unit, top = parent.getHeight() - 400 * unit;
+        float left = parent.getWidth() - 465 * unit, top = parent.getHeight() - 415 * unit;
         float need = 0, room = parent.getHeight();
         View[] views = movable();
-        boolean[] column = new boolean[views.length];
+        boolean[] column = liftColumn;
         for (int i = 0; i < views.length; i++) {
             View v = views[i];
             float x = v.getLeft() + v.getTranslationX() + v.getWidth() / 2f;
@@ -140,7 +144,7 @@ class FlancerControls {
 
     // urutannya sama dengan KEYS
     private View[] movable() {
-        return new View[] { lever, flight[FIRE], flight[MISSILE], flight[TARGET], flight[BOOST], flight[CRUISE] };
+        return movableViews;
     }
 
     boolean isEditing() {

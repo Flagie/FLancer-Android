@@ -65,7 +65,7 @@
             </WireframeView>
         </Scene>
     </Panel>
-    <Panel Anchor="BottomRight" Height="145.2" Width="169.88">
+    <Panel id="weaponpanel" Anchor="BottomRight" Height="145.2" Width="169.88">
         <Panel.Background>
             <DisplayModel model="shipinfobox" Clip="true" />
         </Panel.Background>

@@ -207,7 +207,7 @@ class hud : hud_Designer
         guns.X = locX + navbox.XSpacing + 10
         guns.Y = navbox.OffsetY
         container.AddChild(guns)
-        local showGuns = false
+        local showGuns = true
         local function applyGuns()
         {
             this.Elements.weaponpanel.Y = showGuns ? 0 : -113

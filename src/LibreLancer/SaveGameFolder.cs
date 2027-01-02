@@ -13,6 +13,7 @@ namespace LibreLancer
     public class SaveGameFolder : ITableData
     {
         private List<MetaSave> files = [];
+        private Dictionary<int, string> dateCache = new();
         private InfocardManager infocards = null!;
 
         [WattleScriptHidden]
@@ -36,9 +37,14 @@ namespace LibreLancer
             }
             else if (column == "date")
             {
-                return files[row].Timestamp == null
-                    ? ""
-                    : $"{files[row].Timestamp!.Value.ToShortDateString()} {files[row].Timestamp!.Value:HH:mm}";
+                if (files[row].Timestamp == null)
+                    return "";
+                if (!dateCache.TryGetValue(row, out var formatted))
+                {
+                    formatted = $"{files[row].Timestamp!.Value.ToShortDateString()} {files[row].Timestamp!.Value:HH:mm}";
+                    dateCache[row] = formatted;
+                }
+                return formatted;
             }
 
             return "[invalid]";
@@ -46,8 +52,19 @@ namespace LibreLancer
 
         private string GetDescription(int row)
         {
-            return files[row].Description ??
-                   infocards.GetStringResource(files[row].DescriptionStrid);
+            var desc = files[row].Description;
+            if (!string.IsNullOrWhiteSpace(desc))
+                return desc;
+
+            var str = infocards != null
+                ? infocards.GetStringResource(files[row].DescriptionStrid)
+                : "";
+            if (!string.IsNullOrWhiteSpace(str))
+                return str;
+
+            return string.IsNullOrWhiteSpace(files[row].Filename)
+                ? "Save"
+                : Path.GetFileNameWithoutExtension(files[row].Filename);
         }
 
         private string folder = null!;
@@ -66,11 +83,13 @@ namespace LibreLancer
             {
                 files = LoadFiles(folder).OrderByDescending(x => x.Timestamp.HasValue)
                     .ThenByDescending(x => x.Timestamp).ToList();
+                dateCache.Clear();
                 FLLog.Info("Save", $"Located {files.Count} saves");
             }
             else
             {
                 files = [];
+                dateCache.Clear();
                 FLLog.Info("Save", "Folder does not exist");
             }
         }
@@ -81,6 +100,7 @@ namespace LibreLancer
             files.Add(MetaSave.FromFile(path));
             files = files.OrderByDescending(x => x.Timestamp.HasValue)
                 .ThenByDescending(x => x.Timestamp).ToList();
+            dateCache.Clear();
         }
 
         private static IEnumerable<MetaSave> LoadFiles(string folder)
@@ -114,6 +134,7 @@ namespace LibreLancer
             {
                 File.Delete(files[index].Filename!);
                 files.RemoveAt(index);
+                dateCache.Clear();
                 Selected = -1;
             }
             catch

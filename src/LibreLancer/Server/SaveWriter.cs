@@ -30,10 +30,17 @@ namespace LibreLancer.Server
             var sg = new SaveGame();
             sg.Player = new SavePlayer();
             sg.Player.TimeStamp = timeStamp;
-            if (description != null)
+            if (!string.IsNullOrWhiteSpace(description))
                 sg.Player.Description = description;
-            else
+            else if (ids != 0)
                 sg.Player.DescripStrid = ids;
+            else
+            {
+                var location = !string.IsNullOrWhiteSpace(ch.Base) ? ch.Base : ch.System;
+                sg.Player.Description = !string.IsNullOrWhiteSpace(location)
+                    ? $"{location} {(timeStamp ?? DateTime.Now):dd/MM HH:mm}"
+                    : $"Save {(timeStamp ?? DateTime.Now):dd/MM HH:mm}";
+            }
             sg.Player.Name = ch.Name;
             sg.Player.Base = ch.Base;
             sg.Player.System = ch.System;
