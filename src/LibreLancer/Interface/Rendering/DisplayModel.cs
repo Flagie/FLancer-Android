@@ -236,6 +236,39 @@ namespace LibreLancer.Interface
             }
         }
 
+        // hud_shipinfo.cmp berisi jendela kedua (root_second) yang seharusnya diperkecil
+        // dan berada di luar panel. FixConstruct membuang skala, jadi jendela itu
+        // tergambar ukuran penuh dan menimpa sisi kiri panel senjata.
+        private static void HideExtraWindow(RigidModel loaded, string? path)
+        {
+            if (path?.EndsWith("hud_shipinfo.cmp", StringComparison.OrdinalIgnoreCase) != true)
+            {
+                return;
+            }
+
+            foreach (var part in loaded.AllParts)
+            {
+                if ("root_second".Equals(part.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    Deactivate(part);
+                }
+            }
+        }
+
+        private static void Deactivate(RigidModelPart part)
+        {
+            part.Active = false;
+            if (part.Children == null)
+            {
+                return;
+            }
+
+            foreach (var child in part.Children)
+            {
+                Deactivate(child);
+            }
+        }
+
         private int v = 0;
 
         private bool CanRender(UiContext context)
@@ -262,6 +295,8 @@ namespace LibreLancer.Interface
                     loadable = false;
                     return false;
                 }
+
+                HideExtraWindow(model, Model.Path);
 
                 if ((Tint != null || OneInvSrcColor) && !materialsSetup)
                 {
