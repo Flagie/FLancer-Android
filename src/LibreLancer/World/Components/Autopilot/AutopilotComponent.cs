@@ -1210,16 +1210,8 @@ namespace LibreLancer.World.Components
 
         private static double GetUndockDelay(GameObject target, int index)
         {
-            if (!target.TryGetComponent<DockInfoComponent>(out var docking) ||
-                index < 0 ||
-                index >= docking.Spheres.Length ||
-                docking.Spheres[index].Type != Data.Schema.Solar.DockSphereType.berth)
-            {
-                return 1.2;
-            }
-
-            var duration = target.AnimationComponent?.GetAnimationDuration(docking.Spheres[index].Script) ?? 0;
-            return Math.Max(1.2, duration);
+            // Ships now spawn directly outside base doors facing outward, so no door-open wait is needed.
+            return 0;
         }
 
         public void StartFormation()

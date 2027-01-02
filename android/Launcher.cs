@@ -308,6 +308,7 @@ public partial class LauncherActivity : Activity
             Option(T("Texture filter", "Filter tekstur"), "filter", 0, off, "4x", "8x");
             Option(T("Draw distance", "Jarak gambar"), "drawdist", 2, T("Near", "Dekat"), T("Medium", "Sedang"), T("Far", "Jauh"));
             Option("Anti-aliasing", "aa", 0, off, "2x", "4x");
+            Option(T("Per-pixel lighting", "Cahaya per-piksel"), "perpixel", 0, off, on);
             Note(T("Higher settings can make the phone warmer.", "Setelan tinggi bisa membuat HP lebih panas."));
         }
         else if (tab == 2)

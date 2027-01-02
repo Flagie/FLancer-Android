@@ -65,6 +65,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         JNIEnv.SetStaticField(cls, field, game.Handle);
         game.anisotropy = new[] { 0, 4, 8 }[Math.Clamp(gfx.GetInt("filter", 0), 0, 2)];
         game.antialias = new[] { AntialiasMode.None, AntialiasMode.MSAA2x, AntialiasMode.MSAA4x }[Math.Clamp(gfx.GetInt("aa", 0), 0, 2)];
+        game.perPixelLighting = gfx.GetInt("perpixel", 0) == 1;
         TouchControls.Sensitivity = new[] { 0.7f, 1f, 1.35f, 1.75f }[Math.Clamp(gfx.GetInt("tsens", 1), 0, 3)];
         GC.KeepAlive(game);
         context.StartActivity(new Intent().SetClassName(context, ActivityName.Replace('/', '.')));
@@ -73,6 +74,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
     readonly string filesDir;
     readonly string? dataRoot;
     int anisotropy;
+    bool perPixelLighting;
     AntialiasMode antialias;
 
     SdlGame(string filesDir, string? dataRoot)
@@ -142,6 +144,7 @@ class SdlGame : Java.Lang.Object, Java.Lang.IRunnable
         config.FreelancerPath = root;
         config.Settings.Anisotropy = anisotropy;
         config.Settings.Antialias = (int)antialias;
+        config.Settings.PerPixelLighting = perPixelLighting;
         try
         {
             var engine = new FreelancerGame(config);

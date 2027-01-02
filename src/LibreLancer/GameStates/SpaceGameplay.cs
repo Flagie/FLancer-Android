@@ -178,6 +178,7 @@ namespace LibreLancer
             "fx\\sarma.txm",
             "fx\\missleeffect.txm",
             "ships\\utility\\utility_ships.mat",
+            "ships\\utility\\utility_misc.mat",
         };
 
         private void PreloadCommonFiles()
