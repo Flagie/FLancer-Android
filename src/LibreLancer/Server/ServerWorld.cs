@@ -1294,7 +1294,7 @@ namespace LibreLancer.Server
         {
             // Avoid locks during Update
             CurrentTick = currentTick;
-            var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            var t0 = global::System.Diagnostics.Stopwatch.GetTimestamp();
 
             while (actions.Count > 0 && actions.TryDequeue(out var act))
             {
@@ -1311,7 +1311,7 @@ namespace LibreLancer.Server
                     delayedAct.Item1();
                 }
             }
-            var tActions = System.Diagnostics.Stopwatch.GetTimestamp();
+            var tActions = global::System.Diagnostics.Stopwatch.GetTimestamp();
 
             // pause
             if (paused)
@@ -1324,13 +1324,13 @@ namespace LibreLancer.Server
             NPCs.FrameStart();
             if (CrashTrace.Active) CrashTrace.Step("world: populasi");
             Population.Update(delta);
-            var tPop = System.Diagnostics.Stopwatch.GetTimestamp();
+            var tPop = global::System.Diagnostics.Stopwatch.GetTimestamp();
             if (CrashTrace.Active) CrashTrace.Step("world: objek dan fisika");
             GameWorld.Update(delta);
-            var tWorld = System.Diagnostics.Stopwatch.GetTimestamp();
+            var tWorld = global::System.Diagnostics.Stopwatch.GetTimestamp();
             if (CrashTrace.Active) CrashTrace.Step("world: zona damage");
             ApplyDamageZones(delta);
-            var tZones = System.Diagnostics.Stopwatch.GetTimestamp();
+            var tZones = global::System.Diagnostics.Stopwatch.GetTimestamp();
 
             if (CrashTrace.Active) CrashTrace.Step("world: proyektil");
             // projectiles
@@ -1356,12 +1356,12 @@ namespace LibreLancer.Server
                 if (CrashTrace.Active) CrashTrace.Step("world: info debug");
                 UpdateDebugInfo();
             }
-            var tEnd = System.Diagnostics.Stopwatch.GetTimestamp();
-            var tickMs = (tEnd - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            var tEnd = global::System.Diagnostics.Stopwatch.GetTimestamp();
+            var tickMs = (tEnd - t0) * 1000.0 / global::System.Diagnostics.Stopwatch.Frequency;
             if (tickMs >= 16.67 && tEnd >= nextSlowProfileLog)
             {
-                var freq = System.Diagnostics.Stopwatch.Frequency / 1000.0;
-                nextSlowProfileLog = tEnd + System.Diagnostics.Stopwatch.Frequency;
+                var freq = global::System.Diagnostics.Stopwatch.Frequency / 1000.0;
+                nextSlowProfileLog = tEnd + global::System.Diagnostics.Stopwatch.Frequency;
                 FLLog.Info("ServerProf",
                     $"{System.Nickname} total={tickMs:F1}ms | aksi={(tActions - t0) / freq:F1} pop={(tPop - tActions) / freq:F1} world={(tWorld - tPop) / freq:F1} zona={(tZones - tWorld) / freq:F1} net={(tEnd - tZones) / freq:F1}");
             }
