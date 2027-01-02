@@ -658,7 +658,12 @@ namespace LibreLancer.Server.Components
 
             var tr = (hps[^1].Transform * Parent.Transform);
             var tr2 = (hps[^2].Transform * Parent.Transform);
-            spawnPoint = new Transform3D(tr.Position, QuaternionEx.LookAt(tr.Position, tr2.Position));
+            var diff = tr2.Position - tr.Position;
+            var dir = diff.LengthSquared() > 1e-4f ? Vector3.Normalize(diff) : -Vector3.UnitZ;
+            var up = MathF.Abs(Vector3.Dot(dir, Vector3.UnitY)) < 0.9f
+                ? Vector3.UnitY
+                : Vector3.UnitZ;
+            spawnPoint = new Transform3D(tr.Position, QuaternionEx.LookRotation(-dir, up));
             return true;
         }
 
